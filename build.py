@@ -232,7 +232,7 @@ PREIS_FAQ = [
  ("Was kostet das Schreiben?", "Nichts. Du erzählst dem Zauberbuch deine Geschichte, überarbeitest sie, lässt dir Cover und Klappentext machen – alles kostenlos. Bezahlt wird erst, wenn du dein Buch veröffentlichst oder drucken lässt."),
  ("Wem gehören die Rechte an meinem Buch?", "Dir. Du räumst der Bibliothek nur das Recht ein, dein Buch im Regal zu zeigen und in deinem Auftrag zu vertreiben. Du kannst es jederzeit zurückziehen und auch woanders veröffentlichen – nichts ist exklusiv."),
  ("Wie werde ich bezahlt, wenn Leser mein Buch kaufen?", "Du legst den Preis fest. Von jedem Verkauf im Regal gehen 70 % an dich, 30 % behält die Bibliothek für Betrieb, Zahlungsabwicklung und Reichweite. Abgerechnet wird monatlich."),
- ("Was passiert im Scout-Programm?", "Bücher, die in der Bestenliste oben stehen, stellen wir gemeinsam mit unserer Partneragentur Verlagen sowie Hörspiel- und Filmproduktionen vor. Für dich kostet das nichts. Nur wenn ein Vertrag zustande kommt, fällt eine Provision von 15 % auf deine Honorare an – wie bei einer Literaturagentur üblich."),
+ ("Was passiert im Scout-Programm?", "Bücher, die in der Bestenliste oben stehen, stellen wir Verlagen, Literaturagenturen sowie Hörspiel- und Filmproduktionen vor. Für dich kostet das nichts. Nur wenn ein Vertrag zustande kommt, fällt eine Provision von 15 % auf deine Honorare an – wie bei einer Literaturagentur üblich."),
  ("Was bedeutet das Herkunftssiegel?", "Jedes Buch bekommt ein Siegel, das zeigt, wie viel Mensch drinsteckt: „Selbst erzählt“, „Mit KI geschrieben“ oder „KI-erzählt“. Berechnet wird es aus deinen gesicherten Diktaten – jede Stufe ist willkommen und kostet dasselbe."),
  ("Ab wann kann ich buchen?", "Der Selfpublishbot öffnet seine Türen mit dem Alpha-Start. Wer sich jetzt vormerkt, bekommt als Erstes eine Einladung."),
  ("Sind die Preise inklusive Mehrwertsteuer?", "Ja, alle Preise sind Endpreise inklusive 19 % MwSt. Beim Geschenkbuch ist der Versand innerhalb Deutschlands enthalten."),
@@ -276,7 +276,7 @@ def build_preise():
 <h2 class="h serif">Das Regal zahlt dich aus. Und manchmal öffnet es Türen.</h2>
 <div class="two" style="margin-top:28px">
 <div class="card"><h2 class="serif">70 % für dich</h2><p>Stell dein Buch ins öffentliche Regal und leg deinen Preis fest. Leseprobe und Hörprobe bleiben für alle frei – wer weiterlesen oder weiterhören will, kauft. Von jedem Verkauf gehen 70 % an dich, monatlich abgerechnet.</p></div>
-<div class="card"><h2 class="serif">Das Scout-Programm</h2><p>Die Bücher, die in der Bestenliste ganz oben stehen, stellen wir gemeinsam mit unserer Partneragentur Verlagen und Produktionen für Hörspiel, Film und Serie vor. Für dich kostenlos – nur bei Vertrag 15 % Provision, wie bei einer Literaturagentur üblich. Deine Rechte bleiben deine.</p></div>
+<div class="card"><h2 class="serif">Das Scout-Programm</h2><p>Die Bücher, die in der Bestenliste ganz oben stehen, stellen wir Verlagen, Literaturagenturen und Produktionen für Hörspiel, Film und Serie vor. Für dich kostenlos – nur bei Vertrag 15 % Provision, wie bei einer Literaturagentur üblich. Deine Rechte bleiben deine.</p></div>
 </div>
 </section>
 
@@ -406,13 +406,26 @@ def build_presse():
 <li>Die ersten Bücher im Regal: „Die Rückkehr – Ein Jahr allein mit den Maschinen“ (Sachbuch) und der Roman „Das Ganze“ von Dr. Marcel Hofeditz, beide als Hörbuch.</li>
 </ul>
 <h2 class="serif">Der Gründer</h2>
-<p>Dr. Marcel Hofeditz ist Immobilienunternehmer in Hamburg und Gründer der Off-Market-Plattform Offmarketpool. 2026 hat er mit KI eine ganze Firma allein aufgebaut – und darüber zwei Bücher geschrieben, die er nicht über einen Verlag, sondern über seine eigene Plattform veröffentlicht.</p>
+<p>Dr. Marcel Hofeditz ist Immobilienunternehmer in Hamburg und Gründer der Off-Market-Plattform Offmarketpool. 2026 hat er mit KI eine ganze Firma allein aufgebaut und darüber ein Sachbuch und einen Roman geschrieben, die als erste Hörbücher im Regal stehen.</p>
+<h2 class="serif">Für Verlage und Agenturen</h2>
+<p>Der Selfpublishbot ersetzt keinen Verlag. Er ist der Ort, an dem Geschichten zum ersten Mal aufgeschrieben werden – und damit ein Fundus für Verlage, Literaturagenturen und Produktionen. Bücher, die bei Leserinnen und Lesern oben in der Bestenliste stehen, stellen wir gezielt vor; die Rechte bleiben bis dahin vollständig bei den Autoren. Interesse an einer Zusammenarbeit oder an einzelnen Titeln: <a href="mailto:marcel@offmarketpool.com?subject=Selfpublishbot%20Verlag%2FAgentur">marcel@offmarketpool.com</a>.</p>
 <h2 class="serif">Kontakt</h2>
 <p>Dr. Marcel Hofeditz · <a href="mailto:marcel@offmarketpool.com">marcel@offmarketpool.com</a> · Dr. Hofeditz Real Estate GmbH, Hamburg</p>
 <p>Logo und Bilder schicken wir auf Anfrage gern in hoher Auflösung.</p>
 </main>
 '''
     seite("/presse.html", "Presse – Selfpublishbot", "Pressebereich des Selfpublishbot: Fakten, Gründer, Kontakt.", body)
+
+def build_druck():
+    body = """<main class="law" style="max-width:760px;margin:0 auto">
+<h1 class="serif">Dein Geschenkbuch</h1>
+<p id="dSt" class="lede" style="font-size:19px">Einen Moment …</p>
+<p class="note">Fragen zur Bestellung: <a href="mailto:marcel@offmarketpool.com?subject=Geschenkbuch">marcel@offmarketpool.com</a></p>
+<p><a class="btn btn-primary" href="/app">Zu meinen Büchern</a></p>
+</main>
+<script>(function(){var s=new URLSearchParams(location.search).get('status'),t={im_druck:'Danke! Deine Bestellung ist bezahlt und in der Druckerei. Du bekommst die Rechnung per E-Mail; der Versand dauert je nach Druckerei meist 1–2 Wochen.',versendet:'Dein Buch ist unterwegs.',nicht_bezahlt:'Die Zahlung ist noch nicht bestätigt. Sobald sie da ist, geht dein Buch automatisch in den Druck.',fehler:'Die Zahlung ist angekommen, beim Übergeben an die Druckerei hakt es noch. Wir kümmern uns darum und melden uns.'};document.getElementById('dSt').textContent=t[s]||'Wir haben deine Bestellung erhalten.';})();</script>
+"""
+    seite("/druck.html", "Dein Geschenkbuch – Selfpublishbot", "Status deiner Geschenkbuch-Bestellung.", body, '<meta name="robots" content="noindex">')
 
 def build_konto_loeschen():
     body = '''<main class="law">
@@ -447,6 +460,7 @@ if __name__ == "__main__":
     build_ratgeber()
     build_presse()
     build_konto_loeschen()
+    build_druck()
     urls = ["/", "/preise.html", "/connector.html", "/bibliotheksordnung.html", "/ratgeber/", "/presse.html"] + [f'/ratgeber/{r["slug"]}.html' for r in RATGEBER] + [f'/tools/{t["slug"]}.html' for t in TOOLS]
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{DOMAIN}{u}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /hochladen.html\nDisallow: /kauf.html\nDisallow: /app\nDisallow: /login\nDisallow: /oauth\nSitemap: {DOMAIN}/sitemap.xml\n", encoding="utf-8")

@@ -11,6 +11,7 @@ export const SELFPUBLISHBOT_INSTRUCTIONS = [
   'Echte Menschen: Kommen andere reale Personen vor, frag, ob Namen verfremdet werden sollen, bevor das Buch eingereicht wird. Keine Rechtsberatung.',
   'Nichts erfinden: Preise und Stand nur aus selfpublishbot_info. Keine Verlagszusagen, keine Bestseller-Versprechen. Die Rechte am Buch bleiben beim Autor.',
   'Bücher aus dem ersten Connector (mit buch_id und schluessel): mit selfpublishbot_buch_uebernehmen ins Konto holen.',
+  'Geschenkbuch: selfpublishbot_geschenkbuch erzeugt erst eine Druckvorschau (Links zeigen, prüfen lassen). Bestellen nur nach ausdrücklichem Ja mit auftrag_id, menge und bestaetigt: true – bezahlt wird im Browser.',
 ].join('\n');
 
 export const SELFPUBLISHBOT_INFO = {
@@ -20,7 +21,8 @@ export const SELFPUBLISHBOT_INFO = {
   stand: {
     schreiben: 'Alpha – Bücher anlegen, Kapitel schreiben und speichern, Rohtexte sichern, Herkunftssiegel prüfen, bei der Bibliothek einreichen',
     regal: 'Leseproben und Hörproben im Regal auf selfpublishbot.de; erste Hörbücher zum Kauf: „Die Rückkehr“ und „Das Ganze“ von Dr. Marcel Hofeditz',
-    noch_nicht: ['Pakete buchen (E-Book, Hörbuch, Komplett) – Vormerken auf /preise', 'Hörbuch-Erzeugung aus dem eigenen Buch', 'Instagram- und Foto-Import', 'Druck'],
+    geschenkbuch: 'Gedrucktes Hardcover A5 mit selfpublishbot_geschenkbuch: Druckvorschau sofort, Bestellen sobald die Druckerei angebunden ist (Versand innerhalb Deutschlands)',
+    noch_nicht: ['Pakete buchen (E-Book, Hörbuch, Komplett) – Vormerken auf /preise', 'Hörbuch-Erzeugung aus dem eigenen Buch', 'Instagram- und Foto-Import'],
   },
   preise: [
     { name: 'Schreiben', preis: 'kostenlos', details: 'Buch im Chat schreiben, Cover, Klappentext, Leseprobe im Regal' },
@@ -29,7 +31,7 @@ export const SELFPUBLISHBOT_INFO = {
     { name: 'Komplett', preis: '199 € einmalig', details: 'E-Book, Hörbuch und gedrucktes Buch' },
     { name: 'Geschenkbuch', preis: '49 € je Exemplar, ab 5 Stück 39 €, inkl. Versand DE', details: 'Hardcover mit eigenem Cover' },
   ],
-  scout: 'Bücher oben in der Bestenliste stellen wir mit unserer Partneragentur Verlagen und Produktionen vor – kostenlos, nur bei Vertrag 15 % Provision.',
+  scout: 'Bücher oben in der Bestenliste stellen wir Verlagen, Literaturagenturen und Produktionen vor – kostenlos, nur bei Vertrag 15 % Provision.',
   rechte: 'Die Rechte am Buch bleiben beim Autor. Nichts ist exklusiv; Rückzug jederzeit.',
   daten: 'Bücher, Kapitel und Rohtexte liegen privat im Konto des Autors (Server in Frankfurt), bis er einreicht. Rohtexte dienen nur dem Herkunftssiegel.',
 } as const;

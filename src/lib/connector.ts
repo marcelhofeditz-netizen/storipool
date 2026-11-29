@@ -4,12 +4,14 @@ import { z } from 'zod';
 import { createServiceClient } from './supabase';
 import type { ConnectorSession } from './session';
 import { SELBSTAUSKUNFT, SELFPUBLISHBOT_INFO, SELFPUBLISHBOT_INSTRUCTIONS, SELFPUBLISHBOT_ORIGIN } from './info';
+import { bestellen, vorschau } from './druck/auftrag';
 import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, kapitelLaden, kapitelSpeichern, meineBuecher, rohtextSichern } from './buecher';
 
 /**
  * Tools (alle an das angemeldete Konto gebunden):
  * selfpublishbot_info, _meine_buecher, _buch_anlegen, _rohtext_sichern, _kapitel_speichern,
- * _buch_lesen, _buch_stand, _herkunft_pruefen, _buch_einreichen (bestaetigt), _buch_uebernehmen.
+ * _buch_lesen, _buch_stand, _herkunft_pruefen, _buch_einreichen (bestaetigt), _buch_uebernehmen,
+ * _geschenkbuch (Druckvorschau, Bestell-Link nur mit bestaetigt).
  * Protokoll: nie Buchtexte – nur Werkzeug, ok, Buch-ID.
  */
 
@@ -127,6 +129,22 @@ export function buildServer(s: ConnectorSession): McpServer {
     inputSchema: { buch_id: buchId, schluessel: z.string().min(8).max(200) },
     annotations: rw('Selfpublishbot: Buch übernehmen'),
   }, async (a) => lauf('selfpublishbot_buch_uebernehmen', { buch_id: a.buch_id }, async (u) => ({ buch: await buchUebernehmen(db(), u, a.buch_id, a.schluessel) })));
+
+  server.registerTool('selfpublishbot_geschenkbuch', {
+    title: 'Selfpublishbot: Geschenkbuch drucken',
+    description: 'Gedrucktes Hardcover (A5) des eigenen Buchs. Ohne auftrag_id: erzeugt die Druckvorschau (PDF von Innenteil und Umschlag, Seitenzahl, Preis) – dem Autor die Links zeigen und ihn prüfen lassen. Mit auftrag_id, menge und bestaetigt: true (erst nach ausdrücklichem Ja): liefert den Bezahl-Link (Stripe, im Browser); nach der Zahlung druckt und versendet die Druckerei automatisch. Versand nur innerhalb Deutschlands.',
+    inputSchema: {
+      buch_id: buchId, untertitel: z.string().max(120).optional(), widmung: z.string().max(300).optional(), klappentext: z.string().max(1500).optional(),
+      auftrag_id: z.string().uuid().optional().describe('aus der Vorschau'), menge: z.number().int().min(1).max(50).optional(), bestaetigt: z.boolean().optional(),
+    },
+    annotations: { title: 'Selfpublishbot: Geschenkbuch', readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  }, async (a) => {
+    if (a.auftrag_id) {
+      if (!a.bestaetigt || !a.menge) return fehler('Zum Bestellen braucht es menge und die ausdrückliche Bestätigung des Autors (bestaetigt: true).');
+      return lauf('selfpublishbot_geschenkbuch', { buch_id: a.buch_id, bestellen: true, menge: a.menge }, (u) => bestellen(db(), u, a.auftrag_id!, a.menge!, s.email));
+    }
+    return lauf('selfpublishbot_geschenkbuch', { buch_id: a.buch_id }, (u) => vorschau(db(), u, a.buch_id, { untertitel: a.untertitel, widmung: a.widmung, klappentext: a.klappentext }));
+  });
 
   return server;
 }

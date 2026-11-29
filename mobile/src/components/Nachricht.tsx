@@ -17,6 +17,7 @@ const WERKZEUG: Record<string, string> = {
   selfpublishbot_herkunft_pruefen: 'Herkunftssiegel geprüft',
   selfpublishbot_buch_einreichen: 'Bei der Bibliothek eingereicht',
   selfpublishbot_buch_uebernehmen: 'Buch ins Konto geholt',
+  selfpublishbot_geschenkbuch: 'Geschenkbuch vorbereitet',
 };
 
 const md = StyleSheet.create({
