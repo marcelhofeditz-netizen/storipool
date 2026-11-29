@@ -5,6 +5,7 @@ import { createServiceClient } from './supabase';
 export async function kontoLoeschen(userId: string): Promise<void> {
   const db = createServiceClient();
   await db.from('api_tokens').update({ revoked_at: new Date().toISOString() }).eq('user_id', userId);
+  await db.from('spb_instagram').delete().eq('user_id', userId);
   // Druck-PDFs im Speicher entfernen (Ordner je Nutzer)
   try {
     const { data: ordner } = await db.storage.from('druck').list(userId, { limit: 1000 });
