@@ -31,7 +31,7 @@ function openBook(b){
   function lock(){return '<div class="lock"><p><b>Das ganze Hörbuch</b> gibt es als Download – sofort nach der Zahlung.</p><a class="btn btn-primary" href="#hoerbuecher" data-kauf>Hörbuch kaufen · 12,99 €</a></div>';}
   function sel(k){Array.prototype.forEach.call(tabs.children,function(x){x.setAttribute('aria-selected',String(x.dataset.k===k));});if(audio){audio.pause();}
    if(k==='rate'){MG.ratingPane(pane,b.id,b.title,function(){window.renderStats();});return;}
-   if(k==='lese'){pane.innerHTML=b.lese?document.getElementById(b.lese).innerHTML+lock():'<div class="lock"><p>Die Leseprobe zu „'+esc(b.title)+'“ kommt in den nächsten Tagen.</p></div>'+lock();}
+   if(k==='lese'){pane.innerHTML=b.lese?document.getElementById(b.lese).innerHTML+lock():'<div class="lock"><p>Zu „'+esc(b.title)+'“ gibt es die Hörprobe und eine Zusammenfassung – die Leseprobe folgt.</p></div>'+lock();}
    else if(k==='hoer'){if(!b.hoer){pane.innerHTML='<div class="lock"><p>Die Hörprobe zu „'+esc(b.title)+'“ wird gerade eingesprochen.</p></div>'+lock();return;}
     pane.innerHTML='<div class="player"><div class="row2"><button class="play" type="button" id="pBtn" aria-label="Abspielen"></button><div class="ptxt"><b>'+esc(b.hoer.title)+'</b><span>Gelesen von einer KI-Stimme · '+esc(b.hoer.len)+'</span><div class="prog" id="pProg"><i id="pBar"></i></div></div></div></div>'+lock();
     audio=new Audio(b.hoer.src);audio.preload='metadata';var pb=document.getElementById('pBtn'),bar=document.getElementById('pBar'),prog=document.getElementById('pProg');
@@ -69,6 +69,10 @@ mine.forEach(function(b){var el=document.createElement('div');el.className='rcar
 
 /* ---------- Hörbuch-Kauf ---------- */
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-kauf]');if(a&&dlg.open)dlg.close();});
+(function(){var kf=document.getElementById('kaufForm');if(!kf||kf.dataset.lieferbar==='ja')return;
+ var b=kf.querySelector('button[type=submit]');b.disabled=true;b.textContent='Download erscheint in Kürze';
+ var n=document.createElement('p');n.className='note';n.style.cssText='text-align:center;margin-top:10px';n.textContent='Die Hörbücher werden gerade für den Download vorbereitet – die Hörprobe kannst du schon jetzt im Regal hören.';b.parentNode.after(n);
+ kf.addEventListener('submit',function(e){e.preventDefault();});})();
 (function(){var f=new URLSearchParams(location.search).get('fehler'),el=document.getElementById('kaufFehler');if(!f||!el)return;
  var T={zustimmung:'Bitte bestätige noch das Häkchen zum sofortigen Download.',produkt:'Bitte wähle ein Hörbuch aus.',rate:'Zu viele Versuche – bitte in ein paar Minuten noch einmal.',allgemein:'Das hat nicht geklappt – bitte noch einmal versuchen.'};
  el.textContent=T[f]||T.allgemein;el.hidden=false;})();

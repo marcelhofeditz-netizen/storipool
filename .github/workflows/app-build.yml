@@ -1,0 +1,49 @@
+name: Selfpublishbot-App bauen
+
+# Manuell starten (Actions → „Selfpublishbot-App bauen“). Braucht das Repo-Secret EXPO_TOKEN
+# (expo.dev → Account Settings → Access Tokens) und für iOS ASC_API_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID (wie Elsterbot). Signierung und Store-Zugänge verwaltet EAS.
+on:
+  workflow_dispatch:
+    inputs:
+      plattform:
+        description: ios, android oder all
+        default: all
+        required: true
+      einreichen:
+        description: Nach dem Build direkt bei App Store / Play einreichen
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc --noEmit
+      - name: Expo-Projekt verknüpfen
+        run: eas init --non-interactive --force
+      - name: App-Store-Connect-Schlüssel bereitstellen (für iOS-Zertifikate und Profile)
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          if [ -n "$ASC_API_KEY_P8" ]; then printf '%s' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"; echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8" >> "$GITHUB_ENV"; fi
+      - name: Build
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: 5JB9W8XC9P
+          EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
+        run: eas build --platform ${{ inputs.plattform }} --profile production --non-interactive --no-wait ${{ inputs.einreichen && '--auto-submit' || '' }}

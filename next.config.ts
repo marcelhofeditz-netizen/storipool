@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
       { source: '/preise', destination: '/preise.html' },
       { source: '/impressum', destination: '/impressum.html' },
       { source: '/agb', destination: '/bibliotheksordnung.html' },
+      { source: '/konto-loeschen', destination: '/konto-loeschen.html' },
+      { source: '/presse', destination: '/presse.html' },
+      { source: '/ratgeber', destination: '/ratgeber/index.html' },
+      { source: '/ratgeber/', destination: '/ratgeber/index.html' },
       // Connector-Adresse für Claude und ChatGPT
       { source: '/mcp', destination: '/api/mcp' },
     ];

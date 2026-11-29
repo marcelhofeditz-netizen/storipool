@@ -29,6 +29,7 @@
 <a href="/preise.html">Preise</a>
 <a href="/connector.html">Connector</a>
 <a href="/bibliotheksordnung.html">Ordnung</a>
+<a href="/ratgeber/">Ratgeber</a>
 <a href="/app">Meine Bücher</a>
 <a class="btn btn-primary" href="/#bot">Buch schreiben</a>
 </nav>
@@ -93,7 +94,8 @@
 <div class="orn" aria-hidden="true"><span>✦</span></div>
 <div class="sectitle"><h2 class="serif">Die Hörbücher – ganz hören</h2><p class="note">„Die Rückkehr“ und „Das Ganze“ von Dr. Marcel Hofeditz als Download (MP3). Sofort nach der Zahlung hörbar.</p></div>
 <p class="note" id="kaufFehler" role="alert" style="text-align:center;color:#FFC65C;margin-bottom:14px" hidden></p>
-<form class="shopform" method="post" action="https://offmarketpool.de/api/buecher/checkout" id="kaufForm">
+<!-- Lieferbar erst, wenn die MP3s im Bucket „buecher“ liegen (Offmarketpool-Supabase). Danach data-lieferbar="ja" setzen und build.py laufen lassen. -->
+<form class="shopform" method="post" action="https://offmarketpool.de/api/buecher/checkout" id="kaufForm" data-lieferbar="nein">
 <div class="offers">
 <label class="offer"><input type="radio" name="produkt" value="hoerbuch-die-rueckkehr" required><span class="o-t serif">Die Rückkehr</span><span class="o-s">Ein Jahr allein mit den Maschinen · Hörbuch</span><span class="o-p">12,99 €</span></label>
 <label class="offer"><input type="radio" name="produkt" value="hoerbuch-paket" checked><span class="o-badge">Beide zusammen</span><span class="o-t serif">Die Rückkehr + Das Ganze</span><span class="o-s">Sachbuch und Roman · zwei Hörbücher</span><span class="o-p">19,99 €</span></label>
@@ -172,10 +174,13 @@
 <section id="start" class="final">
 <div class="orn" aria-hidden="true"><span>✦</span></div>
 <h2 class="serif">In jedem Menschen wartet ein Buch. Deins hat schon einen Platz im Regal.</h2>
-<p style="margin:16px auto 0;font-size:18px;color:var(--mute);max-width:580px">Der Selfpublishbot öffnet bald seine Türen – als Connector für Claude und ChatGPT. Trag dich ein, dann senden wir dir die Einladung.</p>
-<div class="row" style="margin-top:28px">
-<a class="btn btn-primary" href="mailto:marcel@offmarketpool.com?subject=Warteliste%20Selfpublishbot&body=Ich%20m%C3%B6chte%20mein%20Buch%20mit%20dem%20Selfpublishbot%20ver%C3%B6ffentlichen.">Einladung anfordern</a>
+<p style="margin:16px auto 0;font-size:18px;color:var(--mute);max-width:580px">Die Bibliothek ist geöffnet. Erzähl dem Zauberbuch deinen ersten Satz – hier auf der Seite, in der Web-App oder direkt in Claude und ChatGPT. Schreiben ist kostenlos.</p>
+<div class="row" style="margin-top:28px;gap:12px;flex-wrap:wrap;justify-content:center">
+<a class="btn btn-primary" href="#bot">Jetzt erzählen</a>
+<a class="btn btn-ghost" href="/app">Web-App öffnen</a>
+<a class="btn btn-ghost" href="/connector.html">In Claude oder ChatGPT nutzen</a>
 </div>
+<p class="note" style="margin-top:16px">Die App für iPhone und Android ist in Vorbereitung.</p>
 </section>
 </main>
 
@@ -231,7 +236,7 @@
 <footer>
 <div class="wrap">
 <span>© 2026 Selfpublishbot · Die Bibliothek der erzählten Leben · Dr. Hofeditz Real Estate GmbH, Hamburg</span>
-<span style="display:flex;gap:20px;flex-wrap:wrap"><a href="/#tools">Tools</a><a href="/preise.html">Preise</a><a href="/connector.html">Connector</a><a href="/bibliotheksordnung.html">Bibliotheksordnung</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></span>
+<span style="display:flex;gap:20px;flex-wrap:wrap"><a href="/#tools">Tools</a><a href="/preise.html">Preise</a><a href="/connector.html">Connector</a><a href="/ratgeber/">Ratgeber</a><a href="/presse.html">Presse</a><a href="/bibliotheksordnung.html">Bibliotheksordnung</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></span>
 </div>
 </footer>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
@@ -273,7 +278,7 @@ function openBook(b){
   function lock(){return '<div class="lock"><p><b>Das ganze Hörbuch</b> gibt es als Download – sofort nach der Zahlung.</p><a class="btn btn-primary" href="#hoerbuecher" data-kauf>Hörbuch kaufen · 12,99 €</a></div>';}
   function sel(k){Array.prototype.forEach.call(tabs.children,function(x){x.setAttribute('aria-selected',String(x.dataset.k===k));});if(audio){audio.pause();}
    if(k==='rate'){MG.ratingPane(pane,b.id,b.title,function(){window.renderStats();});return;}
-   if(k==='lese'){pane.innerHTML=b.lese?document.getElementById(b.lese).innerHTML+lock():'<div class="lock"><p>Die Leseprobe zu „'+esc(b.title)+'“ kommt in den nächsten Tagen.</p></div>'+lock();}
+   if(k==='lese'){pane.innerHTML=b.lese?document.getElementById(b.lese).innerHTML+lock():'<div class="lock"><p>Zu „'+esc(b.title)+'“ gibt es die Hörprobe und eine Zusammenfassung – die Leseprobe folgt.</p></div>'+lock();}
    else if(k==='hoer'){if(!b.hoer){pane.innerHTML='<div class="lock"><p>Die Hörprobe zu „'+esc(b.title)+'“ wird gerade eingesprochen.</p></div>'+lock();return;}
     pane.innerHTML='<div class="player"><div class="row2"><button class="play" type="button" id="pBtn" aria-label="Abspielen"></button><div class="ptxt"><b>'+esc(b.hoer.title)+'</b><span>Gelesen von einer KI-Stimme · '+esc(b.hoer.len)+'</span><div class="prog" id="pProg"><i id="pBar"></i></div></div></div></div>'+lock();
     audio=new Audio(b.hoer.src);audio.preload='metadata';var pb=document.getElementById('pBtn'),bar=document.getElementById('pBar'),prog=document.getElementById('pProg');
@@ -311,6 +316,10 @@ mine.forEach(function(b){var el=document.createElement('div');el.className='rcar
 
 /* ---------- Hörbuch-Kauf ---------- */
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-kauf]');if(a&&dlg.open)dlg.close();});
+(function(){var kf=document.getElementById('kaufForm');if(!kf||kf.dataset.lieferbar==='ja')return;
+ var b=kf.querySelector('button[type=submit]');b.disabled=true;b.textContent='Download erscheint in Kürze';
+ var n=document.createElement('p');n.className='note';n.style.cssText='text-align:center;margin-top:10px';n.textContent='Die Hörbücher werden gerade für den Download vorbereitet – die Hörprobe kannst du schon jetzt im Regal hören.';b.parentNode.after(n);
+ kf.addEventListener('submit',function(e){e.preventDefault();});})();
 (function(){var f=new URLSearchParams(location.search).get('fehler'),el=document.getElementById('kaufFehler');if(!f||!el)return;
  var T={zustimmung:'Bitte bestätige noch das Häkchen zum sofortigen Download.',produkt:'Bitte wähle ein Hörbuch aus.',rate:'Zu viele Versuche – bitte in ein paar Minuten noch einmal.',allgemein:'Das hat nicht geklappt – bitte noch einmal versuchen.'};
  el.textContent=T[f]||T.allgemein;el.hidden=false;})();

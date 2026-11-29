@@ -1,0 +1,98 @@
+{
+  "expo": {
+    "name": "Selfpublishbot",
+    "slug": "selfpublishbot",
+    "scheme": "selfpublishbot",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0A12",
+    "description": "Erzähl dein Buch – der Selfpublishbot macht daraus Kapitel, Cover und Hörbuch und stellt es ins Regal.",
+    "ios": {
+      "bundleIdentifier": "de.selfpublishbot.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "de",
+        "CFBundleLocalizations": [
+          "de"
+        ],
+        "NSMicrophoneUsageDescription": "Selfpublishbot nutzt das Mikrofon, wenn du deine Geschichte erzählen oder diktieren möchtest. Es wird keine Aufnahme gespeichert – nur der erkannte Text landet in deinem Buch.",
+        "NSSpeechRecognitionUsageDescription": "Selfpublishbot wandelt deine Erzählung in Text um – wenn möglich direkt auf deinem Gerät."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "de.selfpublishbot.app",
+      "versionCode": 1,
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0A12",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B0A12",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Selfpublishbot nutzt das Mikrofon, wenn du deine Geschichte erzählen oder diktieren möchtest. Es wird keine Aufnahme gespeichert – nur der erkannte Text landet in deinem Buch.",
+          "speechRecognitionPermission": "Selfpublishbot wandelt deine Erzählung in Text um – wenn möglich direkt auf deinem Gerät.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {},
+    "owner": "elsterbot"
+  }
+}
