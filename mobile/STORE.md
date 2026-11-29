@@ -37,4 +37,4 @@ E-Mail: pruefer@selfpublishbot.de · Code: wie `SELFPUBLISHBOT_REVIEW_LOGIN` (Ma
 Nie „Bestseller garantiert“, „Verlagsvertrag sicher“, „Geld verdienen“; keine fremden Marken (Harry Potter u. a.) in Texten oder Keywords; keine Preise in Store-Texten; in der App nichts verkaufen (Buchung im Browser).
 
 ## Bauen
-Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID` wie bei Finanzenbot). Vorher einmal „iOS-Signierung einrichten“. Nach dem Anlegen in App Store Connect `ascAppId` in `eas.json` eintragen. Releases immer für beide Stores, Android direkt in die Produktion.
+Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID` wie bei Finanzenbot). Vorher einmal „iOS-Signierung einrichten“. App Store Connect: App-ID 6840763571 (in `eas.json` eingetragen). Releases immer für beide Stores, Android direkt in die Produktion.
