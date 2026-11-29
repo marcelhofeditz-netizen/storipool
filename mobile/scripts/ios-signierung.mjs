@@ -68,8 +68,12 @@ const dist = (await expo(`mutation($i:AppleDistributionCertificateInput!,$a:ID!)
 console.log('Expo: Zertifikat hinterlegt.');
 
 // 3) Apple: App-Store-Profil für die App
-const bundle = (await asc(`/v1/bundleIds?filter[identifier]=${BUNDLE}&limit=5`)).data.find((b) => b.attributes.identifier === BUNDLE);
-if (!bundle) throw new Error('Bundle-ID bei Apple nicht gefunden.');
+let bundle = (await asc(`/v1/bundleIds?filter[identifier]=${BUNDLE}&limit=5`)).data.find((b) => b.attributes.identifier === BUNDLE);
+if (!bundle) {
+  // App-ID bei Apple selbst registrieren (spart den Schritt im Developer-Portal)
+  bundle = (await asc('/v1/bundleIds', 'POST', { data: { type: 'bundleIds', attributes: { identifier: BUNDLE, name: 'Selfpublishbot', platform: 'IOS' } } })).data;
+  console.log('Apple: App-ID registriert.');
+}
 const profil = (await asc('/v1/profiles', 'POST', { data: { type: 'profiles', attributes: { name: `Selfpublishbot App Store ${new Date().toISOString().slice(0, 10)}`, profileType: 'IOS_APP_STORE' },
   relationships: { bundleId: { data: { type: 'bundleIds', id: bundle.id } }, certificates: { data: [{ type: 'certificates', id: cert.id }] } } } })).data;
 const prof = (await expo(`mutation($i:AppleProvisioningProfileInput!,$a:ID!,$k:ID!){ appleProvisioningProfile { createAppleProvisioningProfile(appleProvisioningProfileInput:$i, accountId:$a, appleAppIdentifierId:$k){ id } } }`, {
