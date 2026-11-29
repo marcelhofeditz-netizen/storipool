@@ -1,0 +1,44 @@
+name: Selfpublishbot-App einreichen
+
+# Reicht einen fertigen EAS-Build ein: iOS an App Store Connect (TestFlight/Review-Vorbereitung),
+# Android an Google Play (braucht ein Dienstkonto bei Expo und einen ersten manuellen Upload).
+on:
+  workflow_dispatch:
+    inputs:
+      plattform:
+        description: ios oder android
+        default: ios
+        required: true
+      build_id:
+        description: EAS-Build-ID (leer = neuester Build)
+        required: false
+
+jobs:
+  einreichen:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci --legacy-peer-deps
+      - name: App-Store-Connect-Schlüssel bereitstellen
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: printf '%s' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8" && echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8" >> "$GITHUB_ENV"
+      - name: Einreichen
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: 5JB9W8XC9P
+          EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
+        run: |
+          node -e 'const f="eas.json",e=JSON.parse(require("fs").readFileSync(f));Object.assign(e.submit.production.ios,{ascApiKeyPath:process.env.EXPO_ASC_API_KEY_PATH,ascApiKeyIssuerId:process.env.EXPO_ASC_ISSUER_ID,ascApiKeyId:process.env.EXPO_ASC_KEY_ID});require("fs").writeFileSync(f,JSON.stringify(e))'
+          eas submit --platform ${{ inputs.plattform }} --profile production --non-interactive ${{ inputs.build_id && format('--id {0}', inputs.build_id) || '--latest' }}

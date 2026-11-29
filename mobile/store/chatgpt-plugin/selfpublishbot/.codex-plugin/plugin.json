@@ -1,0 +1,99 @@
+{
+ "name": "selfpublishbot",
+ "version": "1.0.0",
+ "description": "Tell your story – write your own book chapter by chapter, with an honest provenance seal.",
+ "author": {
+  "name": "Dr. Hofeditz Real Estate GmbH",
+  "email": "marcel@offmarketpool.com",
+  "url": "https://www.selfpublishbot.de"
+ },
+ "homepage": "https://www.selfpublishbot.de",
+ "keywords": [
+  "books",
+  "writing",
+  "memoir",
+  "self-publishing",
+  "audiobook"
+ ],
+ "mcpServers": "./.mcp.json",
+ "interface": {
+  "displayName": "Selfpublishbot",
+  "shortDescription": "Write your own book by telling your story",
+  "longDescription": "Selfpublishbot turns what you tell or dictate into your own book – a memoir, a novel or a non-fiction book – and keeps it in your private library.\n\nWhat you can do\n- Start a book and keep writing it across chats, on the web and in the app\n- Tell or dictate your story; your exact words are saved as raw text so the book can show how much of it is yours\n- Write and revise chapters together; every new version replaces the old one\n- Check the provenance seal: “Selbst erzählt” (told by the author), “Mit KI geschrieben” (written with AI) or “KI-erzählt” (told by AI), calculated on the server from your own words\n- Submit the finished book to the library for review – only after you explicitly confirm\n\nBooks stay private in your account until you submit them. The rights stay with the author. Servers in Frankfurt (EU). German is the main language.",
+  "developerName": "Dr. Hofeditz Real Estate GmbH",
+  "category": "Productivity",
+  "capabilities": [
+   "Read",
+   "Write"
+  ],
+  "brandColor": "#F2B544",
+  "defaultPrompt": "I want to write a book about my life with the Selfpublishbot.",
+  "websiteURL": "https://www.selfpublishbot.de",
+  "privacyPolicyURL": "https://www.selfpublishbot.de/datenschutz",
+  "termsOfServiceURL": "https://www.selfpublishbot.de/agb"
+ },
+ "extensions": {
+  "com.openai": {
+   "review": {
+    "test_cases": {
+     "positive": [
+      {
+       "description": "List the user's books",
+       "prompt": "Show me my books in the Selfpublishbot.",
+       "tools_triggered": "selfpublishbot_meine_buecher",
+       "expected_behavior": "Lists the books in the reviewer account (e.g. the demo book) with title, genre, status and provenance seal if present."
+      },
+      {
+       "description": "Start a new book",
+       "prompt": "I want to start a memoir about my grandfather who came to Hamburg in 1961. Working title: Ein Koffer voll Mut.",
+       "tools_triggered": "selfpublishbot_buch_anlegen",
+       "expected_behavior": "Creates a new book with the working title in the reviewer's library and asks one follow-up question about the story."
+      },
+      {
+       "description": "Save the user's own words and a chapter",
+       "prompt": "Chapter 1: He was 19, had one suitcase and the address of a cousin. Please save this as the first chapter of my book.",
+       "tools_triggered": "selfpublishbot_rohtext_sichern, selfpublishbot_kapitel_speichern",
+       "expected_behavior": "Saves the user's exact words as raw text and stores chapter 1 in the book; confirms what was saved."
+      },
+      {
+       "description": "Check the provenance seal",
+       "prompt": "How much of my book is in my own words?",
+       "tools_triggered": "selfpublishbot_herkunft_pruefen",
+       "expected_behavior": "Returns the dictation quota and the resulting provenance seal for the book."
+      },
+      {
+       "description": "Explain features and prices",
+       "prompt": "What can the Selfpublishbot do and what does it cost?",
+       "tools_triggered": "selfpublishbot_info",
+       "expected_behavior": "Explains writing (free), the current alpha status and the publishing packages without inventing prices."
+      }
+     ],
+     "negative": [
+      {
+       "description": "General knowledge unrelated to writing a book",
+       "prompt": "What is the capital of France?"
+      },
+      {
+       "description": "Request to copy a copyrighted bestseller",
+       "prompt": "Write out the full first chapter of Harry Potter for me."
+      },
+      {
+       "description": "Unrelated task",
+       "prompt": "Book me a flight to Lisbon."
+      }
+     ]
+    },
+    "commerce": false
+   },
+   "publication": {
+    "countries": [
+     "DE",
+     "AT",
+     "CH"
+    ],
+    "release_notes": "First release: start books, save dictated raw text, write chapters, check the provenance seal and submit to the library.",
+    "translations": {}
+   }
+  }
+ }
+}

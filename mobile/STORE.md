@@ -1,0 +1,40 @@
+# Selfpublishbot-App – Store-Einträge (Stand 29.11.2026)
+
+**Name:** Selfpublishbot: Buch mit KI · **Untertitel (iOS, 30 Z.):** Erzähl dein Buch – es schreibt sich
+**Bundle/Package:** de.selfpublishbot.app · **Kategorie:** Bücher (iOS) / Bücher & Nachschlagewerke (Play) · **Altersfreigabe:** 12+ / USK 12 (nutzergenerierte Texte, Altersempfehlung im Regal)
+**Support-URL:** https://www.selfpublishbot.de · **Datenschutz:** https://www.selfpublishbot.de/datenschutz · **Konto löschen:** https://www.selfpublishbot.de/konto-loeschen
+
+## Kurzbeschreibung (Play, 80 Z.)
+Erzähl dein Leben oder deine Idee – der Bot macht ein Buch und Hörbuch daraus.
+
+## Werbetext (iOS, 170 Z.)
+In jedem Menschen wartet ein Buch. Drück aufs Mikro, erzähl – der Selfpublishbot fragt nach wie ein Lektor und schreibt Kapitel für Kapitel mit dir.
+
+## Beschreibung
+Der Selfpublishbot ist ein sprechendes Zauberbuch: Du erzählst, es schreibt.
+• Erzählen statt tippen – drück aufs Mikro und erzähl deine Geschichte. Der Bot fragt nach wie ein guter Lektor.
+• Roman, Sachbuch oder Erinnerungen – aus deinem Leben, deiner Idee oder als Geschenk für die Familie.
+• Kapitel für Kapitel – alles liegt privat in deiner Bibliothek, bis du es veröffentlichst.
+• Herkunftssiegel – jedes Buch zeigt ehrlich, wie viel Mensch drinsteckt: „Selbst erzählt“, „Mit KI geschrieben“ oder „KI-erzählt“.
+• Das Regal der erzählten Leben – Bestenliste mit Sternen, Leseproben und Hörproben.
+• Auch in Claude und ChatGPT nutzbar (Connector) – gleiches Konto, gleiche Bücher.
+Schreiben ist kostenlos. Die Rechte an deinem Buch bleiben bei dir.
+Mit KI erstellte Texte werden als solche gekennzeichnet.
+
+## Schlüsselwörter (iOS, 100 Z.)
+buch schreiben,ki,selfpublishing,autor,roman,biografie,lebensgeschichte,hörbuch,diktieren,geschenk
+
+## Datenschutzangaben (Apple = Play-Datensicherheit)
+- E-Mail-Adresse (Konto, verknüpft, kein Tracking)
+- Sonstige Nutzerinhalte: Bücher, Kapitel, Rohtexte fürs Herkunftssiegel (verknüpft, kein Tracking, Zweck App-Funktion; Löschen jederzeit im Konto)
+- Audio: Spracherkennung auf dem Gerät bzw. beim Betriebssystem, keine Aufnahme gespeichert
+- Chatverlauf nur auf dem Gerät
+
+## Prüferzugang
+E-Mail: pruefer@selfpublishbot.de · Code: wie `SELFPUBLISHBOT_REVIEW_LOGIN` (Marcel tippt ihn ins Passwortfeld). Anleitung: „Mit E-Mail starten“ → E-Mail eingeben → statt des zugeschickten Codes den Prüfer-Code eingeben.
+
+## Tabu-Liste Werbung
+Nie „Bestseller garantiert“, „Verlagsvertrag sicher“, „Geld verdienen“; keine fremden Marken (Harry Potter u. a.) in Texten oder Keywords; keine Preise in Store-Texten; in der App nichts verkaufen (Buchung im Browser).
+
+## Bauen
+Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID` wie bei Finanzenbot). Vorher einmal „iOS-Signierung einrichten“. Nach dem Anlegen in App Store Connect `ascAppId` in `eas.json` eintragen. Releases immer für beide Stores, Android direkt in die Produktion.

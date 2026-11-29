@@ -43,6 +43,7 @@ def head(title, desc, extra="", path="/"):
 <a href="/preise.html">Preise</a>
 <a href="/connector.html">Connector</a>
 <a href="/bibliotheksordnung.html">Ordnung</a>
+<a href="/ratgeber/">Ratgeber</a>
 <a href="/app">Meine Bücher</a>
 <a class="btn btn-primary" href="/#bot">Buch schreiben</a>
 </nav>
@@ -53,7 +54,7 @@ def head(title, desc, extra="", path="/"):
 FOOT = '''<footer>
 <div class="wrap">
 <span>© 2026 Selfpublishbot · Die Bibliothek der erzählten Leben · Dr. Hofeditz Real Estate GmbH, Hamburg</span>
-<span style="display:flex;gap:20px;flex-wrap:wrap"><a href="/#tools">Tools</a><a href="/preise.html">Preise</a><a href="/connector.html">Connector</a><a href="/bibliotheksordnung.html">Bibliotheksordnung</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></span>
+<span style="display:flex;gap:20px;flex-wrap:wrap"><a href="/#tools">Tools</a><a href="/preise.html">Preise</a><a href="/connector.html">Connector</a><a href="/ratgeber/">Ratgeber</a><a href="/presse.html">Presse</a><a href="/bibliotheksordnung.html">Bibliotheksordnung</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></span>
 </div>
 </footer>
 '''
@@ -357,6 +358,80 @@ fetch('https://offmarketpool.de/api/buecher/download?session_id='+encodeURICompo
     (OUT / "kauf.html").write_text(doc, encoding="utf-8")
 
 
+RATGEBER = json.loads((PARTS / "ratgeber.json").read_text(encoding="utf-8"))
+
+def seite(path, title, desc, body, extra=""):
+    doc = head(title, desc, extra, path) + body + FOOT + "</body>\n</html>\n"
+    out = OUT / path.lstrip("/")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(doc, encoding="utf-8")
+
+def build_ratgeber():
+    for r in RATGEBER:
+        teile = "".join(f'<h2 class="serif">{html.escape(h)}</h2>' + "".join(f"<p>{html.escape(x)}</p>" for x in ps) for h, ps in r["teile"])
+        faq = "".join(f'<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>' for q, a in r["faq"])
+        mehr = "".join(f'<a href="/ratgeber/{o["slug"]}.html">{html.escape(o["h1"])}</a>' for o in RATGEBER if o["slug"] != r["slug"])
+        ld = [{"@context": "https://schema.org", "@type": "Article", "headline": r["h1"], "inLanguage": "de",
+               "author": {"@type": "Organization", "name": "Selfpublishbot"}, "publisher": {"@type": "Organization", "name": "Dr. Hofeditz Real Estate GmbH"}},
+              {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in r["faq"]]}]
+        extra = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>\n' for x in ld)
+        body = f'''<main class="law">
+<p class="crumb"><a href="/">Selfpublishbot</a> › <a href="/ratgeber/">Ratgeber</a> › {html.escape(r["h1"])}</p>
+<h1 class="serif">{html.escape(r["h1"])}</h1>
+<p class="lede" style="font-size:19px">{html.escape(r["lede"])}</p>
+{teile}
+<div class="box" style="margin-top:34px"><h3>Fang jetzt an – kostenlos</h3><p>Erzähl dem Zauberbuch deinen ersten Satz. Es macht Titel, Einband und die erste Seite daraus.</p><p style="margin:0"><a class="btn btn-primary" href="/#bot">Mein Buch beginnen</a></p></div>
+<h2 class="serif">Häufige Fragen</h2>
+<div class="faq">{faq}</div>
+<h2 class="serif">Mehr im Ratgeber</h2>
+<div class="more">{mehr}</div>
+</main>
+'''
+        seite(f'/ratgeber/{r["slug"]}.html', r["title"], r["desc"], body, extra)
+    liste = "".join(f'<div class="mini"><h3><a href="/ratgeber/{r["slug"]}.html">{html.escape(r["h1"])}</a></h3><p>{html.escape(r["lede"])}</p></div>' for r in RATGEBER)
+    seite("/ratgeber/index.html", "Ratgeber: Buch schreiben, Hörbuch, Lebensgeschichte | Selfpublishbot",
+          "Ratgeber zum Schreiben und Veröffentlichen mit KI: Buch mit KI schreiben, Lebensgeschichte aufschreiben, Hörbuch selbst machen, Buch als Geschenk.",
+          f'<main class="law"><p class="crumb"><a href="/">Selfpublishbot</a> › Ratgeber</p><h1 class="serif">Ratgeber</h1><p>Alles, was du brauchst, um dein Buch mit KI zu schreiben und zu veröffentlichen.</p><div class="three" style="margin-top:24px">{liste}</div></main>\n')
+
+def build_presse():
+    body = '''<main class="law">
+<p class="crumb"><a href="/">Selfpublishbot</a> › Presse</p>
+<h1 class="serif">Presse</h1>
+<p class="lede" style="font-size:19px">Der Selfpublishbot ist ein sprechendes Zauberbuch: Menschen erzählen ihre Geschichte, die KI macht daraus ein Buch und Hörbuch – mit einem Herkunftssiegel, das offenlegt, wie viel Mensch in jedem Buch steckt.</p>
+<h2 class="serif">Kurz gesagt</h2>
+<ul>
+<li>Bücher entstehen im Gespräch – auf selfpublishbot.de, in der Web-App, in der App und als Connector in Claude und ChatGPT.</li>
+<li>Herkunftssiegel „Selbst erzählt“, „Mit KI geschrieben“ oder „KI-erzählt“, serverseitig berechnet aus den Diktaten der Autorinnen und Autoren.</li>
+<li>Öffentliches Regal mit Sternen, Bestenliste und KI-Altersempfehlung; die Rechte bleiben bei den Autoren.</li>
+<li>Die ersten Bücher im Regal: „Die Rückkehr – Ein Jahr allein mit den Maschinen“ (Sachbuch) und der Roman „Das Ganze“ von Dr. Marcel Hofeditz, beide als Hörbuch.</li>
+</ul>
+<h2 class="serif">Der Gründer</h2>
+<p>Dr. Marcel Hofeditz ist Immobilienunternehmer in Hamburg und Gründer der Off-Market-Plattform Offmarketpool. 2026 hat er mit KI eine ganze Firma allein aufgebaut – und darüber zwei Bücher geschrieben, die er nicht über einen Verlag, sondern über seine eigene Plattform veröffentlicht.</p>
+<h2 class="serif">Kontakt</h2>
+<p>Dr. Marcel Hofeditz · <a href="mailto:marcel@offmarketpool.com">marcel@offmarketpool.com</a> · Dr. Hofeditz Real Estate GmbH, Hamburg</p>
+<p>Logo und Bilder schicken wir auf Anfrage gern in hoher Auflösung.</p>
+</main>
+'''
+    seite("/presse.html", "Presse – Selfpublishbot", "Pressebereich des Selfpublishbot: Fakten, Gründer, Kontakt.", body)
+
+def build_konto_loeschen():
+    body = '''<main class="law">
+<p class="crumb"><a href="/">Selfpublishbot</a> › Konto löschen</p>
+<h1 class="serif">Konto und Daten löschen</h1>
+<p>So löschst du dein Selfpublishbot-Konto mit allen Büchern, Kapiteln und Rohtexten:</p>
+<ol>
+<li><b>In der App:</b> Tab „Konto“ → „Konto löschen“ → bestätigen.</li>
+<li><b>Im Browser:</b> <a href="/app">Web-App</a> öffnen, anmelden, Bereich „Konto“ → „Konto löschen“.</li>
+<li><b>Per E-Mail:</b> Schreib von der Adresse deines Kontos an <a href="mailto:marcel@offmarketpool.com?subject=Selfpublishbot%20Konto%20l%C3%B6schen">marcel@offmarketpool.com</a> mit dem Betreff „Konto löschen“. Wir löschen innerhalb von 7 Tagen und bestätigen es dir.</li>
+</ol>
+<h2 class="serif">Was gelöscht wird</h2>
+<p>Dein Konto, deine E-Mail-Adresse, alle Bücher, Kapitel, Rohtexte und Herkunftssiegel sowie die Verbindungen zu Claude und ChatGPT. Rechnungen über gekaufte Hörbücher oder Pakete bewahren wir nur so lange auf, wie das Steuerrecht es verlangt (bis zu 10 Jahre). Der Chatverlauf der App liegt nur auf deinem Gerät und verschwindet mit dem Abmelden bzw. dem Löschen der App.</p>
+<p>Mehr in der <a href="/datenschutz.html">Datenschutzerklärung</a>.</p>
+</main>
+'''
+    seite("/konto-loeschen.html", "Konto löschen – Selfpublishbot", "So löschst du dein Selfpublishbot-Konto und alle Bücher.", body)
+
+
 if __name__ == "__main__":
     (OUT / "tools").mkdir(exist_ok=True)
     build_index()
@@ -369,7 +444,10 @@ if __name__ == "__main__":
     build_kauf()
     for t in TOOLS:
         build_tool(t)
-    urls = ["/", "/preise.html", "/connector.html", "/bibliotheksordnung.html"] + [f'/tools/{t["slug"]}.html' for t in TOOLS]
+    build_ratgeber()
+    build_presse()
+    build_konto_loeschen()
+    urls = ["/", "/preise.html", "/connector.html", "/bibliotheksordnung.html", "/ratgeber/", "/presse.html"] + [f'/ratgeber/{r["slug"]}.html' for r in RATGEBER] + [f'/tools/{t["slug"]}.html' for t in TOOLS]
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{DOMAIN}{u}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /hochladen.html\nDisallow: /kauf.html\nDisallow: /app\nDisallow: /login\nDisallow: /oauth\nSitemap: {DOMAIN}/sitemap.xml\n", encoding="utf-8")
     print("ok:", 1 + len(TOOLS), "Seiten")

@@ -1,0 +1,21 @@
+name: iOS-Signierung einrichten
+
+# Einmalig (oder nach Ablauf des Zertifikats): erzeugt Distributionszertifikat und App-Store-Profil
+# über den App-Store-Connect-Schlüssel und hinterlegt beides bei Expo. Danach baut „Selfpublishbot-App bauen“ iOS.
+on:
+  workflow_dispatch:
+
+jobs:
+  einrichten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node mobile/scripts/ios-signierung.mjs
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
