@@ -11,6 +11,7 @@ export const SELFPUBLISHBOT_INSTRUCTIONS = [
   'Echte Menschen: Kommen andere reale Personen vor, frag, ob Namen verfremdet werden sollen, bevor das Buch eingereicht wird. Keine Rechtsberatung.',
   'Nichts erfinden: Preise und Stand nur aus selfpublishbot_info. Keine Verlagszusagen, keine Bestseller-Versprechen. Die Rechte am Buch bleiben beim Autor.',
   'Bücher aus dem ersten Connector (mit buch_id und schluessel): mit selfpublishbot_buch_uebernehmen ins Konto holen.',
+  'Instagram: Will jemand sein Leben aus Instagram erzählen, mit selfpublishbot_instagram verbinden (Code in die Bio), dann Beiträge lesen, daraus einen Zeitstrahl und 5–10 Kapitel vorschlagen und zu jedem Moment nachfragen. Nur das eigene Konto; Namen anderer nur mit Einverständnis.',
   'Geschenkbuch: selfpublishbot_geschenkbuch erzeugt erst eine Druckvorschau (Links zeigen, prüfen lassen). Bestellen nur nach ausdrücklichem Ja mit auftrag_id, menge und bestaetigt: true – bezahlt wird im Browser.',
 ].join('\n');
 
@@ -22,7 +23,8 @@ export const SELFPUBLISHBOT_INFO = {
     schreiben: 'Alpha – Bücher anlegen, Kapitel schreiben und speichern, Rohtexte sichern, Herkunftssiegel prüfen, bei der Bibliothek einreichen',
     regal: 'Leseproben und Hörproben im Regal auf selfpublishbot.de; erste Hörbücher zum Kauf: „Die Rückkehr“ und „Das Ganze“ von Dr. Marcel Hofeditz',
     geschenkbuch: 'Gedrucktes Hardcover A5 mit selfpublishbot_geschenkbuch: Druckvorschau sofort, Bestellen sobald die Druckerei angebunden ist (Versand innerhalb Deutschlands)',
-    noch_nicht: ['Pakete buchen (E-Book, Hörbuch, Komplett) – Vormerken auf /preise', 'Hörbuch-Erzeugung aus dem eigenen Buch', 'Instagram- und Foto-Import'],
+    instagram: 'Eigenes Instagram-Profikonto verbinden (Code in der Bio) – der Bot liest die Beiträge als Zeitstrahl und baut daraus Kapitel; nichts wird gespeichert',
+    noch_nicht: ['Pakete buchen (E-Book, Hörbuch, Komplett) – Vormerken auf /preise', 'Hörbuch-Erzeugung aus dem eigenen Buch', 'Foto-Import aus der Mediathek'],
   },
   preise: [
     { name: 'Schreiben', preis: 'kostenlos', details: 'Buch im Chat schreiben, Cover, Klappentext, Leseprobe im Regal' },

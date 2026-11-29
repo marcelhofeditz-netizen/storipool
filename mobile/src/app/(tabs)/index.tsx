@@ -91,7 +91,7 @@ export default function Chat() {
           <View style={s.leer}>
             <Text style={eyebrow}>Psst …</Text>
             <Text style={[titel, { marginTop: 6 }]}>Erzähl mir deine Geschichte.</Text>
-            <Text style={s.leerText}>Drück aufs Mikro und erzähl – ich frage nach wie ein guter Lektor, schreibe die Kapitel und lege alles in deiner Bibliothek ab. Tippen geht natürlich auch.</Text>
+            <Text style={s.leerText}>Drück aufs Mikro und erzähl – ich frage nach wie ein guter Lektor, schreibe die Kapitel und lege alles in deiner Bibliothek ab. Tippen geht natürlich auch. Oder sag „Mach aus meinem Instagram ein Buch“ – mit deinem eigenen Profikonto.</Text>
             <View style={{ gap: 10, marginTop: 20 }}>
               {START.map((q) => <Pressable key={q} style={s.vorschlag} onPress={() => void senden(q)}><Text style={s.vorschlagText}>{q}</Text></Pressable>)}
             </View>

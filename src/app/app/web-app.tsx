@@ -96,7 +96,7 @@ export default function WebApp({ email }: { email: string | null }) {
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 20 }}><button className="fbbtn" onClick={() => frage('Ich möchte ein neues Buch anfangen.')}>Neues Buch</button></div>
+          <div style={{ marginTop: 20 }}><button className="fbbtn" onClick={() => frage('Ich möchte ein neues Buch anfangen.')}>Neues Buch</button> <button className="fbbtn ghost" onClick={() => frage('Mach aus meinem Instagram ein Buch.')}>Aus Instagram</button></div>
           <p style={{ color: '#a8a8a8' }}>Deine Bücher sind privat, bis du sie einreichst. Die Rechte bleiben bei dir.</p>
         </div>
       )}

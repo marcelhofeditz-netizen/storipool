@@ -5,13 +5,14 @@ import { createServiceClient } from './supabase';
 import type { ConnectorSession } from './session';
 import { SELBSTAUSKUNFT, SELFPUBLISHBOT_INFO, SELFPUBLISHBOT_INSTRUCTIONS, SELFPUBLISHBOT_ORIGIN } from './info';
 import { bestellen, vorschau } from './druck/auftrag';
+import { momente, trennen, verbindungPruefen, verbindungStarten } from './instagram';
 import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, kapitelLaden, kapitelSpeichern, meineBuecher, rohtextSichern } from './buecher';
 
 /**
  * Tools (alle an das angemeldete Konto gebunden):
  * selfpublishbot_info, _meine_buecher, _buch_anlegen, _rohtext_sichern, _kapitel_speichern,
  * _buch_lesen, _buch_stand, _herkunft_pruefen, _buch_einreichen (bestaetigt), _buch_uebernehmen,
- * _geschenkbuch (Druckvorschau, Bestell-Link nur mit bestaetigt).
+ * _geschenkbuch (Druckvorschau, Bestell-Link nur mit bestaetigt), _instagram (eigenes Profikonto verbinden und Beiträge als Momente lesen).
  * Protokoll: nie Buchtexte – nur Werkzeug, ok, Buch-ID.
  */
 
@@ -145,6 +146,25 @@ export function buildServer(s: ConnectorSession): McpServer {
     }
     return lauf('selfpublishbot_geschenkbuch', { buch_id: a.buch_id }, (u) => vorschau(db(), u, a.buch_id, { untertitel: a.untertitel, widmung: a.widmung, klappentext: a.klappentext }));
   });
+
+  server.registerTool('selfpublishbot_instagram', {
+    title: 'Selfpublishbot: Instagram verbinden',
+    description: 'Macht aus dem EIGENEN Instagram-Profikonto des Autors Stoff fürs Buch. aktion „verbinden“ (mit benutzername): liefert einen Code, den der Autor kurz in seine Bio schreibt – so ist belegt, dass es sein Konto ist; das Konto muss öffentlich und professionell (Creator) sein. aktion „pruefen“: prüft den Code. aktion „beitraege“: liest die letzten Beiträge als Zeitstrahl von Momenten (Datum, Bildunterschrift, Szene) – nur für dieses Gespräch, nichts wird gespeichert. aktion „trennen“: Verbindung löschen. Nie fremde Konten verbinden.',
+    inputSchema: {
+      aktion: z.enum(['verbinden', 'pruefen', 'beitraege', 'trennen']),
+      benutzername: z.string().max(100).optional().describe('@Name oder Profil-Link, nur bei verbinden'),
+      anzahl: z.number().int().min(1).max(60).optional().describe('Anzahl Beiträge bei beitraege, Standard 40'),
+    },
+    annotations: { title: 'Selfpublishbot: Instagram', readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  }, async (a) => lauf('selfpublishbot_instagram', { aktion: a.aktion }, async (u) => {
+    if (a.aktion === 'verbinden') {
+      if (!a.benutzername) throw new Error('benutzername fehlt (z. B. @deinname).');
+      return verbindungStarten(db(), u, a.benutzername, SELFPUBLISHBOT_ORIGIN);
+    }
+    if (a.aktion === 'pruefen') return verbindungPruefen(db(), u);
+    if (a.aktion === 'trennen') return trennen(db(), u);
+    return momente(db(), u, { anzahl: a.anzahl });
+  }));
 
   return server;
 }
