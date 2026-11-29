@@ -1,0 +1,22 @@
+import { createServiceClient } from '@/lib/supabase';
+import { abschliessen } from '@/lib/druck/auftrag';
+import { stripeAktiv } from '@/lib/druck/zahlung';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
+
+/** Stündlich (Vercel Cron): bezahlte Bestellungen, deren Rücksprung nie ankam, doch noch in den Druck geben. */
+export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return new Response('nicht erlaubt', { status: 401 });
+  if (!stripeAktiv()) return Response.json({ geprueft: 0 });
+  const db = createServiceClient();
+  const seit = new Date(Date.now() - 14 * 86400_000).toISOString();
+  const { data } = await db.from('spb_druckauftraege').select('stripe_session').in('status', ['vorschau', 'bezahlt', 'fehler']).not('stripe_session', 'is', null).gte('updated_at', seit).limit(50);
+  const ergebnisse: string[] = [];
+  for (const r of (data ?? []) as { stripe_session: string }[]) {
+    try { ergebnisse.push((await abschliessen(db, r.stripe_session)).status); } catch { ergebnisse.push('fehler'); }
+  }
+  return Response.json({ geprueft: ergebnisse.length, ergebnisse });
+}
