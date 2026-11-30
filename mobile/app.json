@@ -92,8 +92,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Selfpublishbot liest nur die Fotos, die du auswählst, um daraus Momente für dein Buch zu beschreiben. Die Fotos werden nicht gespeichert.",
-          "cameraPermission": false,
-          "microphonePermission": false
+          "cameraPermission": "Selfpublishbot nutzt die Kamera nur, wenn du selbst ein Foto für dein Buch aufnehmen möchtest.",
+          "microphonePermission": "Selfpublishbot nutzt das Mikrofon, wenn du deine Geschichte erzählen oder diktieren möchtest. Es wird keine Aufnahme gespeichert – nur der erkannte Text landet in deinem Buch."
         }
       ]
     ],
