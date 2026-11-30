@@ -2,7 +2,11 @@ name: Selfpublishbot-App bauen
 
 # Manuell starten (Actions → „Selfpublishbot-App bauen“). Braucht das Repo-Secret EXPO_TOKEN
 # (expo.dev → Account Settings → Access Tokens) und für iOS ASC_API_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID (wie Elsterbot). Signierung und Store-Zugänge verwaltet EAS.
+# Oder per Commit auf main mit [app-build] in der Nachricht: baut iOS + Android und reicht direkt ein.
 on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/app-build.yml']
   workflow_dispatch:
     inputs:
       plattform:
@@ -16,6 +20,7 @@ on:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[app-build]')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,4 +51,4 @@ jobs:
           EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           EXPO_APPLE_TEAM_ID: 5JB9W8XC9P
           EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
-        run: eas build --platform ${{ inputs.plattform }} --profile production --non-interactive --no-wait ${{ inputs.einreichen && '--auto-submit' || '' }}
+        run: eas build --platform ${{ inputs.plattform || 'all' }} --profile production --non-interactive --no-wait ${{ (github.event_name == 'push' || inputs.einreichen) && '--auto-submit' || '' }}
