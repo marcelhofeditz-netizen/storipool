@@ -27,6 +27,7 @@ buch schreiben,ki,selfpublishing,autor,roman,biografie,lebensgeschichte,hörbuch
 ## Datenschutzangaben (Apple = Play-Datensicherheit)
 - E-Mail-Adresse (Konto, verknüpft, kein Tracking)
 - Sonstige Nutzerinhalte: Bücher, Kapitel, Rohtexte fürs Herkunftssiegel (verknüpft, kein Tracking, Zweck App-Funktion; Löschen jederzeit im Konto)
+- Fotos: nur vom Nutzer ausgewählte, verkleinert zur Beschreibung an den Server/KI-Dienstleister, nicht gespeichert (Apple: „Fotos oder Videos“ – App-Funktionalität, nicht verknüpft, kein Tracking)
 - Audio: Spracherkennung auf dem Gerät bzw. beim Betriebssystem, keine Aufnahme gespeichert
 - Chatverlauf nur auf dem Gerät
 

@@ -87,6 +87,14 @@
             "com.google.android.as"
           ]
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Selfpublishbot liest nur die Fotos, die du auswählst, um daraus Momente für dein Buch zu beschreiben. Die Fotos werden nicht gespeichert.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

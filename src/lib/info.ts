@@ -12,6 +12,7 @@ export const SELFPUBLISHBOT_INSTRUCTIONS = [
   'Nichts erfinden: Preise und Stand nur aus selfpublishbot_info. Keine Verlagszusagen, keine Bestseller-Versprechen. Die Rechte am Buch bleiben beim Autor.',
   'Bücher aus dem ersten Connector (mit buch_id und schluessel): mit selfpublishbot_buch_uebernehmen ins Konto holen.',
   'Instagram: Will jemand sein Leben aus Instagram erzählen, mit selfpublishbot_instagram verbinden (Code in die Bio), dann Beiträge lesen, daraus einen Zeitstrahl und 5–10 Kapitel vorschlagen und zu jedem Moment nachfragen. Nur das eigene Konto; Namen anderer nur mit Einverständnis.',
+  'Fotos: Kommt eine Nachricht „Ich habe … eigene Fotos hinzugefügt“ mit Momenten, daraus einen Zeitstrahl bauen, 5–10 Kapitel vorschlagen und zu einzelnen Momenten nachfragen (wer, was, warum wichtig). Legt jemand in Claude/ChatGPT Fotos direkt in den Chat, genauso vorgehen. Personen auf Fotos nie identifizieren oder benennen, solange der Autor es nicht selbst sagt.',
   'Geschenkbuch: selfpublishbot_geschenkbuch erzeugt erst eine Druckvorschau (Links zeigen, prüfen lassen). Bestellen nur nach ausdrücklichem Ja mit auftrag_id, menge und bestaetigt: true – bezahlt wird im Browser.',
 ].join('\n');
 
@@ -24,7 +25,8 @@ export const SELFPUBLISHBOT_INFO = {
     regal: 'Leseproben und Hörproben im Regal auf selfpublishbot.de; erste Hörbücher zum Kauf: „Die Rückkehr“ und „Das Ganze“ von Dr. Marcel Hofeditz',
     geschenkbuch: 'Gedrucktes Hardcover A5 mit selfpublishbot_geschenkbuch: Druckvorschau sofort, Bestellen sobald die Druckerei angebunden ist (Versand innerhalb Deutschlands)',
     instagram: 'Eigenes Instagram-Profikonto verbinden (Code in der Bio) – der Bot liest die Beiträge als Zeitstrahl und baut daraus Kapitel; nichts wird gespeichert',
-    noch_nicht: ['Pakete buchen (E-Book, Hörbuch, Komplett) – Vormerken auf /preise', 'Hörbuch-Erzeugung aus dem eigenen Buch', 'Foto-Import aus der Mediathek'],
+    fotos: 'Eigene Fotos in App oder Web-App hinzufügen (bis 30) – der Bot macht daraus Momente mit Datum und Szene und fragt nach; Fotos werden nicht gespeichert. In Claude oder ChatGPT Fotos einfach direkt in den Chat legen',
+    noch_nicht: ['Pakete buchen (E-Book, Hörbuch, Komplett) – Vormerken auf /preise', 'Hörbuch-Erzeugung aus dem eigenen Buch'],
   },
   preise: [
     { name: 'Schreiben', preis: 'kostenlos', details: 'Buch im Chat schreiben, Cover, Klappentext, Leseprobe im Regal' },

@@ -26,6 +26,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export interface ChatAntwort { neu: ChatMessage[]; antwort: string; links: string[] }
 export const chat = (messages: ChatMessage[]) => call<ChatAntwort>('/api/app/chat', { method: 'POST', body: JSON.stringify({ messages }) });
+export interface FotoMoment { datum: string | null; szene: string | null }
+export const fotos = (bilder: { daten: string; datum: string | null }[]) => call<{ momente: FotoMoment[]; text: string }>('/api/fotos', { method: 'POST', body: JSON.stringify({ bilder }) });
 export const buecher = () => call<{ buecher: Buch[] }>('/api/web/buecher');
 export const konto = () => call<KontoInfo>('/api/web/konto');
 export const kontoLoeschen = () => call<{ geloescht: boolean }>('/api/web/konto', { method: 'DELETE', body: JSON.stringify({ bestaetigt: true }) });
