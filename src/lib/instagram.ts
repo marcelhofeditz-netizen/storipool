@@ -13,7 +13,9 @@ const GUELTIG_TAGE = 30;
 const CODE_MINUTEN = 60;
 
 const tokenDiscovery = () => process.env.INSTAGRAM_DISCOVERY_TOKEN || process.env.WHATSAPP_TOKEN || '';
-export const discoveryAktiv = () => !!tokenDiscovery();
+export const discoveryAktiv = () => true;
+// Ohne eigenen Token fragt der Bot La Tienda (gleicher Meta-Zugang), ausgewiesen per Vercel-OIDC – kein geteiltes Geheimnis.
+const LATIENDA = () => process.env.LATIENDA_ORIGIN || 'https://latienda.ec';
 export const loginAktiv = () => process.env.INSTAGRAM_LOGIN_PUBLICO === '1' && !!process.env.INSTAGRAM_APP_ID && !!process.env.INSTAGRAM_APP_SECRET;
 
 const getJson = (url: string) => fetch(url, { signal: AbortSignal.timeout(15000), cache: 'no-store' }).then((r) => r.json()).catch(() => null);
@@ -54,13 +56,25 @@ interface Medium { caption?: string; media_type?: string; media_url?: string; th
 interface Profil { username?: string; name?: string; biography?: string; media?: { data?: Medium[] } }
 
 async function discovery(name: string, mitMedien: boolean): Promise<Profil> {
+  if (!tokenDiscovery()) {
+    const oidc = await getVercelOidcToken().catch(() => '');
+    const r = oidc ? await fetch(`${LATIENDA()}/api/intern/instagram`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${oidc}` },
+      body: JSON.stringify({ username: name, medien: mitMedien }), signal: AbortSignal.timeout(25000), cache: 'no-store',
+    }).then((x) => x.json()).catch(() => null) as { business_discovery?: Profil; error?: { message?: string } | string } | null : null;
+    return auswerten(name, r);
+  }
   const id = await unserKonto();
   const felder = mitMedien
     ? `business_discovery.username(${name}){username,name,biography,media.limit(60){caption,media_type,media_url,thumbnail_url,timestamp,permalink,children{media_type,media_url}}}`
     : `business_discovery.username(${name}){username,name,biography}`;
   const r = await getJson(`${GRAPH}/${id}?fields=${encodeURIComponent(felder)}&access_token=${encodeURIComponent(tokenDiscovery())}`) as { business_discovery?: Profil; error?: { message?: string } } | null;
+  return auswerten(name, r);
+}
+
+function auswerten(name: string, r: { business_discovery?: Profil; error?: { message?: string } | string } | null): Profil {
   if (!r?.business_discovery) {
-    const msg = r?.error?.message ?? '';
+    const msg = typeof r?.error === 'string' ? '' : (r?.error?.message ?? '');
     throw new Error(/not.*(found|exist)|cannot be found|Invalid user|business/i.test(msg)
       ? `@${name} ist (noch) kein öffentliches Profikonto. In der Instagram-App: Einstellungen → Kontotyp und Tools → „Zum professionellen Konto wechseln“ (Creator, kostenlos, jederzeit rückgängig). Das Konto muss öffentlich sein.`
       : 'Instagram hat gerade nicht geantwortet – bitte gleich noch einmal versuchen.');
