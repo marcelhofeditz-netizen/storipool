@@ -50,22 +50,33 @@ let kennung = (await expo(`query($a:String!,$b:String!){ account { byName(accoun
 if (!kennung) kennung = (await expo(`mutation($i:AppleAppIdentifierInput!,$a:ID!){ appleAppIdentifier { createAppleAppIdentifier(appleAppIdentifierInput:$i, accountId:$a){ id } } }`, { i: { bundleIdentifier: BUNDLE, appleTeamId: team.id }, a: konto.id })).appleAppIdentifier.createAppleAppIdentifier;
 console.log('Expo: Projekt, Team und App-Kennung bereit.');
 
-// 2) Apple: Distributionszertifikat (neuer Schlüssel, bleibt nur bei Expo)
-const dir = mkdtempSync(join(tmpdir(), 'ios-'));
-const key = join(dir, 'key.pem'), csr = join(dir, 'csr.pem'), der = join(dir, 'cert.cer'), pem = join(dir, 'cert.pem'), p12 = join(dir, 'cert.p12');
-execFileSync('openssl', ['req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', csr, '-subj', `/CN=${TEAM_NAME}/O=${TEAM_NAME}/C=DE`], { stdio: 'ignore' });
-const csrInhalt = readFileSync(csr, 'utf8');
-const cert = (await asc('/v1/certificates', 'POST', { data: { type: 'certificates', attributes: { certificateType: 'DISTRIBUTION', csrContent: csrInhalt } } })).data;
-writeFileSync(der, Buffer.from(cert.attributes.certificateContent, 'base64'));
-execFileSync('openssl', ['x509', '-inform', 'DER', '-in', der, '-out', pem]);
-const passwort = randomBytes(18).toString('base64url');
-execFileSync('openssl', ['pkcs12', '-export', '-inkey', key, '-in', pem, '-out', p12, '-passout', `pass:${passwort}`,
-  '-certpbe', 'PBE-SHA1-3DES', '-keypbe', 'PBE-SHA1-3DES', '-macalg', 'sha1']);
-console.log(`Apple: Distributionszertifikat ${cert.id} erstellt (gültig bis ${cert.attributes.expirationDate}).`);
-const dist = (await expo(`mutation($i:AppleDistributionCertificateInput!,$a:ID!){ appleDistributionCertificate { createAppleDistributionCertificate(appleDistributionCertificateInput:$i, accountId:$a){ id } } }`, {
-  i: { certP12: readFileSync(p12).toString('base64'), certPassword: passwort, certPrivateSigningKey: readFileSync(key, 'utf8'), developerPortalIdentifier: cert.id, appleTeamId: team.id }, a: konto.id,
-})).appleDistributionCertificate.createAppleDistributionCertificate;
-console.log('Expo: Zertifikat hinterlegt.');
+// 2) Distributionszertifikat: vorhandenes aus dem Expo-Konto wiederverwenden (Apple erlaubt je Team nur wenige), sonst neu
+let cert = null, dist = null;
+try {
+  const appleCerts = (await asc('/v1/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=50')).data;
+  const gueltig = new Set(appleCerts.filter((c) => new Date(c.attributes.expirationDate) > new Date()).map((c) => c.id));
+  const q = await expo(`query($a:String!){ account { byName(accountName:$a){ appleDistributionCertificatesPaginated(first:50){ edges { node { id developerPortalIdentifier validityNotAfter appleTeam { appleTeamIdentifier } } } } } } }`, { a: konto.name });
+  const treffer = q.account.byName.appleDistributionCertificatesPaginated.edges.map((e) => e.node)
+    .find((n) => n.appleTeam?.appleTeamIdentifier === TEAM && gueltig.has(n.developerPortalIdentifier) && new Date(n.validityNotAfter) > new Date());
+  if (treffer) { cert = { id: treffer.developerPortalIdentifier }; dist = { id: treffer.id }; console.log(`Vorhandenes Distributionszertifikat ${cert.id} wird genutzt.`); }
+} catch (e) { console.log('Kein wiederverwendbares Zertifikat gefunden:', e.message); }
+if (!cert) {
+  const dir = mkdtempSync(join(tmpdir(), 'ios-'));
+  const key = join(dir, 'key.pem'), csr = join(dir, 'csr.pem'), der = join(dir, 'cert.cer'), pem = join(dir, 'cert.pem'), p12 = join(dir, 'cert.p12');
+  execFileSync('openssl', ['req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', csr, '-subj', `/CN=${TEAM_NAME}/O=${TEAM_NAME}/C=DE`], { stdio: 'ignore' });
+  const csrInhalt = readFileSync(csr, 'utf8');
+  cert = (await asc('/v1/certificates', 'POST', { data: { type: 'certificates', attributes: { certificateType: 'DISTRIBUTION', csrContent: csrInhalt } } })).data;
+  writeFileSync(der, Buffer.from(cert.attributes.certificateContent, 'base64'));
+  execFileSync('openssl', ['x509', '-inform', 'DER', '-in', der, '-out', pem]);
+  const passwort = randomBytes(18).toString('base64url');
+  execFileSync('openssl', ['pkcs12', '-export', '-inkey', key, '-in', pem, '-out', p12, '-passout', `pass:${passwort}`,
+    '-certpbe', 'PBE-SHA1-3DES', '-keypbe', 'PBE-SHA1-3DES', '-macalg', 'sha1']);
+  console.log(`Apple: Distributionszertifikat ${cert.id} erstellt (gültig bis ${cert.attributes.expirationDate}).`);
+  dist = (await expo(`mutation($i:AppleDistributionCertificateInput!,$a:ID!){ appleDistributionCertificate { createAppleDistributionCertificate(appleDistributionCertificateInput:$i, accountId:$a){ id } } }`, {
+    i: { certP12: readFileSync(p12).toString('base64'), certPassword: passwort, certPrivateSigningKey: readFileSync(key, 'utf8'), developerPortalIdentifier: cert.id, appleTeamId: team.id }, a: konto.id,
+  })).appleDistributionCertificate.createAppleDistributionCertificate;
+  console.log('Expo: Zertifikat hinterlegt.');
+}
 
 // 3) Apple: App-Store-Profil für die App
 let bundle = (await asc(`/v1/bundleIds?filter[identifier]=${BUNDLE}&limit=5`)).data.find((b) => b.attributes.identifier === BUNDLE);
