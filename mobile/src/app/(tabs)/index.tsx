@@ -3,9 +3,11 @@ import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { chat, konto, ApiError } from '../../lib/api';
+import { chat, fotos, konto, ApiError, type FotoMoment } from '../../lib/api';
 import { ladeVerlauf, speichereVerlauf } from '../../lib/speicher';
 import { Nachricht } from '../../components/Nachricht';
 import { Logo } from '../../components/Logo';
@@ -68,6 +70,31 @@ export default function Chat() {
     } finally { setLaedt(false); }
   }, [text, verlauf, laedt]);
 
+
+  // Eigene Fotos → Momente: verkleinern, Datum aus EXIF, Beschreibung vom Server – Fotos werden nicht gespeichert
+  const fotosHinzufuegen = async () => {
+    if (laedt) return;
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 30, exif: true, quality: 1 });
+    if (r.canceled || !r.assets.length) return;
+    setLaedt(true);
+    try {
+      const bilder = (await Promise.all(r.assets.map(async (a) => {
+        const roh = String((a.exif as Record<string, unknown> | null)?.DateTimeOriginal ?? (a.exif as Record<string, unknown> | null)?.DateTime ?? '');
+        const m = roh.match(/^(\d{4}):(\d{2}):(\d{2})/);
+        const klein = await manipulateAsync(a.uri, [{ resize: (a.width ?? 0) >= (a.height ?? 0) ? { width: 1024 } : { height: 1024 } }], { compress: 0.6, format: SaveFormat.JPEG, base64: true });
+        return klein.base64 ? { daten: klein.base64, datum: m ? `${m[1]}-${m[2]}-${m[3]}` : null } : null;
+      }))).filter((x): x is { daten: string; datum: string | null } => !!x)
+        .sort((a, b) => (a.datum ?? '9999').localeCompare(b.datum ?? '9999'));
+      let momente: FotoMoment[] = [];
+      for (let i = 0; i < bilder.length; i += 10) momente = momente.concat((await fotos(bilder.slice(i, i + 10))).momente);
+      setLaedt(false);
+      const zeilen = momente.map((x, i) => `${i + 1}. ${x.datum ? x.datum.split('-').reverse().join('.') : 'ohne Datum'} – ${x.szene ?? 'nicht erkennbar'}`);
+      await senden(`Ich habe ${momente.length} eigene Fotos hinzugefügt. Hier sind sie als Momente (älteste zuerst, Beschreibung von der KI):\n${zeilen.join('\n')}\n\nBau daraus bitte einen Zeitstrahl, schlag Kapitel vor und frag mich zu den Momenten.`);
+    } catch (e) {
+      setLaedt(false);
+      Alert.alert('Fotos', e instanceof ApiError ? e.message : 'Die Fotos konnten nicht verarbeitet werden.');
+    }
+  };
   // Frage aus den Tabs Meine Bücher/Regal
   const erledigt = useRef<string | null>(null);
   useEffect(() => {
@@ -91,7 +118,7 @@ export default function Chat() {
           <View style={s.leer}>
             <Text style={eyebrow}>Psst …</Text>
             <Text style={[titel, { marginTop: 6 }]}>Erzähl mir deine Geschichte.</Text>
-            <Text style={s.leerText}>Drück aufs Mikro und erzähl – ich frage nach wie ein guter Lektor, schreibe die Kapitel und lege alles in deiner Bibliothek ab. Tippen geht natürlich auch. Oder sag „Mach aus meinem Instagram ein Buch“ – mit deinem eigenen Profikonto.</Text>
+            <Text style={s.leerText}>Drück aufs Mikro und erzähl – ich frage nach wie ein guter Lektor, schreibe die Kapitel und lege alles in deiner Bibliothek ab. Tippen geht natürlich auch. Oder tipp auf das Bilder-Symbol und mach aus deinen Fotos Kapitel – oder sag „Mach aus meinem Instagram ein Buch“.</Text>
             <View style={{ gap: 10, marginTop: 20 }}>
               {START.map((q) => <Pressable key={q} style={s.vorschlag} onPress={() => void senden(q)}><Text style={s.vorschlagText}>{q}</Text></Pressable>)}
             </View>
@@ -114,6 +141,9 @@ export default function Chat() {
         )}
         <View style={s.eingabe}>
           <TextInput style={s.feld} value={text} onChangeText={setText} placeholder="Es war einmal …" placeholderTextColor="#7A7A7A" multiline maxLength={4000} editable={!laedt} />
+          <Pressable onPress={() => void fotosHinzufuegen()} disabled={laedt} style={s.rund} accessibilityLabel="Eigene Fotos hinzufügen">
+            <Ionicons name="images-outline" size={23} color={C.weiss} />
+          </Pressable>
           <Pressable onPress={() => void diktieren()} disabled={laedt} style={[s.rund, hoert && s.hoert]} accessibilityLabel={hoert ? 'Diktat beenden' : 'Nachricht diktieren'}>
             <Ionicons name={hoert ? 'stop' : 'mic-outline'} size={24} color={C.weiss} />
           </Pressable>

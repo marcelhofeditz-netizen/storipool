@@ -34,6 +34,7 @@
     '.spc-in textarea:focus{outline:none;border-color:' + GRUEN + '}' +
     '.spc-send{flex:none;height:44px;padding:0 18px;border:1px solid ' + GRUEN + ';background:' + GRUEN + ';color:#000;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.spc-send:disabled{opacity:.4;cursor:default}' +
     '.spc-btn{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;margin:6px 6px 0 0;border:1px solid ' + GRUEN + ';color:' + GRUEN + ';font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}' +
+    '.spc-foto{flex:none;height:44px;padding:0 12px;border:1px solid #ffffff4d;background:transparent;color:#ddd;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.spc-foto:hover{border-color:' + GRUEN + ';color:#fff}.spc-foto:disabled{opacity:.4}' +
     '.spc-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:0 18px 14px;font-size:11px;line-height:1.45;color:#8a8a8a}' +
     '.spc-foot a,.spc-foot button{color:#bbb;background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}' +
     '.spc-typing{align-self:flex-start;display:flex;gap:5px;padding:12px 14px;background:#1a1a1a}.spc-typing i{width:6px;height:6px;border-radius:50%;background:' + GRUEN + ';animation:spcb 1s infinite}.spc-typing i:nth-child(2){animation-delay:.15s}.spc-typing i:nth-child(3){animation-delay:.3s}' +
@@ -94,7 +95,7 @@
       '<div class="spc-beta"><b>BETA</b>Ohne Anmeldung kannst du deine Idee besprechen. Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an – die Rechte bleiben bei dir.</div>' +
       '<div class="spc-log" aria-live="polite"></div>' +
       '<div class="spc-chips"></div>' +
-      '<form class="spc-in"><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an den Selfpublishbot" maxlength="8000"></textarea><button class="spc-send" type="submit">Senden</button></form>' +
+      '<form class="spc-in"><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an den Selfpublishbot" maxlength="8000"></textarea><button class="spc-foto" type="button" title="Eigene Fotos hinzufügen" aria-label="Eigene Fotos hinzufügen">Fotos</button><input class="spc-datei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><button class="spc-send" type="submit">Senden</button></form>' +
       '<div class="spc-foot"><span>KI-Assistent. Ohne Anmeldung gehen Nachrichten nur zur Beantwortung an unseren KI-Dienstleister – wir speichern nichts. <a href="/datenschutz.html">Datenschutz</a></span><span><a class="spc-login" href="/login?next=/app">Anmelden</a> · <button type="button" class="spc-clear">Chat löschen</button></span></div>' +
     '</div>';
   var log = root.querySelector('.spc-log'), chips = root.querySelector('.spc-chips'), form = root.querySelector('.spc-in');
@@ -113,7 +114,7 @@
     if (state.busy) { var t = document.createElement('div'); t.className = 'spc-typing'; t.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(t); }
     chips.innerHTML = '';
     if (!state.anzeige.length) CHIPS.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'spc-chip'; b.textContent = c; b.onclick = function () { senden(c); }; chips.appendChild(b); });
-    send.disabled = state.busy || !state.aktiv;
+    send.disabled = state.busy || !state.aktiv; if (root.querySelector('.spc-foto')) root.querySelector('.spc-foto').disabled = state.busy || !state.aktiv;
     log.scrollTop = log.scrollHeight;
   }
   function linkLabel(u) {
@@ -150,6 +151,52 @@
   ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); } });
   ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; });
   root.querySelector('.spc-clear').addEventListener('click', function () { state.verlauf = []; state.anzeige = []; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } zeichnen(); });
+
+  // ---------- Eigene Fotos → Momente (nur angemeldet; Bilder werden verkleinert, nur zur Beschreibung geschickt, nicht gespeichert) ----------
+  var fotoBtn = root.querySelector('.spc-foto'), datei = root.querySelector('.spc-datei');
+  function exifDatum(buf) {
+    var s = ''; var b = new Uint8Array(buf, 0, Math.min(buf.byteLength, 131072));
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    var m = s.match(/(19\d{2}|20\d{2}):(\d{2}):(\d{2}) \d{2}:\d{2}:\d{2}/);
+    return m ? m[1] + '-' + m[2] + '-' + m[3] : null;
+  }
+  function verkleinern(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var datum = exifDatum(buf);
+      return createImageBitmap(new Blob([buf], { type: file.type || 'image/jpeg' })).then(function (img) {
+        var f = Math.min(1, 1024 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas'); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        var q = 0.72, d = c.toDataURL('image/jpeg', q);
+        while (d.length > 380000 && q > 0.35) { q -= 0.12; d = c.toDataURL('image/jpeg', q); }
+        return { daten: d.split(',')[1], datum: datum, t: datum ? Date.parse(datum) : file.lastModified };
+      });
+    }).catch(function () { return null; });
+  }
+  function fotosSenden(files) {
+    if (!state.angemeldet) { state.anzeige.push({ rolle: 'a', text: 'Für Fotos melde dich bitte kurz an – dein Chat bleibt erhalten.', links: [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] }); zeichnen(); return; }
+    files = Array.prototype.slice.call(files, 0, 30);
+    if (!files.length) return;
+    state.busy = true; state.anzeige.push({ rolle: 'u', text: files.length + ' Foto' + (files.length > 1 ? 's' : '') + ' hinzugefügt' }); zeichnen();
+    Promise.all(files.map(verkleinern)).then(function (bilder) {
+      bilder = bilder.filter(Boolean).sort(function (a, b) { return a.t - b.t; });
+      var pakete = []; for (var i = 0; i < bilder.length; i += 10) pakete.push(bilder.slice(i, i + 10));
+      var momente = [];
+      return pakete.reduce(function (p, paket) {
+        return p.then(function () {
+          return fetch('/api/fotos', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ bilder: paket.map(function (b) { return { daten: b.daten, datum: b.datum }; }) }) })
+            .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Fehler'); momente = momente.concat(j.momente || []); }); });
+        });
+      }, Promise.resolve()).then(function () { return momente; });
+    }).then(function (momente) {
+      state.busy = false; state.anzeige.pop();
+      if (!momente.length) { state.anzeige.push({ rolle: 'f', text: 'Die Fotos ließen sich nicht lesen.' }); zeichnen(); return; }
+      var zeilen = momente.map(function (m, i) { return (i + 1) + '. ' + (m.datum ? m.datum.split('-').reverse().join('.') : 'ohne Datum') + ' – ' + (m.szene || 'nicht erkennbar'); });
+      senden('Ich habe ' + momente.length + ' eigene Fotos hinzugefügt. Hier sind sie als Momente (älteste zuerst, Beschreibung von der KI):\n' + zeilen.join('\n') + '\n\nBau daraus bitte einen Zeitstrahl, schlag Kapitel vor und frag mich zu den Momenten.');
+    }).catch(function (e) { state.busy = false; state.anzeige.pop(); state.anzeige.push({ rolle: 'f', text: (e && e.message) || 'Fotos konnten nicht verarbeitet werden.' }); zeichnen(); });
+  }
+  fotoBtn.addEventListener('click', function () { datei.click(); });
+  datei.addEventListener('change', function () { fotosSenden(datei.files); datei.value = ''; });
   window.addEventListener('selfpublishbot:frage', function (e) { if (e.detail) senden(String(e.detail)); });
 
   laden(); zeichnen();

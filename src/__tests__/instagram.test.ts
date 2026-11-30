@@ -17,3 +17,16 @@ describe('Instagram-Verbindung', () => {
     expect(codeInBio(null, 'SPB-AB3CD')).toBe(false);
   });
 });
+
+import { beschreibungenLesen, momenteText } from '@/lib/bildbeschreibung';
+describe('Fotos', () => {
+  it('liest die Beschreibungen tolerant', () => {
+    expect(beschreibungenLesen('Hier: {"1":"Strand bei Sonnenuntergang","2":"Küche","x":"nein"} fertig')).toEqual({ 1: 'Strand bei Sonnenuntergang', 2: 'Küche' });
+    expect(beschreibungenLesen('kein json')).toEqual({});
+  });
+  it('baut den Chat-Text mit deutschem Datum', () => {
+    const t = momenteText([{ datum: '2019-06-12', szene: 'Altstadtgasse am Abend' }, { datum: null, szene: null }]);
+    expect(t).toContain('12.06.2019 – Altstadtgasse am Abend');
+    expect(t).toContain('ohne Datum – nicht erkennbar');
+  });
+});

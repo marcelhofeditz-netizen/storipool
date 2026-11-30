@@ -6,6 +6,7 @@
 import { randomBytes } from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getVercelOidcToken } from '@vercel/oidc';
+import { beschreiben } from './bildbeschreibung';
 
 const GRAPH = 'https://graph.facebook.com/v22.0';
 const IG_GRAPH = 'https://graph.instagram.com/v22.0';
@@ -118,30 +119,7 @@ export async function verbindungPruefen(db: SupabaseClient, userId: string): Pro
 
 export interface Moment { datum: string | null; text: string; szene: string | null; link: string | null }
 
-/** Bildbeschreibung (Orte, Szenen, Anlässe – keine Personen erkennen) über Claude */
-async function szenen(bilder: { url: string; i: number }[]): Promise<Record<number, string>> {
-  if (!bilder.length) return {};
-  try {
-    const direkt = !!process.env.ANTHROPIC_API_KEY;
-    const key = direkt ? process.env.ANTHROPIC_API_KEY! : (process.env.AI_GATEWAY_API_KEY || await getVercelOidcToken());
-    const content = [
-      ...bilder.flatMap((b) => [{ type: 'text', text: `Bild ${b.i}:` }, { type: 'image', source: { type: 'url', url: b.url } }]),
-      { type: 'text', text: 'Beschreibe jedes Bild in einem kurzen deutschen Satz für eine Lebensgeschichte: Ort/Umgebung, Tageszeit oder Jahreszeit, Anlass oder Tätigkeit, Stimmung. Erkenne oder benenne keine Personen und schätze kein Alter, Geschlecht oder andere Merkmale von Menschen – höchstens „eine Person“, „eine Gruppe“. Antworte nur als JSON-Objekt {"1":"…","2":"…"} mit den Bildnummern.' },
-    ];
-    const res = await fetch(direkt ? 'https://api.anthropic.com/v1/messages' : 'https://ai-gateway.vercel.sh/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ...(direkt ? {} : { authorization: `Bearer ${key}` }) },
-      body: JSON.stringify({ model: direkt ? 'claude-sonnet-4-5' : (process.env.SELFPUBLISHBOT_GATEWAY_MODEL || 'anthropic/claude-sonnet-4.5'), max_tokens: 2000, messages: [{ role: 'user', content }] }),
-      signal: AbortSignal.timeout(60000),
-    });
-    if (!res.ok) return {};
-    const j = (await res.json()) as { content?: { type: string; text?: string }[] };
-    const t = j.content?.find((c) => c.type === 'text')?.text ?? '';
-    const roh = t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
-    const o = JSON.parse(roh) as Record<string, string>;
-    return Object.fromEntries(Object.entries(o).map(([k, v]) => [Number(k), String(v).slice(0, 300)]));
-  } catch { return {}; }
-}
+async function szenen(bilder: { url: string; i: number }[]) { return beschreiben(bilder); }
 
 /** Beiträge als Zeitstrahl von „Momenten“ (älteste zuerst) – nur für die laufende Unterhaltung, nichts wird gespeichert */
 export async function momente(db: SupabaseClient, userId: string, o: { anzahl?: number; bilder?: boolean } = {}): Promise<{ benutzername: string; momente: Moment[]; hinweis: string }> {
