@@ -172,3 +172,44 @@ footer{border-top:1px solid var(--line)}
 .gift .glist{margin:14px 0 4px;padding-left:20px}.gift .glist li{margin:0 0 7px;color:var(--mute);font-size:16px}
 .hsiegel{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:64px;padding:0 10px;border-radius:999px;font-size:22px;color:#15171C;font-weight:700;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
 .hsiegel.selbst{background:#F2B544}.hsiegel.mitki{background:linear-gradient(135deg,#F2B544 50%,#9FB7D9 50%)}.hsiegel.ki{background:#9FB7D9}
+
+/* ===== Familien-Look (Dez. 2026): Bernd statt sprechendem Buch, Studio-Graphit statt Nachtlila =====
+   Die Familie (Leon, Elli, Finn, Bot, Jule, Bernd) lebt in Schwarz/Weiß/Silber vor hellem Studiogrund;
+   Papier und Messing bleiben als Bernds Bücher-Akzent. */
+:root{
+ --bg:#111113;--panel:rgba(32,32,36,.82);--panel2:rgba(24,24,27,.86);--line:rgba(220,222,228,.16);
+ --ink:#F1F0EC;--mute:#C8C9CD;--mute2:#9EA1A8;--accent:#D9B56A;--accent2:#F1D9A2;
+ --glow:0 0 22px rgba(217,181,106,.22);
+}
+body{background:radial-gradient(ellipse 110% 65% at 50% -8%,#34343A 0%,#1A1A1D 48%,#111113 78%) fixed,#111113}
+.candles{display:none}
+.sky{opacity:.45}
+header{background:linear-gradient(180deg,rgba(17,17,19,.7),rgba(17,17,19,0))}
+.btn-primary{background:linear-gradient(180deg,#F3F2EE,#C9CBD0);color:#151517;border:1px solid #8D9097;box-shadow:0 6px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+.btn-primary:hover{background:linear-gradient(180deg,#FFFFFF,#D7D9DE);color:#151517}
+.mic{color:#151517;background:radial-gradient(circle at 35% 30%,#FFFFFF,#D5D7DC 55%,#8D9097);box-shadow:0 0 0 6px rgba(220,222,228,.12),0 10px 30px rgba(0,0,0,.5),0 0 36px rgba(220,222,228,.22)}
+
+/* Bernd im Hero */
+.hero2 .bernd{margin:18px 0 0;width:min(520px,92vw);position:relative}
+.hero2 .bernd::after{content:"";position:absolute;left:18%;right:18%;bottom:-6px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent)}
+.hero2 .bernd img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45));animation:berndBob 5s ease-in-out infinite;transform-origin:50% 90%}
+.hero2 .bernd.speaking img{animation:none;transform:translateY(calc(var(--lv,0) * -6px)) scale(calc(1 + var(--lv,0) * .025)) rotate(calc(var(--lv,0) * -1.2deg))}
+@keyframes berndBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(-.6deg)}}
+@media (prefers-reduced-motion:reduce){.hero2 .bernd img{animation:none}}
+.hero2 .stage{display:none}
+.hero2 .stage.hasbook{display:flex;margin-top:14px}
+.hero2 .bubble{background:rgba(244,243,239,.96);color:#1B1B1E}
+.hero2 .bubble::before{border-bottom-color:rgba(244,243,239,.96)}
+
+/* Das Zauberbuch erzählt */
+.zbStage{min-height:0;gap:16px}
+.zbStage .scene{width:min(420px,88vw);height:min(440px,90vw)}
+.zbStage:not(.r3d) .scene{display:none}
+
+/* Mehr von uns */
+.fam .famImg{display:block;width:100%;max-width:1100px;height:auto;margin:0 auto;border-radius:20px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.famGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:1100px;margin:18px auto 0}
+.famGrid a{display:block;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);text-decoration:none;color:var(--ink)}
+.famGrid a:hover{border-color:rgba(220,222,228,.4);color:var(--ink)}
+.famGrid b{display:block;font-family:var(--caps);letter-spacing:.08em;font-size:15px;color:#fff}
+.famGrid span{display:block;margin-top:4px;font-size:15px;color:var(--mute)}

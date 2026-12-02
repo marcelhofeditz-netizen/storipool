@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).parent
 PARTS = ROOT / "seiten"
 OUT = ROOT / "public"
 
-LOGO = '''<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#F2B544" stroke-width="2"><rect x="7" y="5" width="18" height="23" rx="2"/><path d="M11 5v23"/><circle cx="18" cy="14" r="1.6" fill="#F2B544"/><circle cx="22" cy="14" r="1.6" fill="#F2B544"/><path d="M17 19q2.5 2 5 0"/><path d="M20 5V2"/><circle cx="20" cy="1.6" r="1.2" fill="#F2B544"/></svg>'''
+LOGO = '''<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#E6E7EA" stroke-width="2"><rect x="7" y="5" width="18" height="23" rx="2"/><path d="M11 5v23"/><circle cx="17.6" cy="14" r="2.2"/><circle cx="22.4" cy="14" r="2.2"/><path d="M19.8 14h0.4"/><path d="M17 19q2.5 2 5 0"/><path d="M20 5V2"/><circle cx="20" cy="1.6" r="1.2" fill="#D9B56A"/></svg>'''
 FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315171C'/%3E%3Cg fill='none' stroke='%23F2B544' stroke-width='2'%3E%3Crect x='8' y='6' width='16' height='21' rx='2'/%3E%3Cpath d='M12 6v21'/%3E%3C/g%3E%3Ccircle cx='17' cy='14' r='1.5' fill='%23F2B544'/%3E%3Ccircle cx='21' cy='14' r='1.5' fill='%23F2B544'/%3E%3C/svg%3E"
 
 DOMAIN = "https://www.selfpublishbot.de"
@@ -29,7 +29,7 @@ def head(title, desc, extra="", path="/"):
 <link rel="preload" href="/assets/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/magic.css">
-<meta name="theme-color" content="#0B0A12">
+<meta name="theme-color" content="#111113">
 {extra}</head>
 <body>
 <header>
@@ -229,7 +229,7 @@ PAKETE = [
 ]
 
 PREIS_FAQ = [
- ("Was kostet das Schreiben?", "Nichts. Du erzählst dem Zauberbuch deine Geschichte, überarbeitest sie, lässt dir Cover und Klappentext machen – alles kostenlos. Bezahlt wird erst, wenn du dein Buch veröffentlichst oder drucken lässt."),
+ ("Was kostet das Schreiben?", "Nichts. Du erzählst Bernd deine Geschichte, überarbeitest sie, lässt dir Cover und Klappentext machen – alles kostenlos. Bezahlt wird erst, wenn du dein Buch veröffentlichst oder drucken lässt."),
  ("Wem gehören die Rechte an meinem Buch?", "Dir. Du räumst der Bibliothek nur das Recht ein, dein Buch im Regal zu zeigen und in deinem Auftrag zu vertreiben. Du kannst es jederzeit zurückziehen und auch woanders veröffentlichen – nichts ist exklusiv."),
  ("Wie werde ich bezahlt, wenn Leser mein Buch kaufen?", "Du legst den Preis fest. Von jedem Verkauf im Regal gehen 70 % an dich, 30 % behält die Bibliothek für Betrieb, Zahlungsabwicklung und Reichweite. Abgerechnet wird monatlich."),
  ("Was passiert im Scout-Programm?", "Bücher, die in der Bestenliste oben stehen, stellen wir Verlagen, Literaturagenturen sowie Hörspiel- und Filmproduktionen vor. Für dich kostet das nichts. Nur wenn ein Vertrag zustande kommt, fällt eine Provision von 15 % auf deine Honorare an – wie bei einer Literaturagentur üblich."),
@@ -257,7 +257,7 @@ def build_preise():
 <p class="crumb"><a href="/">Selfpublishbot</a> › Preise</p>
 <p class="eyebrow">Preise</p>
 <h1 class="serif" style="font-size:46px;margin:0;max-width:820px;line-height:1.1">Schreiben ist kostenlos. Du zahlst erst, wenn dein Buch in die Welt geht.</h1>
-<p class="lead">Erzähl dem Zauberbuch deine Geschichte, so oft du willst. Erst beim Veröffentlichen, Vertonen oder Drucken wählst du ein Paket – einmalig, ohne Abo.</p>
+<p class="lead">Erzähl Bernd deine Geschichte, so oft du willst. Erst beim Veröffentlichen, Vertonen oder Drucken wählst du ein Paket – einmalig, ohne Abo.</p>
 <div class="pgrid">{cards}</div>
 </section>
 
@@ -380,7 +380,7 @@ def build_ratgeber():
 <h1 class="serif">{html.escape(r["h1"])}</h1>
 <p class="lede" style="font-size:19px">{html.escape(r["lede"])}</p>
 {teile}
-<div class="box" style="margin-top:34px"><h3>Fang jetzt an – kostenlos</h3><p>Erzähl dem Zauberbuch deinen ersten Satz. Es macht Titel, Einband und die erste Seite daraus.</p><p style="margin:0"><a class="btn btn-primary" href="/#bot">Mein Buch beginnen</a></p></div>
+<div class="box" style="margin-top:34px"><h3>Fang jetzt an – kostenlos</h3><p>Erzähl Bernd deinen ersten Satz. Er macht Titel, Einband und die erste Seite daraus.</p><p style="margin:0"><a class="btn btn-primary" href="/#bot">Mein Buch beginnen</a></p></div>
 <h2 class="serif">Häufige Fragen</h2>
 <div class="faq">{faq}</div>
 <h2 class="serif">Mehr im Ratgeber</h2>
@@ -397,7 +397,7 @@ def build_presse():
     body = '''<main class="law">
 <p class="crumb"><a href="/">Selfpublishbot</a> › Presse</p>
 <h1 class="serif">Presse</h1>
-<p class="lede" style="font-size:19px">Der Selfpublishbot ist ein sprechendes Zauberbuch: Menschen erzählen ihre Geschichte, die KI macht daraus ein Buch und Hörbuch – mit einem Herkunftssiegel, das offenlegt, wie viel Mensch in jedem Buch steckt.</p>
+<p class="lede" style="font-size:19px">Der Selfpublishbot ist Bernd, ein sprechender Bücherwurm-Roboter: Menschen erzählen ihre Geschichte, die KI macht daraus ein Buch und Hörbuch – mit einem Herkunftssiegel, das offenlegt, wie viel Mensch in jedem Buch steckt.</p>
 <h2 class="serif">Kurz gesagt</h2>
 <ul>
 <li>Bücher entstehen im Gespräch – auf selfpublishbot.de, in der Web-App, in der App und als Connector in Claude und ChatGPT.</li>

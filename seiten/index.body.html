@@ -1,12 +1,12 @@
 <main>
 <section class="bot hero2" id="bot">
-<h1 class="sr-only">Selfpublishbot – erzähl dem Zauberbuch deine Geschichte und veröffentliche dein Buch mit KI</h1>
+<h1 class="sr-only">Selfpublishbot – erzähl Bernd deine Geschichte und veröffentliche dein Buch mit KI</h1>
+<figure class="bernd" id="bernd"><img src="/assets/bernd.webp" width="720" height="395" alt="Bernd, der Bücherwurm vom Selfpublishbot – ein kleiner Roboter mit Brille und Füller auf einem offenen Buch" fetchpriority="high"></figure>
 <div class="stage">
 <div class="scene" id="scene">
-<canvas id="book3d" aria-label="3D-Buch – zum Drehen ziehen"></canvas>
-<div class="b3d idle" id="b3d">
+<div class="b3d" id="b3d">
 <div class="face f" id="bFront"></div>
-<div class="face k" id="bBack"><h4>Dein Buch</h4><p>Flüstere oben einen Satz. Hier erscheint gleich dein Klappentext.</p><div class="bc"><span>Selfpublishbot</span><i></i></div></div>
+<div class="face k" id="bBack"><h4>Dein Buch</h4><p>Erzähl Bernd einen Satz. Hier erscheint gleich dein Klappentext.</p><div class="bc"><span>Selfpublishbot</span><i></i></div></div>
 <div class="spine"><span id="bSpine">Selfpublishbot</span></div>
 <div class="pages"></div>
 </div>
@@ -26,8 +26,8 @@
 <a class="btn btn-primary" href="#start" id="writeOn" hidden>Dieses Buch zu Ende schreiben</a>
 </div>
 <div class="talk">
-<p class="bubble" id="botStatus" role="status" aria-live="polite">Psst … ich bin das Buch der erzählten Leben. Erzähl mir deine Geschichte – ich schreibe sie auf.</p>
-<button class="mic" type="button" id="micBtn" aria-pressed="false" aria-label="Mit dem Buch sprechen"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<p class="bubble" id="botStatus" role="status" aria-live="polite">Hallo, ich bin Bernd, der Bücherwurm vom Selfpublishbot. Erzähl mir deine Geschichte – ich schreibe sie auf.</p>
+<button class="mic" type="button" id="micBtn" aria-pressed="false" aria-label="Mit Bernd sprechen"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <p class="micLabel" id="micLabel">Drück aufs Mikro und erzähl</p>
 <button class="typeToggle" type="button" id="typeToggle">oder lieber tippen</button>
 <form class="ask" id="askForm" autocomplete="off" hidden>
@@ -51,6 +51,15 @@
 <div class="sectitle"><h2 class="serif">Das Regal der erzählten Leben</h2><p class="note">Echte Bücher – mit KI geschrieben, von Menschen gelebt. Lesen, hören, bewerten.</p></div>
 <div class="rb" id="realBooks"></div>
 <div class="shelfline" aria-hidden="true"></div>
+</section>
+
+<section id="zauberbuch" class="wrap block zb" style="padding-top:72px">
+<div class="orn" aria-hidden="true"><span>✦</span></div>
+<div class="sectitle"><h2 class="serif">Das Zauberbuch erzählt</h2><p class="note">Bernds ältester Freund im Regal. Es hat schon tausend Geschichten gehört – und liest dir den Prolog von „Die Rückkehr“ vor.</p></div>
+<div class="stage zbStage">
+<div class="scene"><canvas id="book3d" aria-label="Das Zauberbuch – zum Drehen ziehen"></canvas></div>
+<button class="btn btn-primary" type="button" id="zbPlay">▶ Das Zauberbuch erzählen lassen</button>
+</div>
 </section>
 
 <section id="hoerbuecher" class="wrap block" style="padding-top:72px">
@@ -129,10 +138,22 @@
 <p style="text-align:center;margin:0"><a class="btn btn-ghost" href="/bibliotheksordnung.html">Die Bibliotheksordnung lesen</a></p>
 </section>
 
+<section id="familie" class="wrap block fam" style="padding-top:72px">
+<div class="orn" aria-hidden="true"><span>✦</span></div>
+<div class="sectitle"><h2 class="serif">Mehr von uns</h2><p class="note">Bernd hat Geschwister – jedes ein KI-Helfer für ein eigenes Thema, alle aus Hamburg.</p></div>
+<img class="famImg" src="/assets/familie.webp" width="1376" height="768" loading="lazy" alt="Die Familie: Leon der Löwe, Elli die Elster, Finn das Eichhörnchen, Bot der Trainingsbot, Jule die Eule und Bernd der Bücherwurm">
+<div class="famGrid">
+<a href="https://www.offmarketpool.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Leon</b><span>Offmarketpool – Immobilien off-market kaufen und verkaufen</span></a>
+<a href="https://www.elsterbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Elli</b><span>Elsterbot – die Steuererklärung im Chat</span></a>
+<a href="https://www.finanzenbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Finn</b><span>Finanzenbot – Konten, Abos und Spar-Hebel im Blick</span></a>
+<a href="https://www.trainingsbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Bot</b><span>Trainingsbot – lernen, mit KI zu arbeiten</span></a>
+</div>
+</section>
+
 <section id="start" class="final">
 <div class="orn" aria-hidden="true"><span>✦</span></div>
 <h2 class="serif">In jedem Menschen wartet ein Buch. Deins hat schon einen Platz im Regal.</h2>
-<p style="margin:16px auto 0;font-size:18px;color:var(--mute);max-width:580px">Die Bibliothek ist geöffnet. Erzähl dem Zauberbuch deinen ersten Satz – hier auf der Seite, in der Web-App oder direkt in Claude und ChatGPT. Schreiben ist kostenlos.</p>
+<p style="margin:16px auto 0;font-size:18px;color:var(--mute);max-width:580px">Die Bibliothek ist geöffnet. Erzähl Bernd deinen ersten Satz – hier auf der Seite, in der Web-App oder direkt in Claude und ChatGPT. Schreiben ist kostenlos.</p>
 <div class="row" style="margin-top:28px;gap:12px;flex-wrap:wrap;justify-content:center">
 <a class="btn btn-primary" href="#bot">Jetzt erzählen</a>
 <a class="btn btn-ghost" href="/app">Web-App öffnen</a>

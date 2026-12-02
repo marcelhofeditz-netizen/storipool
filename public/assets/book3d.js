@@ -1,4 +1,4 @@
-// Selfpublishbot – der Zauberbuch-Charakter in Echtzeit-3D aus /assets/zauberbuch.glb
+// Selfpublishbot – das Zauberbuch (erzählt im Abschnitt #zauberbuch, Bernd spricht im Hero) in Echtzeit-3D aus /assets/zauberbuch.glb
 // (Runway-Bild → 3D, texturiert, ohne Rig). Gesicht ohne Rig:
 //  · Augen: Bernstein-Steine glühen, Lider (Leder-Scheiben) blinzeln, Pupillen folgen der Maus
 //  · Pergament-Feld = Display: Tinten-Mund (spricht), Tinten-Wirbel (denkt), danach Cover + Titel
@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const canvas = document.getElementById('book3d');
-const stage = document.querySelector('.stage');
+const stage = canvas ? (canvas.closest('.stage') || canvas.parentElement) : null;   // Bühne im Abschnitt „Das Zauberbuch erzählt“
 const ROT = -Math.PI / 2;                                        // Vorderseite nach +z
 const PANEL = { x0: -0.195, x1: 0.285, y0: -0.33, y1: 0.145 };   // Pergament-Feld (gemessen)
 const EYES = [[-0.082, 0.315], [0.165, 0.315]], EYE_R = 0.047;   // Bernstein-Augen

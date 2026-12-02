@@ -40,7 +40,7 @@ function pickVoice(){if(!w.speechSynthesis)return null;var v=speechSynthesis.get
 if(w.speechSynthesis){speechSynthesis.onvoiceschanged=function(){voice=pickVoice();};voice=pickVoice();}
 function browserSpeak(text,onend,rate){if(!w.speechSynthesis){if(onend)setTimeout(onend,Math.min(9000,1500+text.length*45));return;}speechSynthesis.cancel();
  if(!voice)voice=pickVoice();var u=new SpeechSynthesisUtterance(text);u.lang='de-DE';if(voice)u.voice=voice;u.rate=rate||.96;u.onend=u.onerror=onend||null;speechSynthesis.speak(u);}
-/* Stimme des Zauberbuchs: ElevenLabs über /api/speak, sonst Browser-Stimme. level() liefert die Lautstärke für den Mund. */
+/* Stimme von Bernd: ElevenLabs über /api/speak, sonst Browser-Stimme. level() liefert die Lautstärke für Bernds Animation. */
 var player=null,actx=null,anl=null,abuf=null,elOff=false,speakId=0;
 function tap(){if(anl||!(w.AudioContext||w.webkitAudioContext))return;try{actx=new(w.AudioContext||w.webkitAudioContext)();var src=actx.createMediaElementSource(player);anl=actx.createAnalyser();anl.fftSize=256;src.connect(anl);anl.connect(actx.destination);abuf=new Uint8Array(anl.fftSize);}catch(e){anl=null;}}
 function level(){if(!anl||!player||player.paused)return 0;if(actx.state==='suspended')actx.resume();anl.getByteTimeDomainData(abuf);var q=0;for(var i=0;i<abuf.length;i++){var v=(abuf[i]-128)/128;q+=v*v;}return Math.min(1,Math.sqrt(q/abuf.length)*4);}
