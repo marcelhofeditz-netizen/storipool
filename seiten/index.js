@@ -109,7 +109,9 @@ front.innerHTML=cover(blank,true);
 var cur=null,timers=[],busy=false;
 function clearT(){timers.forEach(clearTimeout);timers=[];}
 function later(f,ms){timers.push(setTimeout(f,ms));}
-function B3(x){if(window.Book3D)Book3D.state(x);}
+function B3(x){}
+/* Bernd spricht im Hero (Selfpublishbot-Maskottchen); das 3D-Zauberbuch erzählt weiter unten (#zauberbuch). */
+var bernd=document.getElementById('bernd');function talk(on){if(bernd)bernd.classList.toggle('speaking',!!on);}
 function view(v){B3(v==='back'?'back':v==='open'?'front':'front');scene.style.display=v==='open'?'none':'';spread.classList.toggle('on',v==='open');
  b3d.classList.remove('idle','think','back','front');if(v==='back')b3d.classList.add('back');else if(v==='front')b3d.classList.add('front');
  Array.prototype.forEach.call(ctrl.querySelectorAll('[data-v]'),function(c){c.setAttribute('aria-pressed',String(c.dataset.v===v));});}
@@ -124,22 +126,22 @@ function typeOut(instant){var el=document.getElementById('page1');var ps=paras(c
   if(i<full.length)timers.push(setTimeout(step,18));})();}
 var stages=['Die Bibliothek lauscht deinem Satz …','Die Feder sucht den Titel …','Der Einband wird gemalt …','Der Klappentext schreibt sich von selbst …','Die erste Seite entsteht …','Die Bibliothek prüft das Siegel …'];
 function run(cb){var t=ask.value.trim();if(busy)return;if(t.length<8){st.textContent='Erzähl mir ein bisschen mehr – ein ganzer Satz reicht.';ask.focus();return;}
- busy=true;btn.disabled=true;clearT();A.stopSpeak();typed=false;view('front');b3d.classList.add('think');B3('think');scene.style.display='';spread.classList.remove('on');
- ctrl.hidden=true;writeOn.hidden=true;if(window.innerWidth<860)document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'center'});var si=0;st.textContent=stages[0];var iv=setInterval(function(){si=Math.min(stages.length-1,si+1);st.textContent=stages[si];},1300);
+ busy=true;btn.disabled=true;document.querySelector('.hero2 .stage').classList.add('hasbook');clearT();A.stopSpeak();typed=false;view('front');b3d.classList.add('think');B3('think');scene.style.display='';spread.classList.remove('on');
+ ctrl.hidden=true;writeOn.hidden=true;if(window.innerWidth<860)document.querySelector('.hero2 .stage').scrollIntoView({behavior:'smooth',block:'center'});var si=0;st.textContent=stages[0];var iv=setInterval(function(){si=Math.min(stages.length-1,si+1);st.textContent=stages[si];},1300);
  A.callBot('book',t).then(function(d){clearInterval(iv);busy=false;btn.disabled=false;
   var sealEl=document.getElementById('botSeal');
   if(d.freigabe==='abgelehnt'){b3d.classList.remove('think');view('front');sealEl.hidden=false;sealEl.innerHTML='<span>Diese Geschichte kann die Bibliothek nicht binden. '+esc(d.ablehnGrund||'Sie verstößt gegen die Bibliotheksordnung.')+' <a href="/bibliotheksordnung.html">Ordnung lesen</a></span>';st.textContent='Die Feder bleibt liegen.';return;}
   cur={title:d.title||'Ohne Titel',subtitle:d.subtitle||'',genre:d.genre||'Roman',author:'Dein Name',motif:SPB.M[d.motif]?d.motif:'moonsea',pal:P[d.palette]||P.night,font:/thriller|krimi|sci|sachbuch|ratgeber/i.test(d.genre||'')?'caps':'serif',pos:'top',blurb:d.blurb||'',chapters:(d.chapters||[]).slice(0,10),firstPage:d.firstPage||''};
   front.innerHTML=cover(cur,true);spine.textContent=cur.title;if(cb)setTimeout(function(){cb(cur);},0);
-  if(window.Book3D){SPB.coverCanvas(cur,600,900,function(c){Book3D.setCover(c,cur.title,cur.genre);});Book3D.setBack(backCanvas(cur));
-   setTimeout(function(){if(reading||!cur||conv)return;Book3D.talking(true);A.speak('Fertig! Dein Buch heißt: '+cur.title+'.',function(){Book3D.talking(false);});},600);}
+  document.querySelector('.hero2 .stage').classList.add('hasbook');
+  setTimeout(function(){if(reading||!cur||conv)return;talk(true);A.speak('Fertig! Dein Buch heißt: '+cur.title+'.',function(){talk(false);});},600);
   back.innerHTML='<h4>'+esc(cur.title)+'</h4>'+paras(cur.blurb).map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+'<div class="bc"><span>'+esc(cur.genre)+' · Selfpublishbot</span><i></i></div>';
   document.getElementById('toc').innerHTML=cur.chapters.map(function(c){return '<li>'+esc(c)+'</li>';}).join('');
   st.textContent='✦ „'+cur.title+'“ – '+cur.genre+(cur.subtitle?' · '+cur.subtitle:'');
   var age=[0,6,12,16,18].indexOf(+d.alter)>=0?+d.alter:null;sealEl.hidden=age===null;
   if(age!==null)sealEl.innerHTML=MG.seal(age)+'<span>Siegel der Bibliothek: ab '+age+(d.alterGrund?' – '+esc(d.alterGrund):'')+'</span>';
   view('front');ctrl.hidden=false;writeOn.hidden=false;MG.sparkle(document.getElementById('scene'),34);
-  if(window.innerWidth<860)document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'center'});
+  if(window.innerWidth<860)document.querySelector('.hero2 .stage').scrollIntoView({behavior:'smooth',block:'center'});
   later(function(){view('back');},2600);
   later(function(){view('open');typeOut(false);},7600);});}
 form.onsubmit=function(e){e.preventDefault();run();};
@@ -152,9 +154,9 @@ function backCanvas(b){var W=1024,H=1024,c=document.createElement('canvas');c.wi
  x.fillStyle='#2A2622';for(var i=0,bx=W-330;i<46;i++){var bw=(i*7%5===0)?6:3;x.fillRect(bx,H-170,bw,100);bx+=bw+((i*3)%4)+2;}return c;}
 function wrapT(x,t,_,max){var w=String(t).split(/\s+/),l=[],cur2='';w.forEach(function(s){var tt=cur2?cur2+' '+s:s;if(x.measureText(tt).width>max&&cur2){l.push(cur2);cur2=s;}else cur2=tt;});if(cur2)l.push(cur2);return l;}
 var reading=false,rb2=document.getElementById('readBtn');
-rb2.onclick=function(){if(!cur)return;if(reading){A.stopSpeak();if(window.Book3D)Book3D.talking(false);reading=false;rb2.textContent='▶ Vorlesen';return;}
- if(cardAudio)cardAudio.pause();clearT();view('open');typeOut(true);reading=true;rb2.textContent='■ Stopp';if(window.Book3D)Book3D.talking(true);
- A.speak(cur.title+'. '+(cur.subtitle?cur.subtitle+'. ':'')+'Kapitel eins. '+paras(cur.firstPage).join(' '),function(){reading=false;rb2.textContent='▶ Vorlesen';if(window.Book3D)Book3D.talking(false);});};
+rb2.onclick=function(){if(!cur)return;if(reading){A.stopSpeak();talk(false);reading=false;rb2.textContent='▶ Vorlesen';return;}
+ if(cardAudio)cardAudio.pause();clearT();view('open');typeOut(true);reading=true;rb2.textContent='■ Stopp';talk(true);
+ A.speak(cur.title+'. '+(cur.subtitle?cur.subtitle+'. ':'')+'Kapitel eins. '+paras(cur.firstPage).join(' '),function(){reading=false;rb2.textContent='▶ Vorlesen';talk(false);});};
 })();
 
 /* ---------- Sterne, Bestenliste, Siegel ---------- */
@@ -184,8 +186,9 @@ renderStats();
 /* ---------- Mit dem Buch sprechen (ElevenLabs-Agent über /api/voice; Rückfall: Spracherkennung + Satz) ---------- */
 window.conv=null;var connecting=false,voiceOff=false,ELmod=null,saidByUser=[],built=false;
 var micBtn=document.getElementById('micBtn'),micLabel=document.getElementById('micLabel'),vHint={set textContent(v){st.textContent=v;}};
-window.Book3D=window.Book3D||{};Book3D.level=function(){if(conv){try{return Math.min(1,conv.getOutputVolume()*2.2);}catch(e){return 0;}}return A.level?A.level():0;};
-function micUi(){micBtn.setAttribute('aria-pressed',String(!!conv));micBtn.classList.toggle('live',!!conv);micBtn.classList.toggle('wait',connecting);micLabel.textContent=connecting?'Das Buch erwacht …':conv?'Ich höre zu – tippen zum Beenden':'Drück aufs Mikro und erzähl';}
+function lvl(){if(conv){try{return Math.min(1,conv.getOutputVolume()*2.2);}catch(e){return 0;}}return A.level?A.level():0;}
+(function bob(){if(bernd&&bernd.classList.contains('speaking')){var v=lvl();bernd.style.setProperty('--lv',(v||0.35*Math.abs(Math.sin(Date.now()/120))).toFixed(3));}requestAnimationFrame(bob);})();
+function micUi(){micBtn.setAttribute('aria-pressed',String(!!conv));micBtn.classList.toggle('live',!!conv);micBtn.classList.toggle('wait',connecting);micLabel.textContent=connecting?'Bernd setzt die Brille auf …':conv?'Ich höre zu – tippen zum Beenden':'Drück aufs Mikro und erzähl';}
 function loadEL(){return ELmod||(ELmod=import('https://esm.sh/@elevenlabs/client@1.36.1'));}
 function bauen(satz){return new Promise(function(res){ask.value=satz;built=true;run(function(c){res('Das Buch steht auf dem Pergament. Titel: '+c.title+'. Genre: '+c.genre+'. Klappentext: '+String(c.blurb).slice(0,280));});if(!busy)res('Das hat nicht geklappt.');setTimeout(function(){res('Die Bibliothek konnte dieses Buch nicht binden – frag nach einer anderen Geschichte.');},25000);});}
 async function startVoice(){
@@ -194,8 +197,8 @@ async function startVoice(){
   var how=d.token?{conversationToken:d.token,connectionType:'webrtc'}:{signedUrl:d.signedUrl,connectionType:'websocket'};
   conv=await m.Conversation.startSession(Object.assign(how,{
    clientTools:{buch_erstellen:function(p){return bauen(String((p&&p.satz)||saidByUser.join(' ')).slice(0,400));}},
-   onDisconnect:function(){conv=null;connecting=false;Book3D.talking&&Book3D.talking(false);micUi();if(!built&&saidByUser.join(' ').length>20){ask.value=saidByUser.join(' ').slice(0,400);run();}},
-   onModeChange:function(x){var sp=!!(x&&x.mode==='speaking');Book3D.talking&&Book3D.talking(sp);},
+   onDisconnect:function(){conv=null;connecting=false;talk(false);micUi();if(!built&&saidByUser.join(' ').length>20){ask.value=saidByUser.join(' ').slice(0,400);run();}},
+   onModeChange:function(x){var sp=!!(x&&x.mode==='speaking');talk(sp);},
    onMessage:function(x){if(!x||!x.message)return;var msg=x.message.replace(/\[[^\]]{1,30}\]\s*/g,'');if(x.source==='user'){saidByUser.push(msg);vHint.textContent='Du: '+msg;}else{st.textContent=msg;}},
    onError:function(e){console.error('voice',e);}}));
   connecting=false;micUi();vHint.textContent='Ich höre zu …';return true;
@@ -203,7 +206,7 @@ async function startVoice(){
 function stopVoice(){if(!conv)return;var c=conv;conv=null;micUi();c.endSession().catch(function(){});}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function listenOnce(){if(!SR){vHint.textContent='Dein Browser kann leider nicht zuhören – schreib deine Geschichte einfach auf.';if(af.hidden)tt.click();return;}
- var rec=new SR();rec.lang='de-DE';rec.interimResults=true;var txt='';vHint.textContent='Ich höre zu … erzähl mir deine Geschichte in einem Satz.';micLabel.textContent='Ich höre zu …';micBtn.classList.add('live');Book3D.state&&Book3D.state('front');
+ var rec=new SR();rec.lang='de-DE';rec.interimResults=true;var txt='';vHint.textContent='Ich höre zu … erzähl mir deine Geschichte in einem Satz.';micLabel.textContent='Ich höre zu …';micBtn.classList.add('live');
  rec.onresult=function(e){txt='';for(var i=0;i<e.results.length;i++)txt+=e.results[i][0].transcript;ask.value=txt;};
  rec.onend=function(){micBtn.classList.remove('live');micUi();if(txt.trim().length>8){vHint.textContent='Verstanden.';run();}else vHint.textContent='Ich habe nichts gehört – versuch es nochmal.';};
  rec.onerror=function(ev){micUi();if(ev.error==='not-allowed')vHint.textContent='Bitte erlaube das Mikrofon – oder schreib einfach ins Feld.';};
@@ -212,4 +215,12 @@ micBtn.onclick=function(){if(conv){stopVoice();return;}if(connecting)return;star
 
 var tt=document.getElementById('typeToggle'),af=document.getElementById('askForm'),ide=document.getElementById('ideas');
 tt.onclick=function(){var open=af.hidden;af.hidden=!open;ide.hidden=!open;tt.textContent=open?'lieber sprechen':'oder lieber tippen';if(open)ask.focus();};
+
+/* ---------- Das Zauberbuch erzählt (#zauberbuch): das alte Buch liest den Prolog von „Die Rückkehr“ ---------- */
+var zb=document.getElementById('zbPlay'),zbA=null;
+if(zb)zb.onclick=function(){var B=window.Book3D||{};
+ if(zbA&&!zbA.paused){zbA.pause();B.talking&&B.talking(false);zb.textContent='▶ Das Zauberbuch erzählen lassen';return;}
+ A.stopSpeak();if(cardAudio)cardAudio.pause();zbA=zbA||new Audio('/die-rueckkehr-prolog.mp3');
+ zbA.onended=function(){B.talking&&B.talking(false);zb.textContent='▶ Noch einmal erzählen';};
+ zbA.play().then(function(){B.talking&&B.talking(true);zb.textContent='■ Pause';}).catch(function(){zb.textContent='Hörprobe gerade nicht verfügbar';});};
 })();

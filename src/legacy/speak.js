@@ -1,4 +1,4 @@
-// Selfpublishbot – Stimme des Zauberbuchs (ElevenLabs, dieselbe Stimme wie im Live-Gespräch).
+// Selfpublishbot – Stimme von Bernd (ElevenLabs, dieselbe Stimme wie im Live-Gespräch).
 // POST { text } → { audio: base64-mp3 }. Ohne Schlüssel 503 – die Seite liest dann mit der Browser-Stimme vor.
 const { hatKey, sprich } = require('./_lib/eleven.js');
 const hits = new Map();
