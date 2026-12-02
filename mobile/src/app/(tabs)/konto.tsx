@@ -32,8 +32,7 @@ export default function Konto() {
         <Text style={[titel, { marginTop: 4, fontSize: 24 }]}>{k?.email ?? '…'}</Text>
 
         <Text style={[eyebrow, s.abschnitt]}>Veröffentlichen</Text>
-        <Text style={s.text}>Schreiben ist kostenlos. E-Book, Hörbuch und Geschenkbuch buchst du auf selfpublishbot.de, sobald dein Buch fertig ist.</Text>
-        <Knopf titel="Preise ansehen" art="rahmen" onPress={() => void Linking.openURL(LINKS.preise)} style={{ marginTop: 10 }} />
+        <Text style={s.text}>Schreiben ist kostenlos. Deine Bücher bleiben privat in deiner Bibliothek, bis du sie veröffentlichst.</Text>
 
         <Text style={[eyebrow, s.abschnitt]}>In Claude oder ChatGPT schreiben</Text>
         {k?.connector.verbunden.length ? <Text style={[s.text, { color: C.gold }]}>Verbunden ✓</Text> : null}
