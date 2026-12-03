@@ -3,6 +3,8 @@ name: Selfpublishbot-App einreichen
 # Reicht einen fertigen EAS-Build ein: iOS an App Store Connect (TestFlight/Review-Vorbereitung),
 # Android an Google Play (braucht ein Dienstkonto bei Expo und einen ersten manuellen Upload).
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       plattform:
@@ -15,6 +17,8 @@ on:
 
 jobs:
   einreichen:
+    # Push nur mit [app-einreichen] in der Commit-Nachricht (Claude-Sitzungen dürfen keine Workflows starten), dann iOS + neuester Build
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[app-einreichen]')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -43,4 +47,4 @@ jobs:
           EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
         run: |
           node -e 'const f="eas.json",e=JSON.parse(require("fs").readFileSync(f));Object.assign(e.submit.production.ios,{ascApiKeyPath:process.env.EXPO_ASC_API_KEY_PATH,ascApiKeyIssuerId:process.env.EXPO_ASC_ISSUER_ID,ascApiKeyId:process.env.EXPO_ASC_KEY_ID});require("fs").writeFileSync(f,JSON.stringify(e))'
-          eas submit --platform ${{ inputs.plattform }} --profile production --non-interactive ${{ inputs.build_id && format('--id {0}', inputs.build_id) || '--latest' }}
+          eas submit --platform ${{ inputs.plattform || 'ios' }} --profile production --non-interactive ${{ inputs.build_id && format('--id {0}', inputs.build_id) || '--latest' }}

@@ -51,4 +51,13 @@ jobs:
           EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           EXPO_APPLE_TEAM_ID: 5JB9W8XC9P
           EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
-        run: eas build --platform ${{ inputs.plattform || 'all' }} --profile production --non-interactive --no-wait ${{ (github.event_name == 'push' || inputs.einreichen) && '--auto-submit' || '' }}
+        run: |
+          P='${{ inputs.plattform || 'all' }}'
+          SUB='${{ (github.event_name == 'push' || inputs.einreichen) && 'ja' || '' }}'
+          # Android-Einreichung braucht den Play-Dienstkonto-Schlüssel bei EAS – bis dahin nur iOS automatisch einreichen
+          if [ -n "$SUB" ] && [ "$P" != android ]; then
+            eas build --platform ios --profile production --non-interactive --no-wait --auto-submit
+            [ "$P" = all ] && eas build --platform android --profile production --non-interactive --no-wait
+          else
+            eas build --platform "$P" --profile production --non-interactive --no-wait
+          fi
