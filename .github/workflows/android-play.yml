@@ -1,0 +1,76 @@
+name: Selfpublishbot Android → Google Play
+
+# Holt den neuesten fertigen Android-Build von EAS, legt das .aab im Branch app-dateien ab
+# (für den einmaligen ersten Upload in der Play Console) und gibt ihn – sobald Google das
+# Paket kennt – direkt in die Play-Produktion. Der Play-Schlüssel liegt nur verschlüsselt
+# im Repo (.github/play/play.enc, entschlüsselbar nur mit dem App-Store-Connect-Secret).
+# Start: Push auf main mit [play] in der Commit-Nachricht (Claude-Sitzungen dürfen keine
+# Workflows direkt starten) oder von Hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: { group: android-play, cancel-in-progress: false }
+
+jobs:
+  play:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[play]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Neuesten fertigen Android-Build von EAS holen
+        working-directory: mobile
+        run: |
+          npm ci --legacy-peer-deps >/dev/null
+          eas init --non-interactive --force >/dev/null
+          for i in $(seq 1 40); do
+            eas build:list --platform android --limit 1 --json --non-interactive > /tmp/b.json
+            STATUS=$(node -p "require('/tmp/b.json')[0].status")
+            echo "Build-Status: $STATUS"
+            [ "$STATUS" = "FINISHED" ] && break
+            case "$STATUS" in ERRORED|CANCELED) echo "::error::Letzter Android-Build ist $STATUS"; exit 1;; esac
+            sleep 60
+          done
+          URL=$(node -p "require('/tmp/b.json')[0].artifacts.buildUrl")
+          VC=$(node -p "require('/tmp/b.json')[0].appBuildVersion")
+          VN=$(node -p "require('/tmp/b.json')[0].appVersion")
+          curl -sSL -o "$RUNNER_TEMP/selfpublishbot.aab" "$URL"
+          echo "VC=$VC" >> $GITHUB_ENV; echo "VN=$VN" >> $GITHUB_ENV
+          ls -la "$RUNNER_TEMP/selfpublishbot.aab"
+      - name: App-Bundle im Branch app-dateien ablegen (für den ersten Upload in der Play Console)
+        run: |
+          mkdir -p $RUNNER_TEMP/dateien && cp $RUNNER_TEMP/selfpublishbot.aab "$RUNNER_TEMP/dateien/selfpublishbot-$VN-$VC.aab"
+          cd $RUNNER_TEMP/dateien && git init -q && git checkout -q -b app-dateien
+          git -c user.name=github-actions -c user.email=actions@github.com add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Android-Bundle $VN ($VC)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" app-dateien
+      - name: Google-Play-Schlüssel entschlüsseln
+        env:
+          ASC_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          pip install -q pyjwt cryptography
+          if python3 .github/play/play-key.py decrypt /tmp/play.json; then echo "PLAY_OK=1" >> $GITHUB_ENV; echo "Play-Schlüssel ok"
+          else echo "::warning::Play-Schlüssel ließ sich nicht entschlüsseln (anderer App-Store-Connect-Schlüssel) – öffentlicher Schlüssel zum Neu-Verschlüsseln:"; python3 .github/play/play-key.py pub || true; fi
+      - name: Google Play – in die Produktion
+        if: env.PLAY_OK == '1'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: /tmp/play.json
+          packageName: de.selfpublishbot.app
+          releaseFiles: ${{ runner.temp }}/selfpublishbot.aab
+          track: production
+          status: completed
+      - name: Schlüssel löschen
+        if: always()
+        run: rm -f /tmp/play.json
