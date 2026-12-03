@@ -40,3 +40,4 @@ export async function regal(): Promise<RegalBuch[]> {
   if (!r.ok) throw new ApiError('Das Regal ist gerade nicht erreichbar.', r.status);
   return (await r.json()) as RegalBuch[];
 }
+export const melden = (book_id: string, grund: string) => call<{ gemeldet: boolean }>('/api/web/melden', { method: 'POST', body: JSON.stringify({ book_id, grund }) });

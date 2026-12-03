@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B0A12",
+    "backgroundColor": "#000000",
     "description": "Erzähl dein Buch – der Selfpublishbot macht daraus Kapitel, Cover und Hörbuch und stellt es ins Regal.",
     "ios": {
       "bundleIdentifier": "de.selfpublishbot.app",
@@ -50,7 +50,7 @@
       "versionCode": 1,
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#0B0A12",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -71,7 +71,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B0A12",
+          "backgroundColor": "#000000",
           "image": "./assets/splash-icon.png",
           "imageWidth": 140,
           "resizeMode": "contain"
