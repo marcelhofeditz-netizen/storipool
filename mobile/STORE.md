@@ -39,3 +39,8 @@ Nie „Bestseller garantiert“, „Verlagsvertrag sicher“, „Geld verdienen�
 
 ## Bauen
 Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID` wie bei Finanzenbot). Vorher einmal „iOS-Signierung einrichten“. App Store Connect: App-ID 6840763571 (in `eas.json` eingetragen). Releases immer für beide Stores, Android direkt in die Produktion.
+
+## Review-Fassung (02.12.2026)
+- Bücher im öffentlichen Regal lassen sich melden und ausblenden (Guideline 1.2), Meldungen landen in `spb_meldungen`.
+- Keine Kauf-/Preis-Links in der App (Guideline 3.1.1).
+- App-Icon im Familien-Stil (Bücherwurm im weißen Rahmen auf Schwarz).
