@@ -9,3 +9,4 @@ create table if not exists public.spb_meldungen (
 );
 alter table public.spb_meldungen enable row level security;
 -- nur service_role (Server) schreibt und liest
+revoke all on public.spb_meldungen from anon, authenticated;
