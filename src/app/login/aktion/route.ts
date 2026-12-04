@@ -5,6 +5,7 @@ import { safeNext } from '@/lib/redirect';
 import { reviewZugang } from '@/lib/review-login';
 import { createServiceClient } from '@/lib/supabase';
 import { zustimmungSpeichern } from '@/lib/zustimmung';
+import { loginCodeSenden } from '@/lib/login-code';
 
 /**
  * Login-Schritte als normaler Formular-POST mit 303-Weiterleitung.
@@ -40,6 +41,13 @@ export async function POST(req: Request) {
     store.set(ZUSTIMMUNG, '1', { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 900, path: '/' });
     // App-Store-/Play-Prüfer: kein Mailversand, fester Code aus der Umgebung
     if (reviewZugang(email, null, process.env.SELFPUBLISHBOT_REVIEW_LOGIN).istReview) {
+      store.set(PENDING, email, { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 900, path: '/' });
+      return go(req, `/login?schritt=code&${q}`);
+    }
+    // Code per eigener Mail (Resend); nur wenn der Versand nicht eingerichtet ist, Supabase-Standardmail
+    const eigen = await loginCodeSenden(email);
+    if (eigen === 'limit') return go(req, `/login?fehler=limit&${q}`);
+    if (eigen === 'ok') {
       store.set(PENDING, email, { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 900, path: '/' });
       return go(req, `/login?schritt=code&${q}`);
     }
