@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -11,10 +11,22 @@ import { chat, fotos, konto, ApiError, type FotoMoment } from '../../lib/api';
 import { ladeVerlauf, speichereVerlauf } from '../../lib/speicher';
 import { Nachricht } from '../../components/Nachricht';
 import { Logo } from '../../components/Logo';
+import { Bernd } from '../../components/Bernd';
+import * as SecureStore from 'expo-secure-store';
 import type { ChatMessage } from '../../lib/types';
 import { C, eyebrow, titel } from '../../lib/theme';
 
-const START = ['Ich möchte meine Lebensgeschichte aufschreiben.', 'Ich habe eine Idee für einen Roman.', 'Ein Buch über meine Oma – als Geschenk.', 'Zeig mir meine Bücher.'];
+// Start: erst die Quelle, dann Art und Länge – daraus wird die erste Nachricht an Bernd.
+type Quelle = 'erzaehlen' | 'fotos' | 'instagram' | 'ki';
+const QUELLEN: { k: Quelle; icon: keyof typeof Ionicons.glyphMap; t: string; u: string }[] = [
+  { k: 'erzaehlen', icon: 'mic-outline', t: 'Ich erzähle es dir', u: 'Per Mikro oder getippt – ich frage nach wie ein Lektor.' },
+  { k: 'fotos', icon: 'images-outline', t: 'Aus meinen Fotos', u: 'Ich lese deine Bilder und baue daraus Kapitel.' },
+  { k: 'instagram', icon: 'logo-instagram', t: 'Aus meinem Instagram', u: 'Dein Profikonto als Zeitstrahl deines Lebens.' },
+  { k: 'ki', icon: 'sparkles-outline', t: 'Aus meinen Claude-/ChatGPT-Chats', u: 'Verbinde deine KI – sie kennt deine Geschichte schon.' },
+];
+const ARTEN = ['Roman', 'Sachbuch', 'Erinnerungen'];
+const LAENGEN: [string, string][] = [['Kurz', 'ca. 60 Seiten'], ['Mittel', 'ca. 150 Seiten'], ['Lang', 'ca. 250 Seiten']];
+const KI_HINWEIS_AB = 15;
 const DENKEN = ['Das Buch lauscht …', 'Die Feder setzt an …', 'Die Seiten rascheln …', 'Gleich fertig …'];
 
 export default function Chat() {
@@ -22,6 +34,11 @@ export default function Chat() {
   const [kiOffen, setKiOffen] = useState(false);
   useEffect(() => { void konto().then((k) => setKiOffen(k.connector.verbunden.length === 0)).catch(() => undefined); }, []);
   const [text, setText] = useState('');
+  const [schritt, setSchritt] = useState(0);
+  const [quelle, setQuelle] = useState<Quelle>('erzaehlen');
+  const [art, setArt] = useState('Roman');
+  const [echt, setEcht] = useState(true);
+  const rahmen = useRef('');
   const [laedt, setLaedt] = useState(false);
   const [denken, setDenken] = useState(0);
   const [frisch, setFrisch] = useState<ChatMessage | null>(null);
@@ -63,6 +80,7 @@ export default function Chat() {
       const fertig = [...mitNeu, ...r.neu];
       setFrisch([...r.neu].reverse().find((x) => x.role === 'assistant') ?? null);
       setVerlauf(fertig); speichereVerlauf(fertig);
+      void kiHinweis(fertig);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setVerlauf(vorher); setText(t);
@@ -70,6 +88,33 @@ export default function Chat() {
     } finally { setLaedt(false); }
   }, [text, verlauf, laedt]);
 
+
+  // Einmaliger Hinweis: Wer viel erzählt, arbeitet mit Claude/ChatGPT bequemer weiter
+  const kiHinweis = async (v: ChatMessage[]) => {
+    if (!kiOffen) return;
+    const eigene = v.filter((m) => m.role === 'user' && m.content.some((b) => b.type === 'text')).length;
+    if (eigene < KI_HINWEIS_AB || (await SecureStore.getItemAsync('spb_ki_hinweis'))) return;
+    await SecureStore.setItemAsync('spb_ki_hinweis', '1');
+    Alert.alert('Du hast schon viel erzählt 📖', 'Verbinde den Selfpublishbot mit Claude oder ChatGPT – dort kannst du noch länger am Stück erzählen, Unterlagen einbauen und an deinem Buch weiterarbeiten. Gleiches Konto, gleiche Bücher.', [
+      { text: 'Später', style: 'cancel' },
+      { text: 'Zeig mir wie', onPress: () => router.push('/konto') },
+    ]);
+  };
+
+  // Start-Assistent abschließen: Quelle, Art und Länge als erste Nachricht
+  const starten = (laenge: [string, string]) => {
+    const r = `Ich möchte ein Buch schreiben. Art: ${art}, ${echt ? 'echt – aus meinem Leben' : 'fiktiv – frei erfunden, inspiriert von meinem Leben'}. Länge: ${laenge[0]} (${laenge[1]}).`;
+    rahmen.current = r;
+    setSchritt(0);
+    if (quelle === 'fotos') { void fotosHinzufuegen(); return; }
+    if (quelle === 'instagram') { void senden(`${r} Grundlage soll mein Instagram-Profikonto sein – bitte verbinde es mit mir.`); return; }
+    if (quelle === 'ki') {
+      void senden(`${r} Grundlage sollen meine Gespräche mit Claude bzw. ChatGPT sein.`);
+      router.push('/konto');
+      return;
+    }
+    void senden(`${r} Ich erzähle dir die Geschichte selbst – stell mir die erste Frage.`);
+  };
 
   // Eigene Fotos → Momente: verkleinern, Datum aus EXIF, Beschreibung vom Server – Fotos werden nicht gespeichert
   const fotosHinzufuegen = async () => {
@@ -89,7 +134,9 @@ export default function Chat() {
       for (let i = 0; i < bilder.length; i += 10) momente = momente.concat((await fotos(bilder.slice(i, i + 10))).momente);
       setLaedt(false);
       const zeilen = momente.map((x, i) => `${i + 1}. ${x.datum ? x.datum.split('-').reverse().join('.') : 'ohne Datum'} – ${x.szene ?? 'nicht erkennbar'}`);
-      await senden(`Ich habe ${momente.length} eigene Fotos hinzugefügt. Hier sind sie als Momente (älteste zuerst, Beschreibung von der KI):\n${zeilen.join('\n')}\n\nBau daraus bitte einen Zeitstrahl, schlag Kapitel vor und frag mich zu den Momenten.`);
+      const vorab = rahmen.current ? `${rahmen.current} Grundlage sind meine Fotos.\n\n` : '';
+      rahmen.current = '';
+      await senden(`${vorab}Ich habe ${momente.length} eigene Fotos hinzugefügt. Hier sind sie als Momente (älteste zuerst, Beschreibung von der KI):\n${zeilen.join('\n')}\n\nBau daraus bitte einen Zeitstrahl, schlag Kapitel vor und frag mich zu den Momenten.`);
     } catch (e) {
       setLaedt(false);
       Alert.alert('Fotos', e instanceof ApiError ? e.message : 'Die Fotos konnten nicht verarbeitet werden.');
@@ -115,20 +162,53 @@ export default function Chat() {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {sichtbar.length === 0 ? (
-          <View style={s.leer}>
-            <Text style={eyebrow}>Psst …</Text>
-            <Text style={[titel, { marginTop: 6 }]}>Erzähl mir deine Geschichte.</Text>
-            <Text style={s.leerText}>Drück aufs Mikro und erzähl – ich frage nach wie ein guter Lektor, schreibe die Kapitel und lege alles in deiner Bibliothek ab. Tippen geht natürlich auch. Oder tipp auf das Bilder-Symbol und mach aus deinen Fotos Kapitel – oder sag „Mach aus meinem Instagram ein Buch“.</Text>
-            <View style={{ gap: 10, marginTop: 20 }}>
-              {START.map((q) => <Pressable key={q} style={s.vorschlag} onPress={() => void senden(q)}><Text style={s.vorschlagText}>{q}</Text></Pressable>)}
-            </View>
-            {kiOffen && (
+          <ScrollView contentContainerStyle={s.leer} keyboardShouldPersistTaps="handled">
+            <Bernd breite={240} style={{ alignSelf: 'center', marginBottom: 6 }} />
+            {schritt === 0 && (<>
+              <Text style={eyebrow}>Bernd fragt</Text>
+              <Text style={[titel, { marginTop: 6 }]}>Worauf soll ich dein Buch bauen?</Text>
+              <View style={{ gap: 10, marginTop: 18 }}>
+                {QUELLEN.map((q) => (
+                  <Pressable key={q.k} style={s.karte} onPress={() => { setQuelle(q.k); setSchritt(1); }} accessibilityRole="button">
+                    <Ionicons name={q.icon} size={24} color={C.gold} />
+                    <View style={{ flex: 1 }}><Text style={s.vorschlagText}>{q.t}</Text><Text style={s.karteU}>{q.u}</Text></View>
+                    <Ionicons name="chevron-forward" size={18} color={C.grau} />
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable onPress={() => void senden('Zeig mir meine Bücher.')} style={{ marginTop: 16 }}><Text style={s.link}>Ich schreibe schon an einem Buch – weiter dort</Text></Pressable>
+            </>)}
+            {schritt === 1 && (<>
+              <Text style={eyebrow}>Schritt 2 von 3</Text>
+              <Text style={[titel, { marginTop: 6 }]}>Was für ein Buch soll es werden?</Text>
+              <View style={s.reihe}>{ARTEN.map((a) => <Pressable key={a} onPress={() => setArt(a)} style={[s.chip, art === a && s.chipAn]}><Text style={[s.chipT, art === a && { color: C.schwarz }]}>{a}</Text></Pressable>)}</View>
+              <View style={s.reihe}>
+                <Pressable onPress={() => setEcht(true)} style={[s.chip, echt && s.chipAn]}><Text style={[s.chipT, echt && { color: C.schwarz }]}>Echt</Text></Pressable>
+                <Pressable onPress={() => setEcht(false)} style={[s.chip, !echt && s.chipAn]}><Text style={[s.chipT, !echt && { color: C.schwarz }]}>Fiktiv</Text></Pressable>
+              </View>
+              <Pressable style={[s.vorschlag, { backgroundColor: C.gold, marginTop: 18 }]} onPress={() => setSchritt(2)}><Text style={[s.vorschlagText, { color: C.schwarz, textAlign: 'center' }]}>Weiter</Text></Pressable>
+              <Pressable onPress={() => setSchritt(0)} style={{ marginTop: 14 }}><Text style={s.link}>Zurück</Text></Pressable>
+            </>)}
+            {schritt === 2 && (<>
+              <Text style={eyebrow}>Schritt 3 von 3</Text>
+              <Text style={[titel, { marginTop: 6 }]}>Wie lang soll es werden?</Text>
+              <View style={{ gap: 10, marginTop: 18 }}>
+                {LAENGEN.map((l) => (
+                  <Pressable key={l[0]} style={s.karte} onPress={() => starten(l)} accessibilityRole="button">
+                    <View style={{ flex: 1 }}><Text style={s.vorschlagText}>{l[0]}</Text><Text style={s.karteU}>{l[1]}</Text></View>
+                    <Ionicons name="chevron-forward" size={18} color={C.grau} />
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable onPress={() => setSchritt(1)} style={{ marginTop: 14 }}><Text style={s.link}>Zurück</Text></Pressable>
+            </>)}
+            {kiOffen && schritt === 0 && (
               <Pressable style={s.kiTipp} onPress={() => router.push('/konto')} accessibilityRole="button">
                 <Text style={s.kiTippTitel}>Lieber direkt in Claude oder ChatGPT?</Text>
                 <Text style={s.kiTippText}>Verbinde den Selfpublishbot mit deiner KI – gleiches Konto, gleiche Bücher. Schritt für Schritt erklärt.</Text>
               </Pressable>
             )}
-          </View>
+          </ScrollView>
         ) : (
           <FlatList
             ref={liste} data={sichtbar} keyExtractor={(_, i) => String(i)}
@@ -159,7 +239,14 @@ export default function Chat() {
 const s = StyleSheet.create({
   kopf: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.linie },
   marke: { fontWeight: '800', letterSpacing: 3, fontSize: 14, color: C.weiss },
-  leer: { flex: 1, padding: 24, justifyContent: 'center' },
+  leer: { flexGrow: 1, padding: 22, justifyContent: 'center' },
+  karte: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
+  karteU: { fontSize: 13, color: C.grau, marginTop: 2, lineHeight: 18 },
+  reihe: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  chip: { borderWidth: 1.5, borderColor: C.linie, paddingVertical: 10, paddingHorizontal: 14 },
+  chipAn: { backgroundColor: C.gold, borderColor: C.gold },
+  chipT: { color: C.weiss, fontWeight: '700', fontSize: 15 },
+  link: { color: C.grau, textDecorationLine: 'underline', textAlign: 'center', fontSize: 14 },
   leerText: { fontSize: 16, color: C.grau, marginTop: 10, lineHeight: 23 },
   vorschlag: { borderWidth: 1.5, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
   vorschlagText: { fontSize: 16, color: C.weiss, fontFamily: 'Georgia' },

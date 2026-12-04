@@ -1,0 +1,163 @@
+{
+ "buecher": [
+  {
+   "id": "rueckkehr",
+   "titel": "Die Rückkehr",
+   "unter": "Ein Jahr allein mit den Maschinen",
+   "autor": "Dr. Marcel Hofeditz",
+   "genre": "Sachbuch",
+   "alter": 12,
+   "klappentext": [
+    "Ein Immobilienmakler aus Hamburg baut 2026 mit KI eine ganze Firma – allein. Eine Plattform, auf der Immobilien in ganz Europa gehandelt werden, eine eigene Steuersoftware, eine Belegschaft, die nicht schläft. Kein Ratgeber, sondern ein ehrliches Logbuch aus dem Jahr, in dem die KI an unseren Küchentischen angekommen ist.",
+    "Über Stolz und Angst in derselben Sekunde, über Nächte mit vier Stunden Schlaf – und über die Frage, die sich gerade alle stellen: Und ich?"
+   ],
+   "worum": [
+    "Die Firma, wie wir sie kennen, ist eine Ausnahme der letzten 200 Jahre. KI macht Koordination fast kostenlos – die Arbeit kehrt zum Einzelnen zurück.",
+    "Erzählt in fünf Akten: Der Bruch, die neue Firma, der Preis, die Gesellschaft, die Zukunft.",
+    "Mit Nachtnotizen, Stimmen aus dem Jahr (Übersetzerin, Sachbearbeiter, Lehrerin …) und einem Brief an den Leser von 2036.",
+    "Theorie mit Herz: Coase trifft Kahneman – warum die Ökonomie zur Ein-Mann-Firma zieht und die Psychologie dagegenhält."
+   ],
+   "leseprobe": [
+    {
+     "h": true,
+     "t": "Vorwort – Und ich?"
+    },
+    {
+     "h": false,
+     "t": "Vielleicht kennst du dieses Gefühl."
+    },
+    {
+     "h": false,
+     "t": "Es ist spät. Du liegst auf dem Sofa, das Handy in der Hand, und liest wieder so eine Schlagzeile. Eine Bank streicht Tausende Stellen und ersetzt sie durch KI. Ein Programm hat das Examen bestanden, für das du jahrelang gelernt hast. Ein Konzernchef sagt, in fünf Jahren werde die Hälfte aller Bürojobs verschwinden. Du legst das Handy weg. Du schaltest den Fernseher ein, dann wieder aus. Und dann kommt diese Frage, die du niemandem stellst. Nicht deinem Partner, nicht deinen Kollegen, nicht einmal dir selbst, jedenfalls nicht laut:"
+    },
+    {
+     "h": false,
+     "t": "Und ich?"
+    },
+    {
+     "h": false,
+     "t": "Bin ich der Nächste? Ist das, was ich in zwanzig Jahren gelernt habe, morgen noch etwas wert? Was sage ich meinen Kindern, wofür sie sich anstrengen sollen? Und warum, verdammt, bin ich gleichzeitig so neugierig auf genau das, was mir Angst macht?"
+    },
+    {
+     "h": false,
+     "t": "Ich kenne dieses Gefühl. Ich hatte es in diesem Jahr jeden einzelnen Tag. Nur von der anderen Seite."
+    },
+    {
+     "h": false,
+     "t": "Ich bin einer von denen, die es tun."
+    },
+    {
+     "h": false,
+     "t": "Ich bin Immobilienmakler in Hamburg. Meine Firma hat genau einen Angestellten: mich. Und trotzdem arbeitet sie Tag und Nacht. Sie schreibt Hunderte Mails pro Woche, entwirft Verträge, bewertet Immobilien, pflegt Datenbanken, baut Software, bereitet meine Buchhaltung vor und erinnert mich morgens daran, was heute wichtig ist. Nicht, weil ich zwanzig Menschen eingestellt hätte. Sondern weil ich ein Jahr lang Maschinen beigebracht habe, wie meine Firma funktioniert."
+    },
+    {
+     "h": false,
+     "t": "Das klingt nach einer Erfolgsgeschichte. Es ist auch eine. Aber es ist nicht die ganze Geschichte."
+    },
+    {
+     "h": false,
+     "t": "Die ganze Geschichte ist: Ich habe in diesem Jahr Nächte erlebt, in denen ich um drei Uhr früh allein vor dem Laptop gelacht habe, weil etwas funktioniert hat, das gestern noch unmöglich war. Und ich habe in derselben Sekunde Angst gehabt. Angst, dass das, was ich baue, morgen keiner mehr braucht. Angst, dass ich der Maschine Arbeit gebe, die früher Menschen gemacht haben, die ich kenne. Angst, dass ich mich selbst verliere in einem Rausch aus achtzehn Stunden Arbeit und vier Stunden Schlaf. Ich habe gekocht und dabei an Code gedacht. Ich habe Gute-Nacht-Geschichten vorgelesen und dabei an Datenbanktabellen gedacht. Ich habe mich nie so lebendig gefühlt. Und selten so allein."
+    },
+    {
+     "h": false,
+     "t": "Genau davon handelt dieses Buch."
+    },
+    {
+     "h": true,
+     "t": "Prolog – Eine Nacht in der leeren Firma"
+    },
+    {
+     "h": false,
+     "t": "November 2026, 2:47 Uhr"
+    },
+    {
+     "h": false,
+     "t": "Das Telefon vibriert. Ich schaue nicht hin. Ich weiß, was es ist: Eine Maschine hat gerade eine Aufgabe erledigt, die ich ihr vor einer Stunde gegeben habe. Sie meldet sich, höflich wie immer, und wartet auf die nächste."
+    },
+    {
+     "h": false,
+     "t": "Ich sitze im Dunkeln. Nur der Bildschirm leuchtet. Auf ihm sind vier Fenster geöffnet, und in jedem arbeitet etwas, das kein Mensch ist."
+    },
+    {
+     "h": false,
+     "t": "Im ersten Fenster entstehen Antworten auf die Mails, die heute gekommen sind. Ein Investor aus München will ein Exposé. Ein Makler aus Köln will ein Grundstück mit mir gemeinsam verkaufen. Eine Bank bestätigt einen Termin. Die einfachen Antworten sind schon raus, in meinem Ton, mit meiner Unterschrift. Die schwierigen warten auf mich, jede mit einem Vorschlag dahinter. Ich muss morgen früh nur noch zwei Worte schreiben: „mach so“."
+    },
+    {
+     "h": false,
+     "t": "Im zweiten Fenster baut eine Maschine eine neue Funktion für meine Plattform. Sie schreibt den Code, testet ihn, findet ihre eigenen Fehler. Vor einem Jahr hätte ich dafür eine Agentur gebraucht, drei Angebote, zwei Monate, eine Rechnung höher als das Angebot. Heute brauche ich einen Satz."
+    },
+    {
+     "h": false,
+     "t": "Im dritten Fenster entsteht ein Text, der morgen um halb neun auf LinkedIn erscheint. Eine provokante These über die Zukunft der Arbeit. Ich werde schlafen, wenn sie online geht. Wenn ich schlafe."
+    },
+    {
+     "h": false,
+     "t": "Im vierten Fenster: dieses Buch."
+    },
+    {
+     "h": false,
+     "t": "Ich lehne mich zurück. Und dann kommt es wieder, dieses Gefühl, das ich in diesem Jahr so oft hatte, dass ich ihm einen Namen geben möchte. Es ist Stolz. Unfassbarer Stolz, dass das funktioniert. Dass ein Makler ohne Programmierkenntnisse, ohne Investoren, ohne Team eine Firma betreibt, die früher zwanzig Leute gebraucht hätte. Und es ist, im selben Atemzug, in derselben Sekunde, Angst. Was heißt das für die zwanzig, die ich nie einstellen werde? Für die Assistentin, die Sachbearbeiterin, den Junior, die es in meiner Firma nie geben wird? Für all die Menschen, die gerade in einem Büro sitzen und glauben, ihr Job sei sicher, weil er gestern sicher war?"
+    },
+    {
+     "h": false,
+     "t": "Und was heißt es für mich? Ich habe heute um elf angefangen. Jetzt ist es fast drei. Ich habe gegessen, ohne zu schmecken. Ich habe gesprochen, ohne zuzuhören. Ich war den ganzen Tag beschäftigt und habe mit keinem Menschen wirklich geredet."
+    },
+    {
+     "h": false,
+     "t": "Ich stelle mir meine Firma als Raum vor. Eine riesige Büroetage, lange Reihen von Schreibtischen, und kein einziger Mensch. Aber auf jedem Tisch leuchtet ein Bildschirm, als würden unsichtbare Kollegen arbeiten. Sie ist leer. Und sie ist voll. Und ich sitze mittendrin und weiß nicht, ob ich gerade die Zukunft erfinde oder mich in ihr verliere."
+    },
+    {
+     "h": false,
+     "t": "Das Telefon vibriert wieder. Diesmal ist es kein Programm. Es ist eine Nachricht von einem Mann, den ich kaum kenne. Er hat meinen Beitrag von heute Morgen gelesen. Er schreibt nur einen Satz:"
+    },
+    {
+     "h": false,
+     "t": "Ist mein Job in fünf Jahren noch da?"
+    },
+    {
+     "h": false,
+     "t": "Ich starre lange auf diese Zeile. Ich habe keine Antwort. Ich habe nur dieses Jahr. Und das will ich erzählen."
+    },
+    {
+     "h": false,
+     "t": "Ich klappe den Laptop zu. Die Arbeit läuft trotzdem weiter."
+    }
+   ],
+   "hoerprobe": {
+    "url": "https://www.selfpublishbot.de/die-rueckkehr-prolog.mp3",
+    "titel": "Prolog – Eine Nacht in der leeren Firma",
+    "laenge": "ca. 4 Min."
+   },
+   "kauf": {
+    "produkt": "hoerbuch_die_rueckkehr",
+    "preis": "12,99 €",
+    "lieferbar": false
+   }
+  },
+  {
+   "id": "ganze",
+   "titel": "Das Ganze",
+   "unter": "Roman",
+   "autor": "Marcel Hofeditz",
+   "genre": "Roman",
+   "alter": 16,
+   "klappentext": [
+    "Ein Moby Dick der Gegenwart. Erzählt von einem Fremden, der gerade seinen Job verloren hat – und der einem Mann namens Marcel begegnet, der nachts am Ende eines Stegs sitzt und mit Maschinen eine ganze Welt baut.",
+    "Dieselbe Geschichte wie „Die Rückkehr“ – nur als Fiktion. Größer, dunkler, freier. Über Besessenheit, Einsamkeit und die Jagd nach dem einen großen Ganzen."
+   ],
+   "worum": [
+    "Der Erzähler: ein entlassener Angestellter, Ismael unserer Zeit.",
+    "Die Hauptfigur: Marcel, ein Getriebener zwischen Genie und Rausch.",
+    "Fast jeder Mensch aus seinem Leben taucht auf – verfremdet, aber erkennbar.",
+    "Das Gegenstück zum Sachbuch „Die Rückkehr“: Was dort erzählt wird, wird hier erfunden."
+   ],
+   "leseprobe": [],
+   "hoerprobe": null,
+   "kauf": {
+    "produkt": "hoerbuch_das_ganze",
+    "preis": "12,99 €",
+    "lieferbar": false
+   }
+  }
+ ]
+}

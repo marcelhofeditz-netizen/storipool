@@ -25,7 +25,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.schwarz } }}>
-        <Stack.Protected guard={angemeldet}><Stack.Screen name="(tabs)" /></Stack.Protected>
+        <Stack.Protected guard={angemeldet}><Stack.Screen name="(tabs)" /><Stack.Screen name="buch/[id]" /></Stack.Protected>
         <Stack.Protected guard={!angemeldet}><Stack.Screen name="login" /></Stack.Protected>
       </Stack>
     </SafeAreaProvider>
