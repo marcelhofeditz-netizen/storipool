@@ -45,7 +45,9 @@ export async function GET(req: Request) {
   const { data: r, error } = await db.from('spb_lr_runden').upsert(p.runde, { onConflict: 'token' }).select('id').single();
   if (error || !r) return Response.json({ error: error?.message }, { status: 500 });
   const rundeId = (r as { id: string }).id;
-  const tts = !p.ohne_tts && url.searchParams.get('tts') !== '0';
+  const tts = url.searchParams.get('tts') === '1' || (!p.ohne_tts && url.searchParams.get('tts') !== '0');
+  // Diese Kapitel bekommen keine Sprachfassung (z. B. Quellenverzeichnis)
+  const ohneAudio = new Set((url.searchParams.get('ohne') ?? '').split(',').map((s) => s.trim()).filter(Boolean));
 
   let jobs = 0;
   for (const k of p.kapitel) {
@@ -53,10 +55,15 @@ export async function GET(req: Request) {
       { runde_id: rundeId, nr: k.nr, titel: k.titel, teil: k.teil, text: k.text, ...(tts ? { audio_status: 'offen', audio_pfad: null } : {}) },
       { onConflict: 'runde_id,nr' },
     );
-    if (!tts) continue;
+    if (!tts || ohneAudio.has(k.titel)) {
+      if (tts) await db.from('spb_lr_kapitel').update({ audio_status: 'keins' }).eq('runde_id', rundeId).eq('nr', k.nr);
+      continue;
+    }
     await db.from('spb_lr_tts_jobs').delete().eq('runde_id', rundeId).eq('kapitel_nr', k.nr);
     const sprechtitel = k.titel.replace(/:\s*/, '. ') + '.';
-    const teile = teileText(`${sprechtitel}\n\n${k.text}`);
+    // Zwischenüberschriften ohne „##“, Trenner nicht vorlesen
+    const sprechtext = k.text.replace(/^##\s*(.+)$/gm, '$1.').replace(/^\*\s\*\s\*$/gm, '').replace(/\.\.$/gm, '.');
+    const teile = teileText(`${sprechtitel}\n\n${sprechtext}`);
     const rows = teile.map((text, i) => ({ runde_id: rundeId, kapitel_nr: k.nr, teil_nr: i + 1, text }));
     const { error: e2 } = await db.from('spb_lr_tts_jobs').insert(rows);
     if (e2) return Response.json({ error: e2.message, kapitel: k.nr }, { status: 500 });
