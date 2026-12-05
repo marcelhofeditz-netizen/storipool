@@ -4,6 +4,7 @@ var reduce=w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matche
 
 /* ---------- Himmel & Kerzen ---------- */
 function decor(){
+ return; /* Clean-Design (Dez. 2026): kein Himmel, keine Kerzen, keine Funken */
  var sky=d.createElement('div');sky.className='sky';d.body.insertBefore(sky,d.body.firstChild);
  var c=d.createElement('div');c.className='candles';c.setAttribute('aria-hidden','true');
  var spots=[[3,140],[9,320],[14,90],[47,560],[93,150],[96,330],[87,90]];

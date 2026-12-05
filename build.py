@@ -7,8 +7,8 @@ ROOT = pathlib.Path(__file__).parent
 PARTS = ROOT / "seiten"
 OUT = ROOT / "public"
 
-LOGO = '''<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#E6E7EA" stroke-width="2"><rect x="7" y="5" width="18" height="23" rx="2"/><path d="M11 5v23"/><circle cx="17.6" cy="14" r="2.2"/><circle cx="22.4" cy="14" r="2.2"/><path d="M19.8 14h0.4"/><path d="M17 19q2.5 2 5 0"/><path d="M20 5V2"/><circle cx="20" cy="1.6" r="1.2" fill="#D9B56A"/></svg>'''
-FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315171C'/%3E%3Cg fill='none' stroke='%23F2B544' stroke-width='2'%3E%3Crect x='8' y='6' width='16' height='21' rx='2'/%3E%3Cpath d='M12 6v21'/%3E%3C/g%3E%3Ccircle cx='17' cy='14' r='1.5' fill='%23F2B544'/%3E%3Ccircle cx='21' cy='14' r='1.5' fill='%23F2B544'/%3E%3C/svg%3E"
+LOGO = '''<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#0A0A0A" stroke-width="2"><rect x="7" y="5" width="18" height="23" rx="2"/><path d="M11 5v23"/><circle cx="17.6" cy="14" r="2.2"/><circle cx="22.4" cy="14" r="2.2"/><path d="M19.8 14h0.4"/><path d="M17 19q2.5 2 5 0"/><path d="M20 5V2"/><circle cx="20" cy="1.6" r="1.2" fill="#0A0A0A"/></svg>'''
+FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23FFFFFF'/%3E%3Cg fill='none' stroke='%230A0A0A' stroke-width='2'%3E%3Crect x='8' y='6' width='16' height='21' rx='2'/%3E%3Cpath d='M12 6v21'/%3E%3C/g%3E%3Ccircle cx='17' cy='14' r='1.5' fill='%230A0A0A'/%3E%3Ccircle cx='21' cy='14' r='1.5' fill='%230A0A0A'/%3E%3C/svg%3E"
 
 DOMAIN = "https://www.selfpublishbot.de"
 
@@ -29,21 +29,16 @@ def head(title, desc, extra="", path="/"):
 <link rel="preload" href="/assets/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/magic.css">
-<meta name="theme-color" content="#111113">
+<link rel="stylesheet" href="/assets/clean.css">
+<meta name="theme-color" content="#ffffff">
 {extra}</head>
 <body>
 <header>
 <div class="wrap">
-<a class="logo" href="/">{LOGO}<span class="serif">Selfpublishbot</span></a>
+<a class="logo" href="/"><span>SELFPUBLISHBOT</span></a>
 <nav aria-label="Hauptnavigation">
-<a href="/#buecher">Das Regal</a>
-<a href="/#bestenliste">Bestenliste</a>
-<a href="/#autoren">Chronisten</a>
-<a href="/#tools">Werkzeuge</a>
+<a href="/#buecher">Regal</a>
 <a href="/preise.html">Preise</a>
-<a href="/connector.html">Connector</a>
-<a href="/bibliotheksordnung.html">Ordnung</a>
-<a href="/ratgeber/">Ratgeber</a>
 <a href="/app">Meine Bücher</a>
 <a class="btn btn-primary" href="/#bot">Buch schreiben</a>
 </nav>
@@ -53,7 +48,7 @@ def head(title, desc, extra="", path="/"):
 
 FOOT = '''<footer>
 <div class="wrap">
-<span>© 2026 Selfpublishbot · Die Bibliothek der erzählten Leben · Dr. Hofeditz Real Estate GmbH, Hamburg</span>
+<span>© 2026 Selfpublishbot · Hamburg</span>
 <span style="display:flex;gap:20px;flex-wrap:wrap"><a href="/#tools">Tools</a><a href="/preise.html">Preise</a><a href="/connector.html">Connector</a><a href="/ratgeber/">Ratgeber</a><a href="/presse.html">Presse</a><a href="/bibliotheksordnung.html">Bibliotheksordnung</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></span>
 </div>
 </footer>
@@ -68,7 +63,7 @@ ICON = {
  'chat': '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
 }
 def icon(k):
-    return f'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B544" stroke-width="1.8" aria-hidden="true">{ICON[k]}</svg>'
+    return f'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.6" aria-hidden="true">{ICON[k]}</svg>'
 
 HERKUNFT = [
  ("selbst", "✎", "Selbst erzählt", "Mindestens 70 % des Buchs in deinen eigenen Worten – diktiert oder getippt, von der KI nur geglättet."),
@@ -81,7 +76,7 @@ TOOLS = json.loads((PARTS / "tools.json").read_text(encoding="utf-8"))
 def tool_cards():
     out = []
     for t in TOOLS:
-        out.append(f'<a class="tool" href="/tools/{t["slug"]}.html"><span class="ic">{icon(t["icon"])}</span><h3>{html.escape(t["name"])}</h3><p>{html.escape(t["card"])}</p><span class="go">Werkzeug nehmen →</span></a>')
+        out.append(f'<a class="tool" href="/tools/{t["slug"]}.html"><span class="ic">{icon(t["icon"])}</span><h3>{html.escape(t["name"])}</h3><p>{html.escape(t["card"])}</p><span class="go">→</span></a>')
     return "\n".join(out)
 
 # ---------- Startseite ----------
@@ -97,7 +92,7 @@ def build_index():
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
     doc = head("Selfpublishbot – Veröffentliche dein Buch mit KI",
                "Erzähl dein Buch in einem Satz – der Selfpublishbot macht Titel, Cover, Klappentext und die erste Seite daraus. Kostenlose KI-Tools für Selfpublisher.", extra)
-    doc += page + FOOT + '<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.js","three/addons/":"/assets/vendor/three/addons/"}}</script>\n<script type="module" src="/assets/book3d.js?v=5"></script>\n<script src="/assets/covers.js"></script>\n<script src="/assets/magic.js"></script>\n<script src="/assets/app.js"></script>\n<script>\n' + (PARTS / "index.js").read_text(encoding="utf-8") + '\n</script>\n</body>\n</html>\n'
+    doc += page + FOOT + '<script src="/assets/covers.js"></script>\n<script src="/assets/magic.js"></script>\n<script src="/assets/app.js"></script>\n<script>\n' + (PARTS / "index.js").read_text(encoding="utf-8") + '\n</script>\n</body>\n</html>\n'
     doc = doc.replace('{{SCRIPT}}', '')
     (OUT / "index.html").write_text(doc, encoding="utf-8")
 

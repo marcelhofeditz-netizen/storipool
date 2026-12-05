@@ -53,7 +53,7 @@ var playI='<svg width="18" height="18" viewBox="0 0 24 24" fill="#15171C" aria-h
 var cardAudio=null,cardBtn=null;
 var rb=document.getElementById('realBooks');
 mine.forEach(function(b){var el=document.createElement('div');el.className='rcard';
- el.innerHTML='<div class="cv" role="button" tabindex="0" aria-label="'+esc(b.title)+' öffnen">'+cover(b,true)+'</div><div class="bd"><span class="tag" style="align-self:flex-start;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#15171C;background:var(--accent);border-radius:999px;padding:3px 9px;font-weight:700">'+esc(b.genre)+'</span><h3 class="serif">'+esc(b.title)+'</h3><p class="sub">'+esc(b.sub==='Roman'?'Roman von '+b.author:b.sub+' · '+b.author)+'</p>'+
+ el.innerHTML='<div class="cv" role="button" tabindex="0" aria-label="'+esc(b.title)+' öffnen">'+cover(b,true)+'</div><div class="bd"><span class="tag" style="align-self:flex-start;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute2);font-weight:600">'+esc(b.genre)+'</span><h3 class="serif">'+esc(b.title)+'</h3><p class="sub">'+esc(b.sub==='Roman'?'Roman von '+b.author:b.sub+' · '+b.author)+'</p>'+
  (b.hoer?'<div class="mini-play"><button type="button" aria-label="Hörprobe abspielen">'+playI+'</button><div class="t"><b>'+esc(b.hoer.title)+'</b>Hörprobe · '+esc(b.hoer.len)+'<div class="prog"><i></i></div></div></div>':'<div class="soon"><a href="#hoerbuecher">Hörbuch kaufen · 12,99 €</a></div>')+
  '<div class="rmeta">'+MG.seal(b.age)+'<span data-stat="'+esc(b.id)+'"></span></div>'+
  '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" data-o>'+(b.lese?'Leseprobe lesen':'Worum es geht')+'</button><button class="btn btn-ghost" type="button" data-r>★ Bewerten</button></div></div>';
@@ -78,7 +78,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
  el.textContent=T[f]||T.allgemein;el.hidden=false;})();
 
 /* ---------- Autoren ---------- */
-var au=document.getElementById('authors');
+var au=document.getElementById('authors')||document.createElement('div');
 var a1=document.createElement('div');a1.className='au';
 a1.innerHTML='<div class="av">MH</div><div><h3>Dr. Marcel Hofeditz</h3><p class="r">Hamburg · 2 Bücher · Hörbuch</p><p>Immobilienunternehmer und Gründer von Offmarketpool. Hat 2026 mit KI eine ganze Firma allein gebaut – und darüber ein Sachbuch und einen Roman geschrieben.</p><div class="bk" id="auBooks"></div></div>';
 au.appendChild(a1);
@@ -95,7 +95,7 @@ var steps=[
 ['Überarbeiten und Cover gestalten','Kapitel für Kapitel fragt der Bot nach, kürzt und schärft. Die KI entwirft dein Cover, du wählst aus.','Kapitel 3 ist zu lang. Und zeig mir Cover-Ideen.','Gekürzt. Hier sind vier Cover-Entwürfe.'],
 ['Veröffentlichen','Ein Satz, und dein Buch steht im Regal – zum Lesen und als Hörbuch. Privat, für Freunde oder für alle.','Veröffentliche es öffentlich.','Fertig. Dein Buch steht jetzt im Regal.']];
 var sEl=document.getElementById('steps');
-steps.forEach(function(s,i){var d=document.createElement('div');d.className='step';d.innerHTML='<div class="l"><span class="num">'+(i+1)+'</span><div><h3>'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p></div></div><div class="chat"><div class="you">'+esc(s[2])+'</div><div class="ai">'+esc(s[3])+'</div></div>';sEl.appendChild(d);});
+if(sEl)steps.forEach(function(s,i){var d=document.createElement('div');d.className='step';d.innerHTML='<div class="l"><span class="num">'+(i+1)+'</span><div><h3>'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p></div></div><div class="chat"><div class="you">'+esc(s[2])+'</div><div class="ai">'+esc(s[3])+'</div></div>';sEl.appendChild(d);});
 
 /* ---------- Der Buch-Bot ---------- */
 var ideas=['Ein Mann verliert mit 50 seinen Job und segelt allein nach Portugal.','Meine Oma hat den Krieg überlebt und nie darüber geredet.','Eine KI verliebt sich in die Frau, die sie abschalten soll.','Wie ich ohne Team mit KI eine Firma gebaut habe.','Eine Kommissarin in Kiel jagt den Mörder ihres Vaters.'];

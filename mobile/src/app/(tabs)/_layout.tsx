@@ -8,7 +8,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: C.gold,
-        tabBarInactiveTintColor: '#7A7363',
+        tabBarInactiveTintColor: '#B0B0B0',
         tabBarStyle: { borderTopColor: C.linie, backgroundColor: C.schwarz },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
       }}

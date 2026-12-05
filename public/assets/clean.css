@@ -1,0 +1,130 @@
+/* ===== Selfpublishbot · Clean (Dez. 2026) =====
+   Maximal clean wie die Leserunde: Weiß, Schwarz, viel Luft, wenig Text.
+   Helvetica, gesperrte Uppercase-Labels, eckige Knöpfe, keine Effekte.
+   Wird nach site.css und magic.css geladen und überschreibt beide. */
+:root{
+ --bg:#fff;--panel:#fff;--panel2:#fff;--line:#e5e5e5;--ink:#0a0a0a;--mute:#555;--mute2:#8a8a8a;
+ --accent:#0a0a0a;--accent2:#0a0a0a;--glow:none;--parch:#0a0a0a;--parchInk:#0a0a0a;
+ --sans:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+ --disp:var(--sans);--caps:var(--sans);
+}
+html,body{background:#fff!important;color:var(--ink)}
+body{font-family:var(--sans);font-size:16px;line-height:1.55}
+.sky,.candles,#motes,.orn,.shelfline,.shadow{display:none!important}
+.serif,h1,h2,h3,h4,.pg,.reading,.ask textarea,.idea,.status{font-family:var(--sans)!important;font-style:normal!important}
+a{color:var(--ink)}a:hover{color:var(--ink);opacity:.7}
+*{text-shadow:none!important}
+
+/* Kopf */
+header{background:#fff!important;border-bottom:1px solid var(--line)}
+header .wrap{padding-top:22px;padding-bottom:22px}
+.logo span{font-family:var(--sans)!important;font-size:15px;font-weight:800;letter-spacing:.32em;color:var(--ink)}
+nav{gap:26px}
+nav a{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+nav a:hover{color:var(--ink)}
+
+/* Knöpfe */
+.btn{border-radius:0;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;min-height:44px;padding:13px 22px;box-shadow:none!important}
+.btn-primary,.btn-primary:hover{background:#0a0a0a!important;color:#fff!important;border:1px solid #0a0a0a!important}
+.btn-ghost,.btn-ghost:hover{background:#fff!important;color:#0a0a0a!important;border:1px solid #0a0a0a!important}
+nav .btn{font-size:11px;min-height:38px;padding:9px 16px}
+.chip,.idea,.rtabs button{border-radius:0;border:1px solid var(--line);background:#fff;color:var(--mute);font-family:var(--sans);font-size:12px;letter-spacing:.08em}
+.chip[aria-pressed="true"]{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+
+/* Typo */
+.eyebrow,.dinfo .k,.res .lbl{font-family:var(--sans)!important;font-size:11px!important;font-weight:600;letter-spacing:.3em!important;text-transform:uppercase;color:var(--mute2)!important;margin:0 0 12px}
+h2.h,.sectitle h2,.final h2,.bot h1,.tp h1,.law h1{font-family:var(--sans);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.sectitle{flex-direction:column;align-items:flex-start;text-align:left;margin-bottom:22px}
+.sectitle h2{font-size:32px}
+.sectitle .note,.note,.lead{color:var(--mute2);font-style:normal}
+section.block{padding-top:96px!important}
+.final{padding:120px 24px 96px}
+.final h2{font-size:36px}
+
+/* Flächen: weiß mit feiner Linie, keine Verläufe, keine Rundungen */
+.card,.mini,.step,.tool,.tbox,.faq details,.rcard,.au,.dlg,.ritem,.pcard,.res,.lock,.player .row2,.mini-play,.offer,.famGrid a,.law .box,.rform,.shelf,.fcard,.soon,.dl-list a{
+ background:#fff!important;border:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.tool:hover,.rcard:hover,.ritem:hover,.famGrid a:hover{border-color:#0a0a0a!important;box-shadow:none!important;opacity:1}
+.mini{padding:22px}
+.mini h3{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.mini p{font-size:22px;font-weight:800;color:var(--ink);margin-top:8px}
+.tool{gap:6px}
+.tool .ic{background:none!important;border:0!important;width:auto;height:auto;justify-content:flex-start}
+.tool p{display:none}
+.tool .go{color:var(--ink)}
+.famImg{display:none!important}
+.famGrid b{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--ink)}
+
+/* Hero: Bernd, eine Zeile, Mikro */
+.bot.hero2{padding-top:24px}
+.hero2 .bernd img{filter:none}
+.hero2 .bernd::after{display:none}
+.hero2 .bubble{background:none!important;box-shadow:none!important;color:var(--ink)!important;font-size:22px!important;font-weight:600;padding:4px 0}
+.hero2 .bubble::before{display:none}
+.mic{background:#0a0a0a!important;color:#fff!important;box-shadow:none!important;width:76px;height:76px}
+.mic.live{animation:none;background:#c62828!important}
+.micLabel{font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--mute2)}
+.typeToggle{color:var(--mute2);font-size:13px}
+.ask{background:#fff!important;border:1px solid #0a0a0a!important;border-radius:0;box-shadow:none!important}
+.ask textarea{color:var(--ink)!important;font-size:17px!important}
+.ask textarea::placeholder{color:#9a9a9a}
+.status{color:var(--mute)!important;font-size:15px!important}
+.spread{background:#fff!important;box-shadow:none!important;border:1px solid var(--line)}
+.spread::after{display:none}
+.pg h4,.face.k h4{color:var(--mute2);letter-spacing:.24em}
+.face.k{background:#fff;color:var(--ink)}
+.spine{background:#0a0a0a}.spine span{color:#fff}
+
+/* Regal & Bücher */
+.rcard{padding:20px}
+.rcard h3{font-size:22px;font-weight:800}
+.rcard .sub{color:var(--mute2)}
+.cover{box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 16px rgba(0,0,0,.08)!important}
+.book:hover .cover,.rcard .cv:hover .cover{box-shadow:0 10px 24px rgba(0,0,0,.12)!important}
+.mini-play button,.play{background:#0a0a0a!important}
+.mini-play button svg,.play svg{fill:#fff;stroke:#fff}
+.prog{background:#eee!important;border-radius:0}.prog i{background:#0a0a0a!important}
+
+/* Bestenliste, Sterne, Siegel */
+.ritem .pl{font-family:var(--sans);font-weight:800;color:var(--ink)}
+.ritem h3{font-weight:800}
+.stars{color:#d0d0d0}.stars i.on{color:#0a0a0a}
+.stars i.half{background:linear-gradient(90deg,#0a0a0a 50%,#d0d0d0 50%);-webkit-background-clip:text;background-clip:text}
+.rate-in button{color:#d0d0d0}.rate-in button.on{color:#0a0a0a}
+.rv{border-left-color:#0a0a0a}
+.seal{background:#fff!important;color:var(--ink)!important;border:1.5px solid #0a0a0a;box-shadow:none!important;font-family:var(--sans)}
+
+/* Kauf */
+.offer:has(input:checked){border-color:#0a0a0a!important;box-shadow:inset 0 0 0 1px #0a0a0a!important}
+.o-t{font-weight:800}.o-p{color:var(--ink)}
+.o-badge,.pbadge,.fcard .tag{background:#0a0a0a;color:#fff;border-radius:0}
+.consent input{accent-color:#0a0a0a}
+.pcard.top{border-color:#0a0a0a!important}
+
+/* Dialog, Formulare, Tool-Seiten */
+dialog{color:var(--ink)}
+dialog::backdrop{background:rgba(255,255,255,.85);backdrop-filter:blur(2px)}
+.dlg{border-color:#0a0a0a!important}
+.x{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:0}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:#0a0a0a}
+.reading{color:var(--ink)}
+.dinfo p.blurb,.summary li{color:var(--ink)}
+.tbox input,.tbox textarea,.tbox select,.rform textarea,.rform input{background:#fff!important;border:1px solid #0a0a0a!important;border-radius:0!important;color:var(--ink)!important}
+.copy{background:#fff;border:1px solid var(--line);border-radius:0;color:var(--ink)}
+.more a{border-radius:0;border-color:var(--line);color:var(--ink)}
+.you{background:#0a0a0a!important;color:#fff!important;border-radius:0!important}
+.ai{background:#f4f4f4!important;color:var(--ink)!important;border:0!important;border-radius:0!important}
+.num{background:#0a0a0a!important;color:#fff;font-family:var(--sans);border-radius:0}
+.hsiegel{border-radius:0;box-shadow:none}
+
+footer{border-top:1px solid var(--line);margin-top:48px}
+footer .wrap{font-size:12px;color:var(--mute2)}
+footer a{color:var(--mute2)}
+@media (max-width:640px){.sectitle h2{font-size:26px}.final h2{font-size:28px}section.block{padding-top:72px!important}.hero2 .bubble{font-size:19px!important}}
+.hero2 .bubble{font-style:normal!important;font-family:var(--sans)!important}
+@media (max-width:640px){header .wrap{flex-wrap:nowrap}.logo span{font-size:13px;letter-spacing:.26em}nav .btn{white-space:nowrap;padding:9px 12px}}
+[data-spb-chat]{min-width:0}
+.spc{max-width:100%!important;overflow:hidden}
+.ritem .pl.p1{color:var(--ink)!important}
+.tools{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tool{padding:18px}.tool h3{font-size:15px;font-weight:700}

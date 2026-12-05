@@ -1,13 +1,14 @@
-// Selfpublishbot-CI: magische Bibliothek – Nachtblau/Schwarz, Bernstein-Gold (#F2B544), Pergament.
+// Selfpublishbot-CI (Dez. 2026): maximal clean – Weiß, Schwarz, viel Luft, wenig Text (wie die Leserunde).
+// Die Namen sind historisch: `schwarz` ist der Hintergrund, `weiss` die Schrift, `gold` der Akzent (jetzt Schwarz).
 export const C = {
-  schwarz: '#0B0A12',
-  weiss: '#F4EBD8',
-  grau: '#A79E8E',
-  dunkel: '#15131F',
-  linie: '#2A2636',
-  gold: '#F2B544',
-  fehler: '#FF8A8A',
+  schwarz: '#FFFFFF',
+  weiss: '#0A0A0A',
+  grau: '#6B6B6B',
+  dunkel: '#F4F4F4',
+  linie: '#E5E5E5',
+  gold: '#0A0A0A',
+  fehler: '#C62828',
 };
-export const SERIF = 'Georgia';
-export const eyebrow = { fontSize: 11, letterSpacing: 2.4, textTransform: 'uppercase' as const, color: C.gold, fontWeight: '600' as const };
-export const titel = { fontSize: 30, fontWeight: '600' as const, color: C.weiss, fontFamily: SERIF, letterSpacing: -0.3 };
+export const SERIF = undefined as unknown as string; // Systemschrift (Helvetica/Roboto) statt Serif
+export const eyebrow = { fontSize: 11, letterSpacing: 3, textTransform: 'uppercase' as const, color: C.grau, fontWeight: '600' as const };
+export const titel = { fontSize: 32, fontWeight: '800' as const, color: C.weiss, letterSpacing: -0.5 };
