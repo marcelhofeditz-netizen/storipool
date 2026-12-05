@@ -204,8 +204,7 @@ export default function Chat() {
             </>)}
             {kiOffen && schritt === 0 && (
               <Pressable style={s.kiTipp} onPress={() => router.push('/konto')} accessibilityRole="button">
-                <Text style={s.kiTippTitel}>Lieber direkt in Claude oder ChatGPT?</Text>
-                <Text style={s.kiTippText}>Verbinde den Selfpublishbot mit deiner KI – gleiches Konto, gleiche Bücher. Schritt für Schritt erklärt.</Text>
+                <Text style={s.kiTippTitel}>Auch in Claude und ChatGPT →</Text>
               </Pressable>
             )}
           </ScrollView>
@@ -225,7 +224,7 @@ export default function Chat() {
             <Ionicons name="images-outline" size={23} color={C.weiss} />
           </Pressable>
           <Pressable onPress={() => void diktieren()} disabled={laedt} style={[s.rund, hoert && s.hoert]} accessibilityLabel={hoert ? 'Diktat beenden' : 'Nachricht diktieren'}>
-            <Ionicons name={hoert ? 'stop' : 'mic-outline'} size={24} color={C.weiss} />
+            <Ionicons name={hoert ? 'stop' : 'mic-outline'} size={24} color={hoert ? '#FFFFFF' : C.weiss} />
           </Pressable>
           <Pressable onPress={() => { if (hoert) ExpoSpeechRecognitionModule.stop(); void senden(); }} disabled={laedt || !text.trim()} style={[s.rund, s.senden, (laedt || !text.trim()) && { opacity: 0.35 }]} accessibilityLabel="Senden">
             <Ionicons name="arrow-up" size={22} color={C.schwarz} />
@@ -238,7 +237,7 @@ export default function Chat() {
 
 const s = StyleSheet.create({
   kopf: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.linie },
-  marke: { fontWeight: '800', letterSpacing: 3, fontSize: 14, color: C.weiss },
+  marke: { fontWeight: '800', letterSpacing: 6, fontSize: 14, color: C.weiss },
   leer: { flexGrow: 1, padding: 22, justifyContent: 'center' },
   karte: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
   karteU: { fontSize: 13, color: C.grau, marginTop: 2, lineHeight: 18 },
@@ -250,8 +249,8 @@ const s = StyleSheet.create({
   leerText: { fontSize: 16, color: C.grau, marginTop: 10, lineHeight: 23 },
   vorschlag: { borderWidth: 1.5, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
   vorschlagText: { fontSize: 16, color: C.weiss, fontFamily: 'Georgia' },
-  kiTipp: { marginTop: 18, padding: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.gold },
-  kiTippTitel: { fontSize: 15, fontWeight: '700', color: C.weiss },
+  kiTipp: { marginTop: 28, alignItems: 'center' },
+  kiTippTitel: { fontSize: 13, color: C.grau },
   kiTippText: { fontSize: 14, color: C.grau, marginTop: 4, lineHeight: 19 },
   denken: { color: C.grau, fontStyle: 'italic', marginVertical: 10 },
   eingabe: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderColor: C.linie },

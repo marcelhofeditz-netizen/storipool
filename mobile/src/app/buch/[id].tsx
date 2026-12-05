@@ -156,5 +156,5 @@ const s = StyleSheet.create({
   feld: { borderWidth: 1, borderColor: C.linie, color: C.weiss, fontSize: 16, padding: 12, marginTop: 8 },
   klein: { color: C.grau, fontSize: 12, lineHeight: 17, marginTop: 10 },
   rez: { borderTopWidth: 1, borderColor: C.linie, paddingTop: 10, marginTop: 14 },
-  kauf: { marginTop: 30, padding: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.gold },
+  kauf: { marginTop: 30, padding: 16, borderWidth: 1.5, borderColor: C.gold },
 });

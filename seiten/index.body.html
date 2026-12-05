@@ -26,9 +26,9 @@
 <a class="btn btn-primary" href="#start" id="writeOn" hidden>Dieses Buch zu Ende schreiben</a>
 </div>
 <div class="talk">
-<p class="bubble" id="botStatus" role="status" aria-live="polite">Hallo, ich bin Bernd, der Bücherwurm vom Selfpublishbot. Erzähl mir deine Geschichte – ich schreibe sie auf.</p>
+<p class="bubble" id="botStatus" role="status" aria-live="polite">Erzähl mir deine Geschichte.</p>
 <button class="mic" type="button" id="micBtn" aria-pressed="false" aria-label="Mit Bernd sprechen"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-<p class="micLabel" id="micLabel">Drück aufs Mikro und erzähl</p>
+<p class="micLabel" id="micLabel">Antippen und erzählen</p>
 <button class="typeToggle" type="button" id="typeToggle">oder lieber tippen</button>
 <form class="ask" id="askForm" autocomplete="off" hidden>
 <label for="ask" class="sr-only">Dein Buch in einem Satz</label>
@@ -40,31 +40,19 @@
 </section>
 
 <section id="chat" class="wrap block" style="padding-top:64px">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Schreib dein ganzes Buch im Chat</h2><p class="note">Erzähl oder diktier – der Selfpublishbot fragt nach wie ein guter Lektor und legt Kapitel und Herkunftssiegel in deiner Bibliothek ab. Auch in der <a href="/app">Web-App</a>, in Claude und ChatGPT (<a href="/connector.html">Connector</a>).</p></div>
-<div style="display:flex;justify-content:center"><div data-spb-chat></div></div>
+<div class="sectitle"><p class="eyebrow">Chat</p><h2 class="serif">Schreib dein Buch im Chat</h2></div>
+<div data-spb-chat style="width:100%;max-width:640px"></div>
 <script defer src="/assets/web-chat.js"></script>
 </section>
 
 <section id="buecher" class="wrap block" style="padding-top:64px">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Das Regal der erzählten Leben</h2><p class="note">Echte Bücher – mit KI geschrieben, von Menschen gelebt. Lesen, hören, bewerten.</p></div>
+<div class="sectitle"><p class="eyebrow">Regal</p><h2 class="serif">Lesen und hören</h2></div>
 <div class="rb" id="realBooks"></div>
-<div class="shelfline" aria-hidden="true"></div>
 </section>
 
-<section id="zauberbuch" class="wrap block zb" style="padding-top:72px">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Das Zauberbuch erzählt</h2><p class="note">Bernds ältester Freund im Regal. Es hat schon tausend Geschichten gehört – und liest dir den Prolog von „Die Rückkehr“ vor.</p></div>
-<div class="stage zbStage">
-<div class="scene"><canvas id="book3d" aria-label="Das Zauberbuch – zum Drehen ziehen"></canvas></div>
-<button class="btn btn-primary" type="button" id="zbPlay">▶ Das Zauberbuch erzählen lassen</button>
-</div>
-</section>
 
 <section id="hoerbuecher" class="wrap block" style="padding-top:72px">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Die Hörbücher – ganz hören</h2><p class="note">„Die Rückkehr“ und „Das Ganze“ von Dr. Marcel Hofeditz als Download (MP3). Sofort nach der Zahlung hörbar.</p></div>
+<div class="sectitle"><p class="eyebrow">Hörbücher</p><h2 class="serif">Ganz hören</h2></div>
 <p class="note" id="kaufFehler" role="alert" style="text-align:center;color:#FFC65C;margin-bottom:14px" hidden></p>
 <!-- Lieferbar erst, wenn die MP3s im Bucket „buecher“ liegen (Offmarketpool-Supabase). Danach data-lieferbar="ja" setzen und build.py laufen lassen. -->
 <form class="shopform" method="post" action="https://offmarketpool.de/api/buecher/checkout" id="kaufForm" data-lieferbar="nein">
@@ -81,85 +69,49 @@
 </section>
 
 <section id="bestenliste" class="wrap block" style="padding-top:80px">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Die Bestenliste</h2><p class="note">Gewählt von den Leserinnen und Lesern – mit Sternen, öffentlich und ehrlich.</p></div>
+<div class="sectitle"><p class="eyebrow">Bestenliste</p><h2 class="serif">Von Lesern gewählt</h2></div>
 <div class="rtabs" id="rankTabs"></div>
-<div class="rank" id="rank"><p class="note" style="text-align:center">Die Bibliothek zählt die Sterne …</p></div>
-<p class="note" style="text-align:center;margin-top:14px">Sortiert nach gewichteter Sternewertung – ein einzelnes Lob reicht nicht für Platz 1.</p>
+<div class="rank" id="rank"><p class="note" style="text-align:center">…</p></div>
 </section>
 
-<section id="autoren" class="wrap block" style="padding-top:72px">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Die Chronisten</h2><p class="note">Menschen, die ihr Leben aufgeschrieben haben.</p></div>
-<div class="authors" id="authors"></div>
-</section>
 
 <section id="tools" class="wrap block" style="padding-top:72px">
-<p class="eyebrow">Die Werkzeuge der Schreibstube</p>
-<h2 class="h serif">Alles, was ein Buch zum Leben braucht.</h2>
-<p class="lead">Titel, Klappentext, Einband, Gliederung, Hörbuch – jedes Werkzeug wirkt sofort, kostenlos und ohne Anmeldung. Alles, was du damit erschaffst, fließt später in dein Buch.</p>
+<div class="sectitle"><p class="eyebrow">Werkzeuge</p><h2 class="serif">Kostenlos, ohne Anmeldung</h2></div>
 <div class="tools">
 {{TOOLS}}
 </div>
 </section>
 
-<section id="so-gehts" class="wrap block">
-<p class="eyebrow">Wie ein Buch entsteht</p>
-<h2 class="h serif">Deine Geschichte steht längst in deinen Chats. Die Bibliothek bindet sie zum Buch.</h2>
-<p class="lead">Am stärksten wird es, wenn die KI zusammenfasst, was du bis jetzt mit ihr erlebt und besprochen hast. Du kannst aber auch bei null anfangen.</p>
-<div class="steps" id="steps"></div>
-</section>
 
-<section class="wrap block">
-<h2 class="serif" style="margin:0 0 20px;font-size:34px;font-weight:600">Du entscheidest, wer es liest</h2>
-<div class="three">
-<div class="mini"><h3>Das verschlossene Archiv</h3><p>Nur für dich – das Buch deines Lebens, sicher verwahrt.</p></div>
-<div class="mini"><h3>Der Lesesaal</h3><p>Für Familie und Freunde – per Link geteilt oder gedruckt verschenkt.</p></div>
-<div class="mini"><h3>Das öffentliche Regal</h3><p>Für alle, mit Sternen und Rezensionen. Namen anderer Menschen macht die KI vorher unkenntlich.</p></div>
-</div>
-</section>
 
 <section id="preise" class="wrap block">
-<p class="eyebrow">Was es kostet</p>
-<h2 class="h serif">Schreiben ist kostenlos. Bezahlt wird erst, wenn dein Buch in die Welt geht.</h2>
-<div class="three" style="margin-top:28px">
-<div class="mini"><h3>Veröffentlichen ab 29 €</h3><p>E-Book mit ISBN, Hörbuch ab 79 €, alles inklusive Druck für 199 € – einmalig, ohne Abo.</p></div>
-<div class="mini"><h3>Das Geschenkbuch</h3><p>Dein Jahr oder Omas Leben als Hardcover – ab 39 € pro Exemplar, inklusive Versand.</p></div>
-<div class="mini"><h3>Verdienen im Regal</h3><p>70 % von jedem Verkauf gehen an dich. Die besten Bücher stellen wir Verlagen und Produktionen vor.</p></div>
+<div class="sectitle"><p class="eyebrow">Preise</p><h2 class="serif">Schreiben ist kostenlos</h2></div>
+<div class="three">
+<div class="mini"><h3>Veröffentlichen</h3><p>ab 29 €</p></div>
+<div class="mini"><h3>Geschenkbuch</h3><p>ab 39 €</p></div>
+<div class="mini"><h3>Im Regal verdienen</h3><p>70 % für dich</p></div>
 </div>
-<p style="margin:22px 0 0"><a class="btn btn-ghost" href="/preise.html">Alle Preise ansehen</a></p>
+<p style="margin:22px 0 0;text-align:center"><a class="btn btn-ghost" href="/preise.html">Alle Preise</a></p>
 </section>
 
-<section id="siegel" class="wrap block">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Das Siegel der Bibliothek</h2><p class="note">Jedes Buch wird von der KI gelesen, eingeordnet und mit einer Altersempfehlung versiegelt, bevor es ins öffentliche Regal darf.</p></div>
-<div class="seals" id="sealRow"></div>
-<p class="note" style="text-align:center;margin:8px auto 0;max-width:640px;font-size:15px">Dazu das <b>Herkunftssiegel</b>: „Selbst erzählt“, „Mit KI geschrieben“ oder „KI-erzählt“ – berechnet aus deinen Diktaten, damit jeder sieht, wie viel Mensch in einem Buch steckt.</p>
-<p style="text-align:center;margin:0"><a class="btn btn-ghost" href="/bibliotheksordnung.html">Die Bibliotheksordnung lesen</a></p>
-</section>
 
 <section id="familie" class="wrap block fam" style="padding-top:72px">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<div class="sectitle"><h2 class="serif">Mehr von uns</h2><p class="note">Bernd hat Geschwister – jedes ein KI-Helfer für ein eigenes Thema, alle aus Hamburg.</p></div>
+<div class="sectitle"><p class="eyebrow">Familie</p><h2 class="serif">Mehr von uns</h2></div>
 <img class="famImg" src="/assets/familie.webp" width="1376" height="768" loading="lazy" alt="Die Familie: Leon der Löwe, Elli die Elster, Finn das Eichhörnchen, Bot der Trainingsbot, Jule die Eule und Bernd der Bücherwurm">
 <div class="famGrid">
-<a href="https://www.offmarketpool.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Leon</b><span>Offmarketpool – Immobilien off-market kaufen und verkaufen</span></a>
-<a href="https://www.elsterbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Elli</b><span>Elsterbot – die Steuererklärung im Chat</span></a>
-<a href="https://www.finanzenbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Finn</b><span>Finanzenbot – Konten, Abos und Spar-Hebel im Blick</span></a>
-<a href="https://www.trainingsbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Bot</b><span>Trainingsbot – lernen, mit KI zu arbeiten</span></a>
+<a href="https://www.offmarketpool.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Offmarketpool</b></a>
+<a href="https://www.elsterbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Elsterbot</b></a>
+<a href="https://www.finanzenbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Finanzenbot</b></a>
+<a href="https://www.trainingsbot.de/?utm_source=selfpublishbot&amp;utm_medium=web&amp;utm_campaign=familie&amp;utm_content=startseite" rel="noopener"><b>Trainingsbot</b></a>
 </div>
 </section>
 
 <section id="start" class="final">
-<div class="orn" aria-hidden="true"><span>✦</span></div>
-<h2 class="serif">In jedem Menschen wartet ein Buch. Deins hat schon einen Platz im Regal.</h2>
-<p style="margin:16px auto 0;font-size:18px;color:var(--mute);max-width:580px">Die Bibliothek ist geöffnet. Erzähl Bernd deinen ersten Satz – hier auf der Seite, in der Web-App oder direkt in Claude und ChatGPT. Schreiben ist kostenlos.</p>
+<h2 class="serif">In jedem Menschen wartet ein Buch.</h2>
 <div class="row" style="margin-top:28px;gap:12px;flex-wrap:wrap;justify-content:center">
 <a class="btn btn-primary" href="#bot">Jetzt erzählen</a>
-<a class="btn btn-ghost" href="/app">Web-App öffnen</a>
-<a class="btn btn-ghost" href="/connector.html">In Claude oder ChatGPT nutzen</a>
+<a class="btn btn-ghost" href="/connector.html">Claude &amp; ChatGPT</a>
 </div>
-<p class="note" style="margin-top:16px">Die App für iPhone und Android ist in Vorbereitung.</p>
 </section>
 </main>
 
