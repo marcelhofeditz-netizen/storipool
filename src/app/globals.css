@@ -250,9 +250,11 @@ main.box:has(.fbapp){max-width:980px;padding:0 0 40px;min-height:auto}
 .lr-hl-waehlen { display: block; padding: 22px 16px; border: 2px dashed #999; border-radius: 14px; text-align: center; font-weight: 600; cursor: pointer; }
 .lr-hl-waehlen input { display: block; margin: 12px auto 0; }
 .lr-hl-liste, .lr-hl-da { list-style: none; padding: 0; margin: 16px 0 0; }
-.lr-hl-liste li { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid #eee; font-size: .9rem; word-break: break-all; }
+.lr-hl-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid #eee; font-size: .9rem; word-break: break-all; }
 .lr-hl-liste li.fertig span:last-child { color: #1a7f37; }
 .lr-hl-liste li.fehler span:last-child { color: #c00; }
 .lr-hl-balken { grid-column: 1 / -1; height: 4px; background: #eee; border-radius: 2px; overflow: hidden; }
 .lr-hl-balken div { height: 100%; background: #111; transition: width .2s; }
 .lr-hl-da li { font-size: .85rem; color: #444; padding: 2px 0; word-break: break-all; }
+.lr-hl-liste li small { grid-column: 1 / -1; color: #666; word-break: break-word; }
+.lr-hl-liste li.fehler small { color: #c00; }
