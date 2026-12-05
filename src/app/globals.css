@@ -214,3 +214,26 @@ main.box:has(.fbapp){max-width:980px;padding:0 0 40px;min-height:auto}
 .fbapp p{color:#ddd}
 .fbdemo{border:1px solid #ffffff33;padding:10px 14px;margin:0 0 18px;font-size:13px;color:#ddd}
 .fbcopy{display:flex;gap:8px;margin:8px 0}.fbcopy code{flex:1;background:#111;border:1px solid #262626;padding:12px;font-size:13px;overflow:auto;white-space:nowrap}
+
+/* ── Leserunde ───────────────────────────────────────── */
+.lr{padding-bottom:90px}
+.lr-unter{font-size:17px;color:#444;margin-top:-6px}
+.lr-input{width:100%;padding:13px 14px;font-size:16px;border:1px solid #0a0a0a;margin:8px 0 14px}
+.lr-anleitung ul{margin:8px 0;padding-left:18px}
+.lr-teil{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#666;margin:26px 0 6px}
+.lr-kap{width:100%;background:#fff;cursor:pointer;text-align:left;font:inherit;font-size:15px}
+.lr-zurueck{background:none;border:0;padding:0;margin-bottom:18px;font:inherit;font-size:13px;color:#666;cursor:pointer}
+.lr-audio{position:sticky;top:0;background:#fff;padding:10px 0;border-bottom:1px solid #e5e5e5;display:flex;flex-direction:column;gap:8px;z-index:2}
+.lr-audio audio{width:100%}
+.lr-text p{font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.7;margin:0 0 1em;hyphens:auto;-webkit-hyphens:auto}
+.lr-fragen{border-top:1px solid #e5e5e5;margin-top:30px;padding-top:18px}
+.lr-fragen label{display:block;font-size:14px;font-weight:600;margin:12px 0}
+.lr textarea{width:100%;padding:10px 12px;font:inherit;font-size:16px;border:1px solid #0a0a0a;margin-top:6px;font-weight:400}
+.lr-markiert{position:fixed;left:12px;right:12px;bottom:14px;z-index:5;background:#0a0a0a;color:#fff;border:0;padding:14px 16px;font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.lr-sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.lr-sheet-in{background:#fff;width:100%;max-width:560px;padding:20px 20px 24px}
+.lr blockquote{margin:10px 0;padding:6px 12px;border-left:3px solid #0a0a0a;font-family:Georgia,serif;color:#333;font-size:15px}
+.lr-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:#0a0a0a;color:#fff;padding:10px 16px;font-size:14px;z-index:20}
+.lr-ausw h2{font-size:18px;margin:30px 0 8px;border-top:1px solid #e5e5e5;padding-top:16px}
+.lr-fb{border:1px solid #e5e5e5;padding:10px 14px;margin:10px 0}
+.lr-fb p{margin:6px 0}
