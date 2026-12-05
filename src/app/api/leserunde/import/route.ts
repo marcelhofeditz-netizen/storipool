@@ -62,7 +62,7 @@ export async function GET(req: Request) {
     await db.from('spb_lr_tts_jobs').delete().eq('runde_id', rundeId).eq('kapitel_nr', k.nr);
     const sprechtitel = k.titel.replace(/:\s*/, '. ') + '.';
     // Zwischenüberschriften ohne „##“, Trenner nicht vorlesen
-    const sprechtext = k.text.replace(/^##\s*(.+)$/gm, '$1.').replace(/^\*\s\*\s\*$/gm, '').replace(/\.\.$/gm, '.');
+    const sprechtext = k.text.replace(/^##\s*(.+?)([.?!:]?)$/gm, (_m, a: string, b: string) => a + (b || '.')).replace(/^\*\s\*\s\*$/gm, '');
     const teile = teileText(`${sprechtitel}\n\n${sprechtext}`);
     const rows = teile.map((text, i) => ({ runde_id: rundeId, kapitel_nr: k.nr, teil_nr: i + 1, text }));
     const { error: e2 } = await db.from('spb_lr_tts_jobs').insert(rows);
