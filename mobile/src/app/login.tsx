@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { signIn } from '../lib/auth';
 import { LINKS } from '../lib/config';
 import { Logo } from '../components/Logo';
+import { Bernd } from '../components/Bernd';
 import { Knopf } from '../components/Knopf';
 import { C, eyebrow, titel } from '../lib/theme';
 
@@ -27,6 +28,7 @@ export default function Login() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.schwarz }}>
       <ScrollView contentContainerStyle={s.wrap}>
         <View style={s.kopf}><Logo size={44} /><Text style={s.marke}>SELFPUBLISHBOT</Text></View>
+        <Bernd breite={260} style={{ alignSelf: 'center', marginTop: -16, marginBottom: 8 }} />
         <Text style={eyebrow}>Die Bibliothek der erzählten Leben</Text>
         <Text style={[titel, { marginTop: 8 }]}>Erzähl dein Buch.{'\n'}<Text style={{ color: C.gold }}>Es schreibt sich.</Text></Text>
         <View style={{ marginTop: 28, gap: 18 }}>
@@ -52,7 +54,7 @@ export default function Login() {
 
 const s = StyleSheet.create({
   wrap: { flexGrow: 1, padding: 24, paddingBottom: 32 },
-  kopf: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 40 },
+  kopf: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 },
   marke: { fontSize: 16, fontWeight: '800', letterSpacing: 4, color: C.weiss },
   punkt: { flexDirection: 'row', gap: 14 },
   nr: { width: 28, height: 28, borderWidth: 1.5, borderColor: C.gold, color: C.gold, textAlign: 'center', lineHeight: 25, fontWeight: '800' },
