@@ -63,3 +63,19 @@ export function schaetze(vonSek: number, gesamtSek: number, woerterBis: number, 
   if (woerterRest <= 0) return vonSek;
   return vonSek + ((gesamtSek - vonSek) * woerterBis) / woerterRest;
 }
+
+/** Nur den gesprochenen Titel suchen (wenn der Text im Hörbuch anders lautet), z. B. „Kapitel 2. Das Jahr, in dem …“. */
+export function findeTitel(segmente: Segment[], titel: string) {
+  const ziel = woerter(titel.replace(/^(\d+)\.\s*/, 'kapitel $1 '));
+  if (ziel.length < 2) return null;
+  let best = { i: -1, score: 0 };
+  for (let i = 0; i < segmente.length; i++) {
+    const kand: string[] = [];
+    for (let j = i; j < segmente.length && j < i + 3; j++) kand.push(...woerter(segmente[j].text));
+    let sc = treffer(ziel, kand.slice(0, ziel.length + 4));
+    const zahl = ziel.find((w) => /^\d+$/.test(w));
+    if (zahl && !kand.slice(0, ziel.length + 4).includes(zahl)) sc *= 0.5;
+    if (sc > best.score) best = { i, score: sc };
+  }
+  return best.i < 0 ? null : { start: segmente[best.i].start, score: best.score, segment: best.i };
+}

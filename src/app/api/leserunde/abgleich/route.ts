@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/lib/supabase';
 import { BUCKET, type HoerbuchTeil } from '@/lib/leserunde/daten';
-import { findeStart, schaetze, woerter } from '@/lib/leserunde/abgleich';
+import { findeStart, findeTitel, schaetze, woerter } from '@/lib/leserunde/abgleich';
 import { mp3Ausschnitt, transkribiere } from '@/lib/leserunde/transkript';
 
 export const runtime = 'nodejs';
@@ -51,7 +51,7 @@ export async function GET(req: Request) {
 
   for (let i = 0; i < kap.length; i++) {
     const k = kap[i];
-    if (k.audio_genau !== null && !u.searchParams.get('neu')) continue;
+    if (k.audio_genau === true || (k.audio_genau === false && !u.searchParams.get('nochmal'))) continue;
     if (Date.now() - t0 > budget) break;
     if (i === 0) {
       await db.from('spb_lr_kapitel').update({ audio_start: 0, audio_genau: true, audio_abgleich: { art: 'anfang' } }).eq('runde_id', runde.id).eq('nr', k.nr);
@@ -66,17 +66,35 @@ export async function GET(req: Request) {
     const est = schaetze(von, gesamt, bis, rest);
     const ab = Math.max(von + 1, est - fenster);
     try {
-      const { mp3, offset } = await clip(ab, fenster * 2);
-      const { segmente } = await transkribiere(mp3);
-      const f = findeStart(segmente, k.titel, k.text);
-      const ok = !!f && f.score >= 0.5;
-      const start = ok ? Math.round((offset + f!.start) * 10) / 10 : Math.round(est);
+      // 1. enger Ausschnitt um die Schätzung, 2. breiter, 3. Titel-Suche in Schritten nach vorn
+      const versuche: [number, number, 'text' | 'titel'][] = [
+        [Math.max(von + 1, est - 60), 120, 'text'],
+        [Math.max(von + 1, est - fenster), fenster * 2, 'text'],
+      ];
+      for (let a = Math.max(von + 1, est - fenster); a < Math.min(gesamt, est + 1800); a += 280) versuche.push([a, 300, 'titel']);
+      let ergebnis: { start: number; score: number; art: string; segment: string | null; fenster: number[] } | null = null;
+      let besterScore = 0;
+      for (const [a, d, art] of versuche) {
+        if (Date.now() - t0 > budget + 20000) break;
+        const { mp3, offset } = await clip(a, d);
+        const { segmente } = await transkribiere(mp3);
+        const f = art === 'text' ? findeStart(segmente, k.titel, k.text) : findeTitel(segmente, k.titel);
+        besterScore = Math.max(besterScore, f?.score ?? 0);
+        const schwelle = art === 'text' ? 0.5 : 0.75;
+        if (f && f.score >= schwelle) {
+          ergebnis = { start: Math.round((offset + f.start) * 10) / 10, score: f.score, art, segment: segmente[f.segment]?.text ?? null, fenster: [Math.round(offset), Math.round(offset + d)] };
+          break;
+        }
+      }
+      if (!ergebnis && Date.now() - t0 > budget + 20000) break; // nächster Aufruf versucht es erneut
+      const ok = !!ergebnis;
+      const start = ergebnis?.start ?? Math.round(est);
       await db.from('spb_lr_kapitel').update({
         audio_start: start, audio_genau: ok,
-        audio_abgleich: { schaetzung: Math.round(est), fenster: [Math.round(offset), Math.round(offset + fenster * 2)], score: f?.score ?? 0, mit_titel: f?.mitTitel ?? false, segment: f ? segmente[f.segment]?.text : null },
+        audio_abgleich: { schaetzung: Math.round(est), score: ergebnis?.score ?? besterScore, art: ergebnis?.art ?? 'schaetzung', segment: ergebnis?.segment ?? null, fenster: ergebnis?.fenster ?? null },
       }).eq('runde_id', runde.id).eq('nr', k.nr);
       kap[i].audio_start = start; kap[i].audio_genau = ok;
-      log.push({ nr: k.nr, est: Math.round(est), start, score: f?.score ?? 0, ok });
+      log.push({ nr: k.nr, est: Math.round(est), start, ok, art: ergebnis?.art });
     } catch (e) {
       log.push({ nr: k.nr, fehler: e instanceof Error ? e.message : String(e) });
       break;

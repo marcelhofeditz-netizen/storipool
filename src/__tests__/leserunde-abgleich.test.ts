@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findeStart, schaetze, titelKern, treffer, woerter } from '@/lib/leserunde/abgleich';
+import { findeStart, findeTitel, schaetze, titelKern, treffer, woerter } from '@/lib/leserunde/abgleich';
 
 describe('Leserunde Abgleich', () => {
   it('normalisiert Wörter', () => {
@@ -23,6 +23,15 @@ describe('Leserunde Abgleich', () => {
     expect(r?.start).toBe(5);
     expect(r?.mitTitel).toBe(true);
     expect(r!.score).toBeGreaterThan(0.8);
+  });
+  it('findet nur den Titel', () => {
+    const seg = [
+      { text: 'Heb beide auf. Wir brauchen sie wieder.', start: 0, end: 3 },
+      { text: 'Kapitel 2. Das Jahr, in dem ich Programmierer wurde.', start: 4, end: 8 },
+      { text: 'Ganz anderer Text als im Manuskript.', start: 8, end: 10 },
+    ];
+    expect(findeTitel(seg, 'Kapitel 2 – Das Jahr, in dem ich Programmierer wurde')?.start).toBe(4);
+    expect(findeTitel(seg, '12. Das Gedächtnis')!.score).toBeLessThan(0.5);
   });
   it('schätzt anteilig', () => {
     expect(schaetze(100, 1100, 250, 1000)).toBe(350);
