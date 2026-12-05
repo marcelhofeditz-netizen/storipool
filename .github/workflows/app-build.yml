@@ -54,10 +54,17 @@ jobs:
         run: |
           P='${{ inputs.plattform || 'all' }}'
           SUB='${{ (github.event_name == 'push' || inputs.einreichen) && 'ja' || '' }}'
-          # Android-Einreichung braucht den Play-Dienstkonto-Schlüssel bei EAS – bis dahin nur iOS automatisch einreichen
+          # ASC-Schlüssel für --auto-submit in eas.json eintragen (wie im Einreichen-Workflow) – sonst bricht EAS non-interactive ab
+          if [ -n "$EXPO_ASC_API_KEY_PATH" ]; then
+            node -e 'const f="eas.json",e=JSON.parse(require("fs").readFileSync(f));Object.assign(e.submit.production.ios,{ascApiKeyPath:process.env.EXPO_ASC_API_KEY_PATH,ascApiKeyIssuerId:process.env.EXPO_ASC_ISSUER_ID,ascApiKeyId:process.env.EXPO_ASC_KEY_ID});require("fs").writeFileSync(f,JSON.stringify(e))'
+          fi
+          # Android-Einreichung läuft über den Play-Workflow ([play]) – hier nur iOS automatisch einreichen.
+          # Android wird immer gebaut, auch wenn iOS scheitert.
           if [ -n "$SUB" ] && [ "$P" != android ]; then
-            eas build --platform ios --profile production --non-interactive --no-wait --auto-submit
-            [ "$P" = all ] && eas build --platform android --profile production --non-interactive --no-wait
+            RC=0
+            eas build --platform ios --profile production --non-interactive --no-wait --auto-submit || RC=$?
+            if [ "$P" = all ]; then eas build --platform android --profile production --non-interactive --no-wait || RC=$?; fi
+            exit $RC
           else
             eas build --platform "$P" --profile production --non-interactive --no-wait
           fi
