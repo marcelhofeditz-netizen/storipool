@@ -1,6 +1,7 @@
 // Text-to-Speech für Leserunden über den Vercel AI Gateway (Google Gemini TTS).
 // Liefert immer MP3 (Mono, 64 kbit/s): Gemini gibt WAV/PCM zurück, das wird hier kodiert.
 import { Mp3Encoder } from '@breezystack/lamejs';
+import { getVercelOidcToken } from '@vercel/oidc';
 
 export const TTS_MODELL = process.env.LESERUNDE_TTS_MODEL || 'google/gemini-3.8-flash-tts';
 export const TTS_STIMME = process.env.LESERUNDE_TTS_VOICE || 'Charon';
@@ -88,7 +89,7 @@ export function verbinde(teile: Uint8Array[]): Uint8Array {
 
 /** Ein Häppchen sprechen lassen → MP3-Bytes */
 export async function sprich(text: string): Promise<Uint8Array> {
-  const key = process.env.AI_GATEWAY_API_KEY;
+  const key = process.env.AI_GATEWAY_API_KEY || (await getVercelOidcToken().catch(() => ''));
   const headers: Record<string, string> = {
     'ai-gateway-protocol-version': '0.0.1',
     'ai-speech-model-specification-version': '4',
@@ -96,7 +97,6 @@ export async function sprich(text: string): Promise<Uint8Array> {
     'Content-Type': 'application/json',
   };
   if (key) headers.Authorization = `Bearer ${key}`;
-  else if (process.env.VERCEL_OIDC_TOKEN) headers.Authorization = `Bearer ${process.env.VERCEL_OIDC_TOKEN}`;
   const res = await fetch('https://ai-gateway.vercel.sh/v4/ai/speech-model', {
     method: 'POST',
     headers,
