@@ -258,3 +258,6 @@ main.box:has(.fbapp){max-width:980px;padding:0 0 40px;min-height:auto}
 .lr-hl-da li { font-size: .85rem; color: #444; padding: 2px 0; word-break: break-all; }
 .lr-hl-liste li small { grid-column: 1 / -1; color: #666; word-break: break-word; }
 .lr-hl-liste li.fehler small { color: #c00; }
+.lr-text h3 { font-family: system-ui, sans-serif; font-size: 1rem; margin: 1.6em 0 .4em; }
+.lr-trenner { text-align: center; letter-spacing: .4em; color: #999; }
+.lr-audio-hinweis { font-size: .8rem; margin: 4px 0 0; width: 100%; }

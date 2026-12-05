@@ -3,13 +3,15 @@ import { gunzipSync } from 'node:zlib';
 import { createServiceClient } from '@/lib/supabase';
 import { teileText } from '@/lib/leserunde/tts';
 import dieLinie from '@/lib/leserunde/pakete/die-linie';
+import dieRueckkehr from '@/lib/leserunde/pakete/die-rueckkehr';
+import dasGanze from '@/lib/leserunde/pakete/das-ganze';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
 // Manuskripte liegen verschlüsselt im Repo (öffentlich auf GitHub); der Schlüssel steht nur im Vault.
-const PAKETE: Record<string, string> = { 'die-linie': dieLinie };
+const PAKETE: Record<string, string> = { 'die-linie': dieLinie, 'die-rueckkehr': dieRueckkehr, 'das-ganze': dasGanze };
 
 type Paket = {
   runde: { token: string; admin_token: string; buch: string; titel: string; untertitel?: string; autor?: string; fassung: string; hinweis?: string };

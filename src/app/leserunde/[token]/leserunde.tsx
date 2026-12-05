@@ -4,7 +4,42 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KapitelKurz } from '@/lib/leserunde/daten';
 
 type RundeInfo = { titel: string; untertitel: string | null; autor: string | null; fassung: string; hinweis: string | null };
-type Kapitel = { nr: number; titel: string; teil: string | null; absaetze: string[]; audio: string | null };
+type Hoerbuch = { start: number; ende: number; genau: boolean; teile: { url: string; start: number; dauer: number }[] };
+type Kapitel = { nr: number; titel: string; teil: string | null; absaetze: string[]; audio: string | null; hoerbuch?: Hoerbuch | null };
+
+/** Durchgehendes Hörbuch aus mehreren Dateien: startet am Kapitelanfang und läuft über Dateigrenzen weiter. */
+function HoerbuchPlayer({ hb, onStelle }: { hb: Hoerbuch; onStelle: (sekImKapitel: number) => void }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const teilFuer = (sek: number) => Math.max(0, hb.teile.findIndex((t) => sek >= t.start && sek < t.start + t.dauer));
+  const [teil, setTeil] = useState(() => teilFuer(hb.start));
+  const sprung = useRef<number | null>(hb.start - hb.teile[teilFuer(hb.start)].start);
+  const global = () => hb.teile[teil].start + (ref.current?.currentTime ?? 0);
+  return (
+    <div className="lr-audio">
+      <audio
+        ref={ref}
+        controls
+        preload="metadata"
+        src={hb.teile[teil].url}
+        onLoadedMetadata={() => {
+          const a = ref.current;
+          if (a && sprung.current !== null) { a.currentTime = sprung.current; sprung.current = null; }
+        }}
+        onEnded={() => {
+          if (teil < hb.teile.length - 1) {
+            sprung.current = 0;
+            setTeil(teil + 1);
+            setTimeout(() => ref.current?.play().catch(() => {}), 50);
+          }
+        }}
+      />
+      <button className="btn" onClick={() => { ref.current?.pause(); onStelle(Math.max(0, global() - hb.start)); }}>Hier stört was</button>
+      <p className="muted lr-audio-hinweis">
+        Startet am Anfang dieses Kapitels{hb.genau ? '' : ' (ungefähr)'} und läuft danach einfach weiter.
+      </p>
+    </div>
+  );
+}
 type Entwurf = { art: 'stelle' | 'hoeren' | 'allgemein'; zitat?: string; sekunde?: number } | null;
 
 const speicher = {
@@ -146,7 +181,9 @@ export default function Leserunde({ token, runde, kapitel }: { token: string; ru
             <>
               {kap.teil && <div className="eyebrow">{kap.teil}</div>}
               <h1>{kap.titel}</h1>
-              {kap.audio ? (
+              {kap.hoerbuch ? (
+                <HoerbuchPlayer key={kap.nr} hb={kap.hoerbuch} onStelle={(sek) => setEntwurf({ art: 'hoeren', sekunde: sek })} />
+              ) : kap.audio ? (
                 <div className="lr-audio">
                   <audio ref={audioRef} controls preload="none" src={kap.audio} />
                   <button className="btn" onClick={() => {
@@ -157,10 +194,10 @@ export default function Leserunde({ token, runde, kapitel }: { token: string; ru
                   }}>Hier stört was</button>
                 </div>
               ) : (
-                <p className="muted">Das Hörbuch zu diesem Kapitel wird gerade noch erzeugt.</p>
+                <p className="muted">Das Hörbuch zu diesem Kapitel kommt noch.</p>
               )}
               <div className="lr-text" ref={textRef}>
-                {kap.absaetze.map((a, i) => <p key={i}>{a}</p>)}
+                {kap.absaetze.map((a, i) => (a.startsWith('## ') ? <h3 key={i}>{a.slice(3)}</h3> : a === '* * *' ? <p key={i} className="lr-trenner">* * *</p> : <p key={i}>{a}</p>))}
               </div>
               <div className="lr-fragen">
                 <div className="eyebrow">Am Ende des Kapitels</div>
@@ -191,7 +228,7 @@ export default function Leserunde({ token, runde, kapitel }: { token: string; ru
           <div className="lr-sheet-in">
             <strong>
               {entwurf.art === 'stelle' && 'Anmerkung zur Stelle'}
-              {entwurf.art === 'hoeren' && `Anmerkung bei ${zeit(entwurf.sekunde ?? 0)}`}
+              {entwurf.art === 'hoeren' && `Anmerkung bei ${zeit(entwurf.sekunde ?? 0)} im Kapitel`}
               {entwurf.art === 'allgemein' && 'Feedback zum ganzen Buch'}
             </strong>
             {entwurf.zitat && <blockquote>„{entwurf.zitat}“</blockquote>}
