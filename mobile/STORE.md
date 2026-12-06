@@ -21,6 +21,9 @@ Der Selfpublishbot ist ein sprechendes Zauberbuch: Du erzählst, es schreibt.
 Schreiben ist kostenlos. Die Rechte an deinem Buch bleiben bei dir.
 Mit KI erstellte Texte werden als solche gekennzeichnet.
 
+## Neu in 1.3.0
+Autorenwerkstatt: Arbeite dein Manuskript Abschnitt für Abschnitt durch – vorlesen lassen, selbst einsprechen (auf dem iPhone auch bei gesperrtem Bildschirm), lektorieren und bewusst freigeben. Dein Original bleibt unverändert.
+
 ## Schlüsselwörter (iOS, 100 Z.)
 buch schreiben,ki,selfpublishing,autor,roman,biografie,lebensgeschichte,hörbuch,diktieren,geschenk
 
@@ -28,7 +31,7 @@ buch schreiben,ki,selfpublishing,autor,roman,biografie,lebensgeschichte,hörbuch
 - E-Mail-Adresse (Konto, verknüpft, kein Tracking)
 - Sonstige Nutzerinhalte: Bücher, Kapitel, Rohtexte fürs Herkunftssiegel (verknüpft, kein Tracking, Zweck App-Funktion; Löschen jederzeit im Konto)
 - Fotos: nur vom Nutzer ausgewählte, verkleinert zur Beschreibung an den Server/KI-Dienstleister, nicht gespeichert (Apple: „Fotos oder Videos“ – App-Funktionalität, nicht verknüpft, kein Tracking)
-- Audio: Spracherkennung auf dem Gerät bzw. beim Betriebssystem, keine Aufnahme gespeichert
+- Audio (seit 1.3.0): Chat-Diktat über die Spracherkennung des Geräts, nicht gespeichert. Autorenwerkstatt: Sprachaufnahmen werden privat im Konto gespeichert und zur Transkription an ElevenLabs übermittelt (Apple: „Audiodaten“ – App-Funktionalität, verknüpft, kein Tracking; Play: „Sprach- oder Tonaufnahmen“ – erfasst, App-Funktionalität, Löschen möglich)
 - Chatverlauf nur auf dem Gerät
 
 ## Prüferzugang

@@ -9,8 +9,8 @@ Nur Abgeschlossenes als „fertig“ markieren.
 | 3 | Werkstatt-Ansicht Web-App (Vorlesen, Aufnahme, Transkript, Vergleich, Freigabe) | fertig (06.12.2026) | /app#werkstatt: Import DOCX/MD/TXT, Dashboard, 3 Spalten (mobil Tabs), Aufnahme direkt in privaten Bucket, Vorlesen über /api/speak |
 | 4 | Bernd-Interview + Lektorat Stufe 1–4 mit Verlagsmodus | fertig (06.12.2026) | `lektorat.ts` (Prompt v1, Zod-Schema), `arbeit.ts`; Connector: _fassung, _lektorat, _pruefen, _freigeben |
 | 5 | Ereignisprotokoll, Usage Metering, DOCX- und Entstehungs-Export | fertig (06.12.2026) | Preise in `verbrauch.ts` sind Schätzwerte (Version 2026-12-06-schaetzung) |
-| 6 | App: Werkstatt-Tab, beide Stores | offen | |
-| 7 | Pilot: 10 Abschnitte „Die Immobilienlüge“ | offen | |
+| 6 | App: Werkstatt-Tab, beide Stores | gebaut, eingereicht (06.12.2026) | App 1.3.0: Tab „Werkstatt“ (Dashboard, Kapitel, Weiterarbeiten) und Abschnitt (Original/Vorlesen, Bernd-Interview, Aufnahme → privater Speicher → Transkript, Lektorat 1–4, Prüfen, Freigeben). iOS nimmt bei gesperrtem Bildschirm weiter auf; Android hält den Bildschirm wach (kein Vordergrunddienst, keine Play-Deklaration). Datenschutz und Store-Datenangaben um Audio ergänzt; Konto-Löschung entfernt Werkstatt-Aufnahmen |
+| 7 | Pilot: 10 Abschnitte „Die Immobilienlüge“ | läuft | Buch neu segmentiert (59 Kapitel, 173 Abschnitte, Text per Hash geprüft); erste Aufnahme steht aus |
 
 ## Pilot-Log
 
@@ -21,5 +21,6 @@ Nur Abgeschlossenes als „fertig“ markieren.
 - Hash-Kette erkennt nachträgliche Änderungen in der Datenbank, beweist aber weder Zeitpunkt noch Identität.
 - Transkription über ElevenLabs Scribe (`ELEVENLABS_API_KEY`); live erst mit erster echter Aufnahme getestet. Ohne Schlüssel bleibt die Aufnahme gespeichert, Transkript fehlt.
 - PDF-Import nicht unterstützt (Hinweis: als DOCX speichern). ZIP-Autorenarchiv, Autorenprofil, Herkunft pro Absatz: P1.
-- Mobile Browser stoppen Aufnahmen bei gesperrtem Bildschirm – Hinweis in der Oberfläche, echte Hintergrundaufnahme nur in der nativen App (Schritt 6).
+- Mobile Browser stoppen Aufnahmen bei gesperrtem Bildschirm. Native App: iOS nimmt im Hintergrund weiter auf, Android nur bei eingeschaltetem Bildschirm (Hintergrund bräuchte Vordergrunddienst + Play-Deklaration mit Video).
+- Datenschutztext zu ElevenLabs/Anthropic (Standardvertragsklauseln) ist anwaltlich noch nicht geprüft.
 - Kostenwerte sind kalkuliert, nicht mit Rechnungen abgeglichen.

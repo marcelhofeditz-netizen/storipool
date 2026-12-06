@@ -14,6 +14,19 @@ export async function kontoLoeschen(userId: string): Promise<void> {
       if (dateien?.length) await db.storage.from('druck').remove(dateien.map((d) => `${userId}/${o.name}/${d.name}`));
     }
   } catch { /* Löschen des Kontos nicht blockieren */ }
+  // Werkstatt-Aufnahmen (privater Bucket, Pfad nutzer/buch/abschnitt/datei)
+  try { await ordnerLeeren(db, 'werkstatt', userId, 3); } catch { /* nicht blockieren */ }
   const { error } = await db.auth.admin.deleteUser(userId);
   if (error) throw new Error('Konto konnte nicht gelöscht werden.');
+}
+
+/** Löscht alle Dateien unter `pfad` bis zur angegebenen Ordnertiefe. */
+async function ordnerLeeren(db: ReturnType<typeof createServiceClient>, bucket: string, pfad: string, tiefe: number): Promise<void> {
+  const { data } = await db.storage.from(bucket).list(pfad, { limit: 1000 });
+  const dateien: string[] = [];
+  for (const e of data ?? []) {
+    if (e.id) dateien.push(`${pfad}/${e.name}`);
+    else if (tiefe > 0) await ordnerLeeren(db, bucket, `${pfad}/${e.name}`, tiefe - 1);
+  }
+  for (let i = 0; i < dateien.length; i += 100) await db.storage.from(bucket).remove(dateien.slice(i, i + 100));
 }

@@ -6,7 +6,7 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await accessToken();
   if (!token) throw new ApiError('Bitte neu anmelden.', 401);
   let res: Response;

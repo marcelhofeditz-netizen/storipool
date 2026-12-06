@@ -15,6 +15,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Erzählen', tabBarIcon: ({ color, size }) => <Ionicons name="mic-outline" color={color as string} size={size} /> }} />
       <Tabs.Screen name="buecher" options={{ title: 'Meine Bücher', tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" color={color as string} size={size} /> }} />
+      <Tabs.Screen name="werkstatt" options={{ title: 'Werkstatt', tabBarIcon: ({ color, size }) => <Ionicons name="create-outline" color={color as string} size={size} /> }} />
       <Tabs.Screen name="regal" options={{ title: 'Regal', tabBarIcon: ({ color, size }) => <Ionicons name="library-outline" color={color as string} size={size} /> }} />
       <Tabs.Screen name="konto" options={{ title: 'Konto', tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color as string} size={size} /> }} />
     </Tabs>

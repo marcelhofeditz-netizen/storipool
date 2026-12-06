@@ -3,7 +3,7 @@
     "name": "Selfpublishbot",
     "slug": "selfpublishbot",
     "scheme": "selfpublishbot",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -19,7 +19,7 @@
         "CFBundleLocalizations": [
           "de"
         ],
-        "NSMicrophoneUsageDescription": "Selfpublishbot nutzt das Mikrofon, wenn du deine Geschichte erzählen oder diktieren möchtest. Es wird keine Aufnahme gespeichert – nur der erkannte Text landet in deinem Buch.",
+        "NSMicrophoneUsageDescription": "Selfpublishbot nutzt das Mikrofon, wenn du erzählst oder in der Autorenwerkstatt einen Abschnitt einsprichst. Werkstatt-Aufnahmen werden privat in deinem Konto gespeichert, Diktate im Chat nicht.",
         "NSSpeechRecognitionUsageDescription": "Selfpublishbot wandelt deine Erzählung in Text um – wenn möglich direkt auf deinem Gerät."
       },
       "privacyManifests": {
@@ -36,6 +36,14 @@
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeAudioData",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
             "NSPrivacyCollectedDataTypePurposes": [
@@ -80,7 +88,7 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Selfpublishbot nutzt das Mikrofon, wenn du deine Geschichte erzählen oder diktieren möchtest. Es wird keine Aufnahme gespeichert – nur der erkannte Text landet in deinem Buch.",
+          "microphonePermission": "Selfpublishbot nutzt das Mikrofon, wenn du erzählst oder in der Autorenwerkstatt einen Abschnitt einsprichst. Werkstatt-Aufnahmen werden privat in deinem Konto gespeichert, Diktate im Chat nicht.",
           "speechRecognitionPermission": "Selfpublishbot wandelt deine Erzählung in Text um – wenn möglich direkt auf deinem Gerät.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
@@ -93,9 +101,18 @@
         {
           "photosPermission": "Selfpublishbot liest nur die Fotos, die du auswählst, um daraus Momente für dein Buch zu beschreiben. Die Fotos werden nicht gespeichert.",
           "cameraPermission": "Selfpublishbot nutzt die Kamera nur, wenn du selbst ein Foto für dein Buch aufnehmen möchtest.",
-          "microphonePermission": "Selfpublishbot nutzt das Mikrofon, wenn du deine Geschichte erzählen oder diktieren möchtest. Es wird keine Aufnahme gespeichert – nur der erkannte Text landet in deinem Buch."
+          "microphonePermission": "Selfpublishbot nutzt das Mikrofon, wenn du erzählst oder in der Autorenwerkstatt einen Abschnitt einsprichst. Werkstatt-Aufnahmen werden privat in deinem Konto gespeichert, Diktate im Chat nicht."
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Selfpublishbot nutzt das Mikrofon, wenn du erzählst oder in der Autorenwerkstatt einen Abschnitt einsprichst. Werkstatt-Aufnahmen werden privat in deinem Konto gespeichert, Diktate im Chat nicht.",
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "./plugins/ios-hintergrund-aufnahme.js"
     ],
     "experiments": {
       "typedRoutes": true
