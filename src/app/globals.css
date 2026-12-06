@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:#0a0a0a;background:#fff;line-height:1.6}
 a{color:inherit}
@@ -318,3 +319,8 @@ main.box:has(.ws){max-width:1320px}
 .ws-hin .ws-tag{margin:0 6px 0 0}
 .ws-tag.h-diktiert,.ws-tag.h-selbst_geschrieben{background:#0a0a0a;color:#fff}
 .ws-tag.h-nicht_belegt{border-style:dashed;color:#c62828;border-color:#c62828}
+
+/* design-2026-12 */
+:root{--akzent:#E05BD0}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;background:#fff;color:#1D1D1F}
+.btn{border-radius:14px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:600}
