@@ -7,6 +7,7 @@ import { SELBSTAUSKUNFT, SELFPUBLISHBOT_INFO, SELFPUBLISHBOT_INSTRUCTIONS, SELFP
 import { bestellen, vorschau } from './druck/auftrag';
 import { momente, trennen, verbindungPruefen, verbindungStarten } from './instagram';
 import { fassungSpeichern, freigeben as abschnittFreigeben, lektoratAusfuehren, pruefen as abschnittPruefen } from './werkstatt/arbeit';
+import { profilLesen, profilSpeichern, profilVorschlagen, ProfilSchema } from './werkstatt/profil';
 import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, manuskriptImportieren, werkstattUebersicht } from './werkstatt/daten';
 import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, kapitelLaden, kapitelSpeichern, meineBuecher, rohtextSichern } from './buecher';
 
@@ -212,6 +213,22 @@ export function buildServer(s: ConnectorSession): McpServer {
     }
     if (!a.zweiter_id) throw new Error('zweiter_id fehlt');
     return abschnitteZusammenfuehren(db(), u, a.abschnitt_id, a.zweiter_id);
+  }));
+
+  server.registerTool('selfpublishbot_werkstatt_profil', {
+    title: 'Selfpublishbot: Autorenprofil',
+    description: 'Autorenprofil (Stil, Leseranrede, Begriffe mit Schreibweise, Tabuwörter, weitere Vorgaben) – gilt für Lektorat und Interview in allen Büchern. aktion „lesen“; „vorschlagen“ (buch_id): KI-Vorschlag aus dem Manuskript, wird NICHT gespeichert – dem Autor zeigen und fragen; „speichern“ (profil): nur mit Inhalten, die der Autor selbst genannt oder ausdrücklich bestätigt hat.',
+    inputSchema: { aktion: z.enum(['lesen', 'vorschlagen', 'speichern']), buch_id: z.string().uuid().optional(), profil: ProfilSchema.partial().optional(), aus_vorschlag: z.boolean().optional() },
+    annotations: rw('Selfpublishbot: Autorenprofil'),
+  }, async (a) => lauf('selfpublishbot_werkstatt_profil', { aktion: a.aktion }, async (u) => {
+    if (a.aktion === 'lesen') return profilLesen(db(), u);
+    if (a.aktion === 'vorschlagen') {
+      if (!a.buch_id) throw new Error('buch_id fehlt');
+      return { vorschlag: await profilVorschlagen(db(), u, a.buch_id), hinweis: 'Nur ein Vorschlag – dem Autor zeigen, anpassen lassen und erst nach seiner Bestätigung speichern.' };
+    }
+    if (!a.profil) throw new Error('profil fehlt');
+    const alt = await profilLesen(db(), u);
+    return { profil: await profilSpeichern(db(), u, { stil: alt.stil, anrede: alt.anrede, begriffe: alt.begriffe, tabu: alt.tabu, notizen: alt.notizen, ...a.profil }, a.aus_vorschlag === true, a.buch_id ?? null) };
   }));
 
   server.registerTool('selfpublishbot_werkstatt_fassung', {

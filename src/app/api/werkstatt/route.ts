@@ -6,6 +6,7 @@ import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, werkstattUe
 import { aufnahmeAbschliessen, aufnahmeLink, aufnahmeStarten, fassungSpeichern, freigeben, interviewFrage, lektoratAusfuehren, pruefen } from '@/lib/werkstatt/arbeit';
 import { kostenBuch } from '@/lib/werkstatt/verbrauch';
 import { demoFuerPruefer } from '@/lib/werkstatt/demo';
+import { profilLesen, profilSpeichern, profilVorschlagen } from '@/lib/werkstatt/profil';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,7 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const db = createServiceClient();
   try {
+    if (q.get('profil')) return json(200, await profilLesen(db, u.id));
     if (q.get('abschnitt')) return json(200, await abschnittLesen(db, u.id, q.get('abschnitt')!));
     if (q.get('aufnahme')) return json(200, await aufnahmeLink(db, u.id, q.get('aufnahme')!));
     if (q.get('buch')) return json(200, { ...(await werkstattUebersicht(db, u.id, q.get('buch')!)), kosten: await kostenBuch(db, u.id, q.get('buch')!) });
@@ -40,6 +42,8 @@ const Aktion = z.discriminatedUnion('aktion', [
   z.object({ aktion: z.literal('freigeben'), abschnitt_id: id, fassung_id: id, bestaetigt: z.literal(true) }),
   z.object({ aktion: z.literal('teilen'), abschnitt_id: id, nach_absatz: z.number().int().min(1) }),
   z.object({ aktion: z.literal('zusammenfuehren'), abschnitt_id: id, zweiter_id: id }),
+  z.object({ aktion: z.literal('profil_speichern'), profil: z.unknown(), aus_vorschlag: z.boolean().optional(), buch_id: id.optional() }),
+  z.object({ aktion: z.literal('profil_vorschlag'), buch_id: id }),
   z.object({ aktion: z.literal('einstellungen'), buch_id: id, verlagsmodus: z.boolean().optional(), stufe: z.number().int().min(1).max(4).optional(), anforderungen: z.string().max(4000).optional() }),
 ]);
 
@@ -59,6 +63,8 @@ export async function POST(req: Request) {
       case 'interview': return json(200, await interviewFrage(db, u.id, a.abschnitt_id, a.verlauf));
       case 'pruefen': return json(200, await pruefen(db, u.id, a.abschnitt_id, a.fassung_id));
       case 'freigeben': return json(200, await freigeben(db, u.id, a.abschnitt_id, a.fassung_id, a.bestaetigt));
+      case 'profil_speichern': return json(200, { profil: await profilSpeichern(db, u.id, a.profil, a.aus_vorschlag === true, a.buch_id ?? null) });
+      case 'profil_vorschlag': return json(200, { vorschlag: await profilVorschlagen(db, u.id, a.buch_id), hinweis: 'Vorschlag – erst nach deiner Bestätigung gespeichert.' });
       case 'teilen': return json(200, await abschnittTeilen(db, u.id, a.abschnitt_id, a.nach_absatz));
       case 'zusammenfuehren': return json(200, await abschnitteZusammenfuehren(db, u.id, a.abschnitt_id, a.zweiter_id));
       case 'einstellungen': {

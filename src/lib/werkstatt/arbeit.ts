@@ -6,6 +6,7 @@ import { eigenesBuch } from '../buecher';
 import { abschnittLesen, ereignis, sha256 } from './daten';
 import { kiJson } from './ki';
 import { InterviewSchema, LektoratSchema, PROMPT_VERSION, interviewPrompt, lektoratPrompt } from './lektorat';
+import { profilLesen, profilText } from './profil';
 import { absatzHerkunft, aehnlichkeit, deckung, qualitaetPruefen, stilHinweise, type Befund } from './vergleich';
 import { verbrauchBuchen } from './verbrauch';
 
@@ -130,7 +131,7 @@ export async function lektoratAusfuehren(db: SupabaseClient, userId: string, abs
     return { fassung_id: f.fassung_id, text: basis.text, stufe: 1, aenderungen: [], fragen: [], nicht_belegt: [], ki_vorschlaege: [], bestand_uebernommen: [], befunde: [] as Befund[] };
   }
   const { data: b } = await db.from('spb_buecher').select('anforderungen').eq('id', buch.id).maybeSingle();
-  const pr = lektoratPrompt({ stufe, verlagsmodus: buch.verlagsmodus, genre: buch.genre, diktat: basis.text, original: abschnitt.original, anforderungen: (b as { anforderungen?: string } | null)?.anforderungen ?? null });
+  const pr = lektoratPrompt({ stufe, verlagsmodus: buch.verlagsmodus, genre: buch.genre, diktat: basis.text, original: abschnitt.original, anforderungen: (b as { anforderungen?: string } | null)?.anforderungen ?? null, profil: profilText(await profilLesen(db, userId)) });
   const { daten, modell } = await kiJson(db, { userId, buchId: buch.id, funktion: `lektorat_stufe_${pr.stufe}`, system: pr.system, user: pr.user, maxTokens: 6000 });
   const l = LektoratSchema.parse(daten);
   const befunde = qualitaetPruefen({ fassung: l.text, diktat: basis.text, original: abschnitt.original, verlagsmodus: buch.verlagsmodus, offeneFragen: l.fragen.length, nichtBelegt: l.nicht_belegt });
@@ -143,7 +144,7 @@ export async function lektoratAusfuehren(db: SupabaseClient, userId: string, abs
 
 export async function interviewFrage(db: SupabaseClient, userId: string, abschnittId: string, verlauf: { frage: string; antwort: string }[]) {
   const { abschnitt, buch } = await kontext(db, userId, abschnittId);
-  const pr = interviewPrompt({ genre: buch.genre, original: abschnitt.original, kapitelTitel: abschnitt.kapitel_titel, verlauf: verlauf.slice(-12), verlagsmodus: buch.verlagsmodus });
+  const pr = interviewPrompt({ genre: buch.genre, original: abschnitt.original, kapitelTitel: abschnitt.kapitel_titel, verlauf: verlauf.slice(-12), verlagsmodus: buch.verlagsmodus, profil: profilText(await profilLesen(db, userId)) });
   const { daten } = await kiJson(db, { userId, buchId: buch.id, funktion: 'interview', system: pr.system, user: pr.user, maxTokens: 400 });
   const q = InterviewSchema.parse(daten);
   await ereignis(db, userId, buch.id, 'interviewfrage', { frage: q.frage, art: q.art, nr: verlauf.length + 1 }, abschnittId);

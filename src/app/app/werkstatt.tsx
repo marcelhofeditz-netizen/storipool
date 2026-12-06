@@ -355,11 +355,51 @@ export default function Werkstatt() {
           <a className="ws-btn" href={`/api/werkstatt/export?buch=${buch}&art=manuskript`}>Manuskript (Word)</a>
           <a className="ws-btn" href={`/api/werkstatt/export?buch=${buch}&art=entstehung`}>Entstehungsdokumentation (Word)</a>
         </div>
+        <ProfilEditor buch={buch} />
         <h3>Einstellungen</h3>
         <label className="ws-check"><input type="checkbox" checked={ueb.buch.verlagsmodus} onChange={(e) => einstellung({ verlagsmodus: e.target.checked })} /> Strenger Verlagsmodus</label>
         <textarea className="ws-area" rows={3} placeholder="Redaktionelle Anforderungen aus deinem Vertrag (optional, fließen ins Lektorat ein)" onBlur={(e) => e.target.value.trim() && einstellung({ anforderungen: e.target.value.trim() })} />
         <small className="ws-muted">Die Entstehungsdokumentation ist kein Zertifikat. Sie zeigt nachvollziehbar, was du diktiert, geschrieben und freigegeben hast.</small>
       </>}
     </div></div>
+  );
+}
+
+/* ── Autorenprofil: Vorgaben für Lektorat und Interview, KI schlägt nur vor ── */
+interface Profil { stil: string; anrede: string; begriffe: { begriff: string; hinweis: string }[]; tabu: string[]; notizen: string }
+function ProfilEditor({ buch }: { buch: string }) {
+  const [p, setP] = useState<Profil | null>(null);
+  const [begriffe, setBegriffe] = useState('');
+  const [tabu, setTabu] = useState('');
+  const [status, setStatus] = useState('');
+  const [vorschlag, setVorschlag] = useState(false);
+  const fuellen = (x: Profil) => { setP(x); setBegriffe(x.begriffe.map((b) => (b.hinweis ? `${b.begriff} – ${b.hinweis}` : b.begriff)).join('\n')); setTabu(x.tabu.join(', ')); };
+  useEffect(() => { void api<Profil>('/api/werkstatt?profil=1').then(fuellen).catch(() => fuellen({ stil: '', anrede: '', begriffe: [], tabu: [], notizen: '' })); }, []);
+  if (!p) return null;
+  const speichern = async () => {
+    setStatus('Speichert …');
+    const profil = { ...p, begriffe: begriffe.split('\n').map((z) => z.trim()).filter(Boolean).slice(0, 60).map((z) => { const [b, ...h] = z.split(/\s+[–-]\s+/); return { begriff: b.slice(0, 80), hinweis: h.join(' – ').slice(0, 200) }; }),
+      tabu: tabu.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 60) };
+    try { await api('/api/werkstatt', { aktion: 'profil_speichern', profil, aus_vorschlag: vorschlag, buch_id: buch }); setVorschlag(false); setStatus('Gespeichert – gilt ab dem nächsten Lektorat und Interview.'); }
+    catch (e) { setStatus(e instanceof Error ? e.message : 'Fehler'); }
+  };
+  const vorschlagen = async () => {
+    setStatus('Bernd liest dein Manuskript …');
+    try { const r = await api<{ vorschlag: Profil }>('/api/werkstatt', { aktion: 'profil_vorschlag', buch_id: buch }); fuellen({ ...r.vorschlag, tabu: p.tabu, notizen: p.notizen }); setVorschlag(true); setStatus('Vorschlag eingetragen – bitte prüfen, anpassen und erst dann speichern.'); }
+    catch (e) { setStatus(e instanceof Error ? e.message : 'Fehler'); }
+  };
+  return (
+    <details className="ws-verlauf">
+      <summary>Autorenprofil {p.stil || p.begriffe.length ? '· eingerichtet' : '· noch leer'}</summary>
+      <small className="ws-muted">Gilt für Lektorat und Interview in allen deinen Büchern. Die KI schlägt nur vor – gespeichert wird, was du bestätigst.</small>
+      <div className="ws-row"><button className="ws-btn" onClick={vorschlagen}>Aus meinem Manuskript vorschlagen</button></div>
+      <textarea className="ws-area" rows={4} placeholder="Mein Stil (z. B. kurze Sätze, direkte Ansprache, Beispiele aus der Praxis, trockener Humor)" value={p.stil} onChange={(e) => setP({ ...p, stil: e.target.value })} />
+      <input className="ws-input" placeholder="Leseranrede (z. B. „Sie“)" value={p.anrede} onChange={(e) => setP({ ...p, anrede: e.target.value })} />
+      <textarea className="ws-area" rows={5} placeholder={'Begriffe und Schreibweisen, je Zeile: Begriff – Hinweis\nz. B. Betongold – immer in Anführungszeichen beim ersten Auftreten'} value={begriffe} onChange={(e) => setBegriffe(e.target.value)} />
+      <input className="ws-input" placeholder="Nicht verwenden (Komma-getrennt)" value={tabu} onChange={(e) => setTabu(e.target.value)} />
+      <textarea className="ws-area" rows={2} placeholder="Weitere Vorgaben (optional)" value={p.notizen} onChange={(e) => setP({ ...p, notizen: e.target.value })} />
+      <div className="ws-row"><button className="ws-btn solid" onClick={speichern}>{vorschlag ? 'Vorschlag bestätigen und speichern' : 'Profil speichern'}</button></div>
+      {status && <small className="ws-muted">{status}</small>}
+    </details>
   );
 }
