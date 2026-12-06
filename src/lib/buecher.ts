@@ -4,8 +4,8 @@ import { createHash } from 'crypto';
 import herkunft from '@/legacy/_lib/herkunft.js';
 import { woerterZahl, type Selbstauskunft } from './info';
 
-export interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; selbstauskunft: string | null; pruefen: boolean; updated_at: string }
-const SPALTEN = 'id, titel, autor, genre, status, siegel, diktat_quote, selbstauskunft, pruefen, updated_at';
+export interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; selbstauskunft: string | null; pruefen: boolean; updated_at: string; verlagsmodus: boolean; werkstatt: boolean }
+const SPALTEN = 'id, titel, autor, genre, status, siegel, diktat_quote, selbstauskunft, pruefen, updated_at, verlagsmodus, werkstatt';
 
 export const MAX_BUECHER = 50;
 export const MAX_KAPITEL_ZEICHEN = 200_000;
