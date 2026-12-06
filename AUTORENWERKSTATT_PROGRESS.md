@@ -20,7 +20,7 @@ Nur Abgeschlossenes als „fertig“ markieren.
 
 - Hash-Kette erkennt nachträgliche Änderungen in der Datenbank, beweist aber weder Zeitpunkt noch Identität.
 - Transkription über ElevenLabs Scribe (`ELEVENLABS_API_KEY`); live erst mit erster echter Aufnahme getestet. Ohne Schlüssel bleibt die Aufnahme gespeichert, Transkript fehlt.
-- PDF-Import nicht unterstützt (Hinweis: als DOCX speichern). ZIP-Autorenarchiv, Autorenprofil, Herkunft pro Absatz: P1.
+- PDF-Import seit 06.12.2026 (`pdf.ts`, unpdf): Kapitel aus Schriftgröße, Zwischenüberschriften aus eigener Schrift, Kopf-/Fußzeilen und Seitenzahlen am Seitenrand entfernt, Silbentrennung aufgelöst. Test mit „Psychologie beim Immobilienkauf“ (PDF, 279 Seiten): 60 Kapitel, 194 Abschnitte. Scans ohne Textebene werden abgelehnt. ZIP-Autorenarchiv, Autorenprofil, Herkunft pro Absatz: P1.
 - Mobile Browser stoppen Aufnahmen bei gesperrtem Bildschirm. Native App: iOS nimmt im Hintergrund weiter auf, Android nur bei eingeschaltetem Bildschirm (Hintergrund bräuchte Vordergrunddienst + Play-Deklaration mit Video).
 - Datenschutztext zu ElevenLabs/Anthropic (Standardvertragsklauseln) ist anwaltlich noch nicht geprüft.
 - Kostenwerte sind kalkuliert, nicht mit Rechnungen abgeglichen.

@@ -1,5 +1,6 @@
 // Nur serverseitig: hochgeladene Manuskriptdatei → Text mit Markdown-Überschriften.
 import mammoth from 'mammoth';
+import { pdfZuText } from './pdf';
 
 export const MAX_DATEI_BYTES = 4_000_000;
 
@@ -11,8 +12,12 @@ export async function dateiZuText(bytes: Uint8Array, name: string): Promise<{ te
     return { text: htmlZuText(r.value), hinweise: r.messages.filter((m: { type: string }) => m.type === 'warning').slice(0, 3).map((m: { message: string }) => m.message) };
   }
   if (endung === 'md' || endung === 'txt' || endung === 'markdown') return { text: new TextDecoder('utf-8').decode(bytes), hinweise: [] };
-  if (endung === 'pdf') throw new Error('PDF kann ich noch nicht zuverlässig in Kapitel zerlegen – bitte als Word-Datei (.docx) oder Text exportieren.');
-  throw new Error('Bitte .docx, .md oder .txt hochladen.');
+  if (endung === 'pdf') {
+    const r = await pdfZuText(bytes);
+    if (!r.text.trim()) throw new Error(r.hinweise[0] ?? 'Im PDF wurde kein Text gefunden.');
+    return { text: r.text, hinweise: ['PDF gelesen: Kapitel aus Schriftgrößen erkannt – bitte die Gliederung kurz prüfen.', ...r.hinweise] };
+  }
+  throw new Error('Bitte .docx, .pdf, .md oder .txt hochladen.');
 }
 
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };

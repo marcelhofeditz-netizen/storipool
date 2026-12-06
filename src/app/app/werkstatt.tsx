@@ -275,7 +275,7 @@ export default function Werkstatt() {
 
   async function importieren() {
     const f = datei.current?.files?.[0];
-    if (!f) { setFehler('Bitte eine Datei wählen (.docx, .md oder .txt).'); return; }
+    if (!f) { setFehler('Bitte eine Datei wählen (.docx, .pdf, .md oder .txt).'); return; }
     setLaedt(true); setFehler('');
     const fd = new FormData(); fd.append('datei', f);
     Object.entries(form).forEach(([k, v]) => fd.append(k, String(v)));
@@ -316,13 +316,13 @@ export default function Werkstatt() {
         {buecher?.map((b) => <button key={b.id} className="ws-karte" onClick={() => setBuch(b.id)}><b>{b.titel}</b><small>{b.autor}{b.verlagsmodus ? ' · Verlagsmodus' : ''}</small></button>)}
         <div className="ws-import">
           <h3>Manuskript importieren</h3>
-          <input ref={datei} type="file" accept=".docx,.md,.txt,.markdown" />
+          <input ref={datei} type="file" accept=".docx,.pdf,.md,.txt,.markdown" />
           <input className="ws-input" placeholder="Titel (sonst Dateiname)" value={form.titel} onChange={(e) => setForm({ ...form, titel: e.target.value })} />
           <input className="ws-input" placeholder="Autor, wie er auf dem Buch steht" value={form.autor} onChange={(e) => setForm({ ...form, autor: e.target.value })} />
           <select className="ws-select" value={form.genre} onChange={(e) => setForm({ ...form, genre: e.target.value })}><option value="sachbuch">Sachbuch</option><option value="erinnerungen">Autobiografie / Erinnerungen</option><option value="roman">Roman</option><option value="ratgeber">Ratgeber</option></select>
           <label className="ws-check"><input type="checkbox" checked={form.verlagsmodus} onChange={(e) => setForm({ ...form, verlagsmodus: e.target.checked })} /> Strenger Verlagsmodus (keine erfundenen Inhalte, keine kreative Überarbeitung)</label>
           <button className="ws-btn solid" onClick={importieren} disabled={laedt}>{laedt ? 'Importiert …' : 'Importieren'}</button>
-          <small className="ws-muted">Kapitel werden an Überschriften erkannt (Word-Überschriften, „# Titel“ oder „Kapitel 1“). PDF bitte vorher als Word speichern.</small>
+          <small className="ws-muted">Kapitel werden an Überschriften erkannt (Word-Überschriften, „# Titel“ oder „Kapitel 1“). Bei PDF aus Schriftgrößen – Word ist am genauesten.</small>
         </div>
       </>}
       {buch && ueb && <>
