@@ -74,12 +74,12 @@ describe('Autorenwerkstatt: Lektorat', () => {
 });
 
 describe('Autorenwerkstatt: Word-Import', () => {
-  it('Word-HTML wird zu Kapiteln mit Überschriften', () => {
-    const t = htmlZuText('<h1>Teil I</h1><h2>Kapitel 1</h2><p>Erster Absatz &amp; mehr.</p><p>Zweiter&nbsp;Absatz.</p><h2>Kapitel 2</h2><p>Dritter.</p>');
-    expect(t).toContain('# Kapitel 1');
+  it('Word-HTML: Überschrift 1 = Kapitel, Überschrift 2 = Zwischenüberschrift im Abschnitt', () => {
+    const t = htmlZuText('<h1>Teil I</h1><h1>Kapitel 1</h1><h2>1.1 Unter</h2><p>Erster Absatz &amp; mehr.</p><p>Zweiter&nbsp;Absatz.</p><h1>Kapitel 2</h1><p>Dritter.</p>');
+    expect(t).toContain('### 1.1 Unter');
     const s = segmentieren(t, 'sachbuch');
     expect(s.kapitel).toBe(2);
     expect(s.abschnitte[0].kapitel_titel).toBe('Teil I – Kapitel 1');
-    expect(s.abschnitte[0].text).toBe('Erster Absatz & mehr.\n\nZweiter Absatz.');
+    expect(s.abschnitte[0].text).toBe('1.1 Unter\n\nErster Absatz & mehr.\n\nZweiter Absatz.');
   });
 });

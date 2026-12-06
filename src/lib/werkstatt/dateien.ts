@@ -17,10 +17,10 @@ export async function dateiZuText(bytes: Uint8Array, name: string): Promise<{ te
 
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
-/** Mammoth-HTML → Text: Überschriften h1/h2 als „# “, h3+ als „## “, Absätze und Listenpunkte durch Leerzeilen getrennt */
+/** Mammoth-HTML → Text: Überschrift 1 = Kapitel („# “), ab Überschrift 2 = Zwischenüberschrift („### “, kein neues Kapitel), Absätze und Listenpunkte durch Leerzeilen getrennt */
 export function htmlZuText(html: string): string {
   return html
-    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n, t) => `\n\n${Number(n) <= 2 ? '#' : '##'} ${t.replace(/<[^>]+>/g, '').trim()}\n\n`)
+    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n, t) => `\n\n${Number(n) === 1 ? '#' : '###'} ${t.replace(/<[^>]+>/g, '').trim()}\n\n`)
     .replace(/<li[^>]*>/gi, '\n\n- ').replace(/<\/(p|li|table|tr|blockquote)>/gi, '\n\n').replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/t[dh]>/gi, ' | ')
     .replace(/<img[^>]*>/gi, '').replace(/<[^>]+>/g, '')

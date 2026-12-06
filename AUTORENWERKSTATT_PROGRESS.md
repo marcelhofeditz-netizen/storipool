@@ -12,6 +12,10 @@ Nur Abgeschlossenes als „fertig“ markieren.
 | 6 | App: Werkstatt-Tab, beide Stores | offen | |
 | 7 | Pilot: 10 Abschnitte „Die Immobilienlüge“ | offen | |
 
+## Pilot-Log
+
+- 06.12.2026: Erster Import „Psychologie beim Immobilienkauf“ (Arbeitsfassung 14.11.2026) ergab 340 Kapitel – Word-Überschrift 2 wurde als Kapitel gelesen. Behoben: nur Überschrift 1 = Kapitel, Überschrift 2+ = bevorzugte Abschnittsgrenze; Wort-Heuristik nur ohne echte Überschriften; Inhaltsverzeichnis ignoriert. Neu-Import: 59 Kapitel, 173 Abschnitte (Median 320 Wörter).
+
 ## Bekannte Einschränkungen
 
 - Hash-Kette erkennt nachträgliche Änderungen in der Datenbank, beweist aber weder Zeitpunkt noch Identität.

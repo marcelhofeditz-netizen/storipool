@@ -61,3 +61,13 @@ describe('Autorenwerkstatt: Segmentierung', () => {
     expect(abschnittsGroesse('roman')).toEqual({ min: 400, ziel: 700, max: 1000 });
   });
 });
+
+describe('Autorenwerkstatt: Zwischenüberschriften', () => {
+  it('Unterkapitel (###) sind kein neues Kapitel, aber bevorzugte Abschnittsgrenze', () => {
+    const t = `# Kapitel 1: Eins\n\n### 1.1 Erstens\n\n${satz(250)}\n\n${satz(100)}\n\n### 1.2 Zweitens\n\n${satz(200)}\n\n# Kapitel 2: Zwei\n\n${satz(300)}`;
+    const s = segmentieren(t, 'sachbuch');
+    expect(s.kapitel).toBe(2);
+    expect(s.abschnitte.filter((a) => a.kapitel_nr === 1).map((a) => a.text.split('\n\n')[0])).toEqual(['1.1 Erstens', '1.2 Zweitens']);
+    expect(s.abschnitte.some((a) => a.text.includes('###'))).toBe(false);
+  });
+});

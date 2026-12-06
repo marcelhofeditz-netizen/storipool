@@ -23,6 +23,7 @@ export const woerter = (t: string) => t.trim().split(/\s+/).filter(Boolean).leng
 
 const SZENE = /^\s*(\*\s*\*\s*\*|\*{3,}|#{1}\s*$|~{3,}|-{3,}|—\s*—\s*—)\s*$/;
 const MD_UEBERSCHRIFT = /^\s{0,3}(#{1,2})\s+(.+?)\s*#*\s*$/;
+const ZWISCHEN = /^\s{0,3}#{3,6}\s+(.+?)\s*#*\s*$/;
 const WORT_UEBERSCHRIFT = /^\s*((Kapitel|Teil|Chapter|Part|Prolog|Epilog|Vorwort|Nachwort|Einleitung|Schluss)\b[^\n]{0,80})$/i;
 
 /** Text normalisieren: Zeilenenden, geschützte Leerzeichen, überflüssige Leerzeilen */
@@ -31,10 +32,11 @@ export function normalisieren(text: string): string {
 }
 
 /** Ist dieser Absatz eine Kapitelüberschrift? Liefert den Titel oder null. */
-export function ueberschrift(absatz: string): string | null {
+export function ueberschrift(absatz: string, nurMarkdown = false): string | null {
   if (absatz.includes('\n')) return null;
   const md = absatz.match(MD_UEBERSCHRIFT);
   if (md) return md[2].trim();
+  if (nurMarkdown) return null;
   const w = absatz.match(WORT_UEBERSCHRIFT);
   if (w && woerter(absatz) <= 12 && !/[.!?]$/.test(absatz.trim())) return w[1].trim();
   return null;
@@ -45,10 +47,12 @@ export const SZENENWECHSEL = '* * *';
 /** Manuskript in Kapitel mit Absätzen zerlegen. Szenenwechsel bleiben als Marker-Absatz erhalten. */
 export function kapitelErkennen(text: string): Kapitel[] {
   const absaetze = normalisieren(text).split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean);
+  // Hat das Manuskript echte Überschriften (Word/Markdown), gelten nur diese – sonst die Wort-Heuristik („Kapitel 3“)
+  const nurMarkdown = absaetze.some((a) => MD_UEBERSCHRIFT.test(a));
   const kapitel: Kapitel[] = [];
   let akt: Kapitel = { nr: 0, titel: null, absaetze: [] };
   for (const a of absaetze) {
-    const t = ueberschrift(a);
+    const t = ueberschrift(a, nurMarkdown);
     if (t !== null) {
       // „Teil I“ direkt gefolgt von „Kapitel 1“ → ein Kapitel „Teil I – Kapitel 1“
       if (!akt.absaetze.length && akt.titel) { akt.titel = `${akt.titel} – ${t}`; continue; }
@@ -59,7 +63,7 @@ export function kapitelErkennen(text: string): Kapitel[] {
     akt.absaetze.push(SZENE.test(a) ? SZENENWECHSEL : a);
   }
   if (akt.absaetze.length || akt.titel) kapitel.push(akt);
-  return kapitel.map((k, i) => ({ ...k, nr: kapitel[0]?.titel === null ? i : i + 1 }));
+  return kapitel.filter((k) => !/^inhalt(sverzeichnis)?$/i.test(k.titel ?? '')).map((k, i) => ({ ...k, nr: kapitel[0]?.titel === null ? i : i + 1 }));
 }
 
 /** Absätze eines Kapitels zu Abschnitten bündeln */
@@ -75,8 +79,12 @@ export function abschnitteBilden(kapitel: Kapitel[], g: Groesse): Abschnitt[] {
       out.push({ kapitel_nr: k.nr, kapitel_titel: k.titel, pos: pos++, text, woerter: woerter(text) });
       puffer = []; n = 0;
     };
-    for (const a of k.absaetze) {
-      if (a === SZENENWECHSEL) { if (n >= g.min / 2) schliessen(); continue; }
+    for (const roh of k.absaetze) {
+      if (roh === SZENENWECHSEL) { if (n >= g.min / 2) schliessen(); continue; }
+      // Zwischenüberschrift: bevorzugte Grenze – vorher schließen, Überschrift beginnt den neuen Abschnitt
+      const zw = roh.match(ZWISCHEN);
+      if (zw && n >= g.min * 0.8) schliessen();
+      const a = zw ? zw[1] : roh;
       const w = woerter(a);
       // Absatz würde die Obergrenze sprengen und der Puffer ist schon brauchbar → vorher schließen
       if (n > 0 && n + w > g.max && n >= g.min / 2) schliessen();
