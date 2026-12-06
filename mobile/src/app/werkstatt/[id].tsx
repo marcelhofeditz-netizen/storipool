@@ -12,7 +12,7 @@ import {
 } from 'expo-audio';
 import {
   abschnitt as abschnittLaden, ART, aufnahmeHochladen, freigeben as freigebenApi, interview, lektorat as lektoratApi, MENSCH, naechster,
-  pruefen as pruefenApi, saetzeTeilen, sprachdatei, STATUS, STUFEN, textSpeichern, uebersicht,
+  pruefen as pruefenApi, saetzeTeilen, HERKUNFT, sprachdatei, STATUS, STUFEN, textSpeichern, uebersicht,
   type Abschnitt, type Fassung, type Lektorat, type Pruefung,
 } from '../../lib/werkstatt';
 import { Knopf } from '../../components/Knopf';
@@ -277,6 +277,8 @@ export default function WerkstattAbschnitt() {
                 <View style={s.befunde}>
                   {befunde.befunde.length === 0 && <Text style={s.ok}>Keine Auffälligkeiten.</Text>}
                   {befunde.befunde.map((b, i) => <Text key={i} style={[s.befund, b.schwere === 'blockiert' && { color: C.fehler }]}>{b.schwere === 'blockiert' ? '■' : b.schwere === 'warnung' ? '▲' : '•'}  {b.text}</Text>)}
+                  {!!befunde.absaetze?.length && <Text style={[eyebrow, { marginTop: 10 }]}>Herkunft je Absatz</Text>}
+                  {befunde.absaetze?.map((x) => <Text key={x.absatz} style={[s.befund, x.herkunft === 'nicht_belegt' && { color: C.fehler }]}>{x.absatz}. {HERKUNFT[x.herkunft] ?? x.herkunft} – {x.anfang.slice(0, 50)} …</Text>)}
                 </View>
               )}
               <View style={s.reihe}>

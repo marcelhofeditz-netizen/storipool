@@ -96,3 +96,30 @@ export function stilHinweise(text: string): string[] {
   if (/\b(letztlich|im Kern|am Ende des Tages|es geht nicht um .{1,40}, sondern um)\b/i.test(text)) h.push('Generische Wendung („letztlich“, „im Kern“, „es geht nicht um …, sondern um …“)');
   return h;
 }
+
+export type AbsatzHerkunft = 'diktiert' | 'selbst_geschrieben' | 'aus_eigenen_worten_redigiert' | 'aus_original' | 'nicht_belegt';
+export const ABSATZ_HERKUNFT: Record<AbsatzHerkunft, string> = {
+  diktiert: 'Selbst eingesprochen',
+  selbst_geschrieben: 'Selbst geschrieben',
+  aus_eigenen_worten_redigiert: 'Aus eigenen Worten redigiert',
+  aus_original: 'Aus dem Manuskript übernommen',
+  nicht_belegt: 'Nicht in eigenen Worten oder Manuskript belegt',
+};
+
+/**
+ * Herkunft je Absatz einer Fassung: Wortabgleich mit dem eigenen Diktat bzw. eigenen Text und dem Original.
+ * Nachvollziehbare Regel, keine „KI-Erkennung“. Absätze = durch Leerzeile getrennte Blöcke.
+ */
+export function absatzHerkunft(text: string, eigen: { text: string; diktiert: boolean } | null, original: string): { absatz: number; anfang: string; herkunft: AbsatzHerkunft; deckung_eigen: number | null; deckung_original: number }[] {
+  return text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).map((t, i) => {
+    const dO = deckung(t, original);
+    const dE = eigen ? deckung(t, eigen.text) : null;
+    let herkunft: AbsatzHerkunft = 'nicht_belegt';
+    if (dE != null && dE >= 0.95 && dE >= dO) herkunft = eigen!.diktiert ? 'diktiert' : 'selbst_geschrieben';
+    else if (dE != null && dE >= 0.6 && dE >= dO) herkunft = 'aus_eigenen_worten_redigiert';
+    else if (dO >= 0.8) herkunft = 'aus_original';
+    else if (dE != null && dE >= 0.6) herkunft = 'aus_eigenen_worten_redigiert';
+    const r = (x: number) => Math.round(x * 100) / 100;
+    return { absatz: i + 1, anfang: t.slice(0, 80), herkunft, deckung_eigen: dE == null ? null : r(dE), deckung_original: r(dO) };
+  });
+}

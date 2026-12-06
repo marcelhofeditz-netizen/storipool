@@ -83,3 +83,19 @@ describe('Autorenwerkstatt: Word-Import', () => {
     expect(s.abschnitte[0].text).toBe('1.1 Unter\n\nErster Absatz & mehr.\n\nZweiter Absatz.');
   });
 });
+
+import { absatzHerkunft } from '../lib/werkstatt/vergleich';
+describe('Herkunft je Absatz', () => {
+  const original = 'Der Käufer sah das Haus zum ersten Mal im Regen.\n\nDer Makler sprach von Potenzial.';
+  const diktat = 'Ich habe das Haus im Regen gesehen und sofort gewusst, dass ich es will. Mein Bauch hat entschieden, nicht mein Kopf.';
+  it('ordnet Absätze Diktat, Original und unbelegt zu', () => {
+    const text = 'Ich habe das Haus im Regen gesehen und sofort gewusst, dass ich es will.\n\nDer Makler sprach von Potenzial.\n\nStudien zeigen eindeutig, dass Emotionen Preise treiben.';
+    const r = absatzHerkunft(text, { text: diktat, diktiert: true }, original);
+    expect(r.map((x) => x.herkunft)).toEqual(['diktiert', 'aus_original', 'nicht_belegt']);
+  });
+  it('kennzeichnet redigierte eigene Worte und selbst Geschriebenes', () => {
+    const r = absatzHerkunft('Ich sah das Haus im Regen und wusste sofort: Mein Bauch entschied, nicht mein Kopf.', { text: diktat, diktiert: true }, original);
+    expect(r[0].herkunft).toBe('aus_eigenen_worten_redigiert');
+    expect(absatzHerkunft(diktat, { text: diktat, diktiert: false }, original)[0].herkunft).toBe('selbst_geschrieben');
+  });
+});

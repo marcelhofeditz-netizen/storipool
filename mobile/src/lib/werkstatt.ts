@@ -15,7 +15,9 @@ export interface Fassung { id: string; art: string; text: string; basis_id: stri
 export interface Abschnitt { id: string; buch_id: string; kapitel_nr: number; kapitel_titel: string | null; pos: number; status: Status; original: string; offene_fragen: number; woerter: number }
 export interface Befund { art: string; schwere: 'hinweis' | 'warnung' | 'blockiert'; text: string }
 export interface Lektorat { fassung_id: string; text: string; aenderungen: { art: string; vorher: string; nachher: string; grund: string }[]; nicht_belegt: string[]; fragen: string[]; ki_vorschlaege: string[] }
-export interface Pruefung { befunde: Befund[]; blockiert: boolean; herkunft?: { kategorie: string } }
+export interface Absatz { absatz: number; anfang: string; herkunft: string }
+export interface Pruefung { befunde: Befund[]; blockiert: boolean; herkunft?: { kategorie: string }; absaetze?: Absatz[] }
+export const HERKUNFT: Record<string, string> = { diktiert: 'Selbst eingesprochen', selbst_geschrieben: 'Selbst geschrieben', aus_eigenen_worten_redigiert: 'Aus eigenen Worten redigiert', aus_original: 'Aus dem Manuskript', nicht_belegt: 'Nicht belegt' };
 
 export const STATUS: Record<string, string> = { offen: 'Offen', begonnen: 'Begonnen', diktiert: 'Diktiert', lektoriert: 'Lektoriert', freigegeben: 'Freigegeben' };
 export const ART: Record<string, string> = { rohtranskript: 'Diktat', korrigiertes_transkript: 'Korrigiertes Diktat', geschrieben: 'Selbst geschrieben', lektorat: 'Lektorat', ki_vorschlag: 'KI-Vorschlag', autorenfassung: 'Meine Fassung', freigabe: 'Freigabe' };

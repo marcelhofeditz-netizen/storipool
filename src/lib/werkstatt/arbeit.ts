@@ -6,7 +6,7 @@ import { eigenesBuch } from '../buecher';
 import { abschnittLesen, ereignis, sha256 } from './daten';
 import { kiJson } from './ki';
 import { InterviewSchema, LektoratSchema, PROMPT_VERSION, interviewPrompt, lektoratPrompt } from './lektorat';
-import { aehnlichkeit, deckung, qualitaetPruefen, stilHinweise, type Befund } from './vergleich';
+import { absatzHerkunft, aehnlichkeit, deckung, qualitaetPruefen, stilHinweise, type Befund } from './vergleich';
 import { verbrauchBuchen } from './verbrauch';
 
 export const BUCKET = 'werkstatt';
@@ -172,7 +172,8 @@ export async function pruefen(db: SupabaseClient, userId: string, abschnittId: s
   const mensch = letzteMenschFassung(fassungen);
   const meta = (f.aenderungen ?? {}) as { nicht_belegt?: string[] };
   const befunde = qualitaetPruefen({ fassung: f.text, diktat: mensch?.text ?? null, original: abschnitt.original, verlagsmodus: buch.verlagsmodus, offeneFragen: Array.isArray(f.fragen) ? f.fragen.length : 0, nichtBelegt: f.art === 'lektorat' ? meta.nicht_belegt : [] });
-  return { befunde, blockiert: befunde.some((b) => b.schwere === 'blockiert'), stil: stilHinweise(f.text), herkunft: herkunftBestimmen(f.text, mensch, abschnitt.original, f.art === 'ki_vorschlag') };
+  return { befunde, blockiert: befunde.some((b) => b.schwere === 'blockiert'), stil: stilHinweise(f.text), herkunft: herkunftBestimmen(f.text, mensch, abschnitt.original, f.art === 'ki_vorschlag'),
+    absaetze: absatzHerkunft(f.text, mensch ? { text: mensch.text, diktiert: mensch.art !== 'geschrieben' } : null, abschnitt.original) };
 }
 
 /** Bewusste Freigabe: nur mit bestaetigt=true; im Verlagsmodus blockieren harte Befunde */
@@ -182,6 +183,6 @@ export async function freigeben(db: SupabaseClient, userId: string, abschnittId:
   if (p.blockiert) return { freigegeben: false, ...p, hinweis: 'Im Verlagsmodus erst die markierten Punkte klären (Text anpassen oder Aussage selbst diktieren).' };
   const { fassungen } = await kontext(db, userId, abschnittId);
   const f = fassungen.find((x) => x.id === fassungId)!;
-  const r = await fassungSpeichern(db, userId, abschnittId, { art: 'freigabe', text: f.text, basis_id: f.id, stufe: f.stufe, aenderungen: { herkunft: p.herkunft, befunde: p.befunde } });
-  return { freigegeben: true, fassung_id: r.fassung_id, herkunft: p.herkunft, befunde: p.befunde };
+  const r = await fassungSpeichern(db, userId, abschnittId, { art: 'freigabe', text: f.text, basis_id: f.id, stufe: f.stufe, aenderungen: { herkunft: p.herkunft, absaetze: p.absaetze, befunde: p.befunde } });
+  return { freigegeben: true, fassung_id: r.fassung_id, herkunft: p.herkunft, absaetze: p.absaetze, befunde: p.befunde };
 }

@@ -4,9 +4,10 @@ import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } fro
 import { eigenesBuch } from '../buecher';
 import { ereignis } from './daten';
 import { kostenBuch } from './verbrauch';
+import { ABSATZ_HERKUNFT, type AbsatzHerkunft } from './vergleich';
 
 interface Zeile { id: string; kapitel_nr: number; kapitel_titel: string | null; pos: number; status: string; original: string }
-interface F { id: string; abschnitt_id: string; art: string; text: string; aufnahme_id: string | null; stufe: number | null; aenderungen: { herkunft?: { kategorie: string; deckung_diktat: number | null } } | null; created_at: string; modell: string | null; prompt_version: string | null }
+interface F { id: string; abschnitt_id: string; art: string; text: string; aufnahme_id: string | null; stufe: number | null; aenderungen: { herkunft?: { kategorie: string; deckung_diktat: number | null }; absaetze?: { absatz: number; anfang: string; herkunft: string }[] } | null; created_at: string; modell: string | null; prompt_version: string | null }
 
 async function laden(db: SupabaseClient, userId: string, buchId: string) {
   const buch = await eigenesBuch(db, userId, buchId);
@@ -60,6 +61,7 @@ export async function entstehungDocx(db: SupabaseClient, userId: string, buchId:
   const kosten = await kostenBuch(db, userId, buchId);
   const minuten = Math.round(((auf ?? []) as { dauer_s: number | null }[]).reduce((s, r) => s + Number(r.dauer_s ?? 0), 0) / 60);
   const zaehl: Record<string, number> = {};
+  const zaehlAbsatz: Record<string, number> = {};
   const p = (t: string, o: { fett?: boolean; grau?: boolean } = {}) => new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: t, bold: o.fett, color: o.grau ? '666666' : undefined, size: 21 })] });
   const zeilen: Paragraph[] = [];
   for (const a of ab) {
@@ -73,6 +75,10 @@ export async function entstehungDocx(db: SupabaseClient, userId: string, buchId:
     zeilen.push(p(`Kapitel ${a.kapitel_nr}, Abschnitt ${a.pos + 1}: ${a.status === 'freigegeben' ? 'freigegeben' : a.status}${kat ? ` · ${KATEGORIE[kat] ?? kat}` : ''}` +
       ` · ${diktate} Diktat(e), ${geschrieben} eigene Textfassung(en), ${lekt.length} Lektorat(e)${lekt.length ? ` (Stufe ${[...new Set(lekt.map((l) => l.stufe))].join('/')})` : ''}` +
       (frei ? ` · Freigabe ${new Date(frei.created_at).toLocaleString('de-DE')}` : '')));
+    for (const x of frei?.aenderungen?.absaetze ?? []) {
+      zaehlAbsatz[x.herkunft] = (zaehlAbsatz[x.herkunft] ?? 0) + 1;
+      zeilen.push(p(`   Absatz ${x.absatz}: ${ABSATZ_HERKUNFT[x.herkunft as AbsatzHerkunft] ?? x.herkunft} – „${x.anfang}${x.anfang.length >= 80 ? ' …' : ''}“`, { grau: true }));
+    }
   }
   const kinder = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(`Entstehungsdokumentation – ${buch.titel}`)] }),
@@ -81,12 +87,13 @@ export async function entstehungDocx(db: SupabaseClient, userId: string, buchId:
     new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Zusammenfassung')] }),
     p(`${ab.length} Abschnitte, davon ${ab.filter((a) => a.status === 'freigegeben').length} vom Autor bewusst freigegeben. Gesamte Diktatdauer: ${minuten} Minuten.`),
     ...Object.entries(zaehl).map(([k, n]) => p(`${KATEGORIE[k] ?? k}: ${n} Abschnitt(e)`)),
+    ...(Object.keys(zaehlAbsatz).length ? [p('Herkunft je Absatz (freigegebene Abschnitte):', { fett: true }), ...Object.entries(zaehlAbsatz).map(([k, n]) => p(`${ABSATZ_HERKUNFT[k as AbsatzHerkunft] ?? k}: ${n} Absatz/Absätze`))] : []),
     p(`Ereignisprotokoll: ${kette.length} Einträge, Hash-Kette ${ketteOk ? 'lückenlos' : 'mit Unstimmigkeiten'}${kette.length ? `, letzter Hash ${kette[kette.length - 1].hash}` : ''}.`),
     p(`Variable KI-Kosten (kalkuliert): ${(kosten.gesamt_cent / 100).toFixed(2).replace('.', ',')} €`),
     new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Abschnitte')] }),
     ...zeilen,
     new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Methode und Grenzen')] }),
-    p('Die Herkunftskategorie beruht auf dem Wortabgleich zwischen freigegebener Fassung, eigenem Diktat bzw. eigenem Text und dem ursprünglichen Manuskript. KI-Unterstützung (Transkription, Sprachlektorat) ist je Fassung mit Modell- und Promptversion protokolliert.', { grau: true }),
+    p('Die Herkunftskategorie (je Abschnitt und je Absatz) beruht auf dem Wortabgleich zwischen freigegebener Fassung, eigenem Diktat bzw. eigenem Text und dem ursprünglichen Manuskript. Je Absatz: mindestens 95 % der Wörter im eigenen Text = selbst eingesprochen bzw. geschrieben, ab 60 % = aus eigenen Worten redigiert, ab 80 % im Manuskript = übernommen, sonst nicht belegt. KI-Unterstützung (Transkription, Sprachlektorat) ist je Fassung mit Modell- und Promptversion protokolliert.', { grau: true }),
     p('Diese Dokumentation ist kein Zertifikat und kein Nachweis einer urheberrechtlich geschützten menschlichen Schöpfung. Die Hash-Kette zeigt nachträgliche Änderungen am Protokoll an, belegt aber weder Zeitpunkt noch Identität. Ob ein Verlagsvertrag erfüllt ist, entscheidet der Vertrag, nicht diese Dokumentation.', { grau: true }),
   ];
   const doc = new Document({ creator: buch.autor, title: `Entstehung – ${buch.titel}`, sections: [{ children: kinder }] });

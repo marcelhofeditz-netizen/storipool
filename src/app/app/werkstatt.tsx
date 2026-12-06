@@ -14,6 +14,8 @@ interface Uebersicht {
 interface Fassung { id: string; art: string; text: string; basis_id: string | null; aufnahme_id: string | null; stufe: number | null; aenderungen: Record<string, unknown> | null; fragen: string[] | null; created_at: string }
 interface Abschnitt { id: string; buch_id: string; kapitel_nr: number; kapitel_titel: string | null; pos: number; status: Status; original: string; offene_fragen: number; woerter: number }
 interface Befund { art: string; schwere: 'hinweis' | 'warnung' | 'blockiert'; text: string }
+interface Absatz { absatz: number; anfang: string; herkunft: string }
+const HERKUNFT: Record<string, string> = { diktiert: 'Selbst eingesprochen', selbst_geschrieben: 'Selbst geschrieben', aus_eigenen_worten_redigiert: 'Aus eigenen Worten redigiert', aus_original: 'Aus dem Manuskript', nicht_belegt: 'Nicht belegt' };
 interface DiffTeil { art: 'gleich' | 'neu' | 'weg'; text: string }
 
 const STATUS: Record<string, string> = { offen: 'Offen', begonnen: 'Begonnen', diktiert: 'Diktiert', lektoriert: 'Lektoriert', freigegeben: 'Freigegeben' };
@@ -121,7 +123,7 @@ function AbschnittAnsicht({ id, verlagsmodus, zurueck, naechster }: { id: string
   const [stufe, setStufe] = useState(2);
   const [lekt, setLekt] = useState<{ fassung_id: string; text: string; aenderungen: { art: string; vorher: string; nachher: string; grund: string }[]; nicht_belegt: string[]; fragen: string[]; ki_vorschlaege: string[]; bestand_uebernommen: string[]; befunde: Befund[]; stil?: string[] } | null>(null);
   const [meine, setMeine] = useState('');
-  const [befunde, setBefunde] = useState<{ befunde: Befund[]; blockiert: boolean; herkunft: { kategorie: string } } | null>(null);
+  const [befunde, setBefunde] = useState<{ befunde: Befund[]; blockiert: boolean; herkunft: { kategorie: string }; absaetze?: Absatz[] } | null>(null);
   const [zeige, setZeige] = useState<Fassung | null>(null);
   const { vorlesen, anhalten, laeuft } = useVorlesen();
 
@@ -174,8 +176,9 @@ function AbschnittAnsicht({ id, verlagsmodus, zurueck, naechster }: { id: string
   const freigeben = () => tun('Gibt frei …', async () => {
     if (!confirm('Bewusste Freigabe: Ich gebe diesen Abschnitt als meine finale Fassung frei.')) return;
     const fid = await meineSpeichern();
-    const r = await api<{ freigegeben: boolean; befunde: Befund[]; blockiert: boolean; herkunft: { kategorie: string }; hinweis?: string }>('/api/werkstatt', { aktion: 'freigeben', abschnitt_id: id, fassung_id: fid, bestaetigt: true });
-    if (!r.freigegeben) { setBefunde(r); setFehler(r.hinweis ?? 'Noch nicht freigegeben'); return; }
+    const r = await api<{ freigegeben: boolean; befunde: Befund[]; blockiert: boolean; herkunft: { kategorie: string }; absaetze?: Absatz[]; hinweis?: string }>('/api/werkstatt', { aktion: 'freigeben', abschnitt_id: id, fassung_id: fid, bestaetigt: true });
+    setBefunde(r);
+    if (!r.freigegeben) { setFehler(r.hinweis ?? 'Noch nicht freigegeben'); return; }
     await laden();
   });
 
@@ -244,6 +247,11 @@ function AbschnittAnsicht({ id, verlagsmodus, zurueck, naechster }: { id: string
             <b>Prüfung · Herkunft: {befunde.herkunft.kategorie.replace(/_/g, ' ')}</b>
             {befunde.befunde.length ? befunde.befunde.map((b, i) => <p key={i}>{b.schwere === 'blockiert' ? '■ ' : b.schwere === 'warnung' ? '▲ ' : '· '}{b.text}</p>) : <p>Keine Auffälligkeiten.</p>}
           </div>}
+          {(() => {
+            const frei = [...fs].reverse().find((f) => f.art === 'freigabe');
+            const abs = befunde?.absaetze ?? ((frei?.aenderungen as { absaetze?: Absatz[] } | null)?.absaetze);
+            return abs?.length ? <div className="ws-hin"><b>Herkunft je Absatz</b>{abs.map((x) => <p key={x.absatz}><span className={`ws-tag h-${x.herkunft}`}>{HERKUNFT[x.herkunft] ?? x.herkunft}</span> {x.absatz}. {x.anfang}{x.anfang.length >= 80 ? ' …' : ''}</p>)}<small>Wortabgleich mit deinem Diktat bzw. Text und dem Manuskript – keine KI-Erkennung.</small></div> : null;
+          })()}
           {lekt?.stil?.length ? <div className="ws-hin"><b>Stilhinweise</b>{lekt.stil.map((x, i) => <p key={i}>{x}</p>)}<small>Hinweise, kein Beweis für KI-Text. Du entscheidest.</small></div> : null}
           <details className="ws-verlauf"><summary>Versionen ({fs.length})</summary>
             {fs.slice().reverse().map((f) => <div key={f.id}><button className="ws-link" onClick={() => setZeige(zeige?.id === f.id ? null : f)}>{ART[f.art] ?? f.art}{f.stufe ? ` (Stufe ${f.stufe})` : ''} · {new Date(f.created_at).toLocaleString('de-DE')}</button>
