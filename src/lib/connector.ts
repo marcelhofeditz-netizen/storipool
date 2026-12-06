@@ -7,6 +7,7 @@ import { SELBSTAUSKUNFT, SELFPUBLISHBOT_INFO, SELFPUBLISHBOT_INSTRUCTIONS, SELFP
 import { bestellen, vorschau } from './druck/auftrag';
 import { momente, trennen, verbindungPruefen, verbindungStarten } from './instagram';
 import { fassungSpeichern, freigeben as abschnittFreigeben, lektoratAusfuehren, pruefen as abschnittPruefen } from './werkstatt/arbeit';
+import { archivErstellen } from './werkstatt/archiv';
 import { profilLesen, profilSpeichern, profilVorschlagen, ProfilSchema } from './werkstatt/profil';
 import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, manuskriptImportieren, werkstattUebersicht } from './werkstatt/daten';
 import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, kapitelLaden, kapitelSpeichern, meineBuecher, rohtextSichern } from './buecher';
@@ -230,6 +231,12 @@ export function buildServer(s: ConnectorSession): McpServer {
     const alt = await profilLesen(db(), u);
     return { profil: await profilSpeichern(db(), u, { stil: alt.stil, anrede: alt.anrede, begriffe: alt.begriffe, tabu: alt.tabu, notizen: alt.notizen, ...a.profil }, a.aus_vorschlag === true, a.buch_id ?? null) };
   }));
+
+  server.registerTool('selfpublishbot_werkstatt_archiv', {
+    title: 'Selfpublishbot: Autorenarchiv (ZIP)',
+    description: 'Erstellt das Autorenarchiv eines Werkstatt-Buchs als ZIP (Manuskript, Entstehungsdokumentation, Original und alle Fassungen je Abschnitt, Sprachaufnahmen bis 250 MB, Protokoll mit Hash-Kette, Autorenprofil) und liefert einen privaten Download-Link (1 Stunde gültig). Den Link nur dem Autor zeigen.',
+    inputSchema: { buch_id: z.string().uuid() }, annotations: rw('Selfpublishbot: Autorenarchiv'),
+  }, async (a) => lauf('selfpublishbot_werkstatt_archiv', { buch_id: a.buch_id }, (u) => archivErstellen(db(), u, a.buch_id)));
 
   server.registerTool('selfpublishbot_werkstatt_fassung', {
     title: 'Selfpublishbot: Eigene Fassung eines Abschnitts sichern',

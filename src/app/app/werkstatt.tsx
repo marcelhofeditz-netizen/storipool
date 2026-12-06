@@ -272,6 +272,7 @@ export default function Werkstatt() {
   const [kapitelOffen, setKapitelOffen] = useState<number | null>(null);
   const [liste, setListe] = useState<Record<number, { id: string; pos: number; status: string }[]>>({});
   const [fehler, setFehler] = useState('');
+  const [archiv, setArchiv] = useState<{ name: string; url: string; bytes: number }[] | null>(null);
   const [laedt, setLaedt] = useState(false);
   const datei = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({ titel: '', autor: '', genre: 'sachbuch', verlagsmodus: true });
@@ -354,12 +355,18 @@ export default function Werkstatt() {
         <div className="ws-row">
           <a className="ws-btn" href={`/api/werkstatt/export?buch=${buch}&art=manuskript`}>Manuskript (Word)</a>
           <a className="ws-btn" href={`/api/werkstatt/export?buch=${buch}&art=entstehung`}>Entstehungsdokumentation (Word)</a>
+          <button className="ws-btn" onClick={async () => {
+            setFehler('Archiv wird erstellt – bei vielen Aufnahmen dauert das etwas …');
+            try { const r = await api<{ teile: { name: string; url: string; bytes: number }[]; hinweis?: string }>(`/api/werkstatt/export?buch=${buch}&art=archiv`); setFehler(r.hinweis ?? ''); setArchiv(r.teile); }
+            catch (e) { setFehler(e instanceof Error ? e.message : 'Archiv fehlgeschlagen'); }
+          }}>Autorenarchiv (ZIP)</button>
         </div>
+        {archiv && <div className="ws-hin"><b>Autorenarchiv bereit (Links 1 Stunde gültig)</b>{archiv.map((x) => <p key={x.url}><a href={x.url}>{x.name}</a> · {(x.bytes / 1048576).toFixed(1).replace('.', ',')} MB</p>)}</div>}
         <ProfilEditor buch={buch} />
         <h3>Einstellungen</h3>
         <label className="ws-check"><input type="checkbox" checked={ueb.buch.verlagsmodus} onChange={(e) => einstellung({ verlagsmodus: e.target.checked })} /> Strenger Verlagsmodus</label>
         <textarea className="ws-area" rows={3} placeholder="Redaktionelle Anforderungen aus deinem Vertrag (optional, fließen ins Lektorat ein)" onBlur={(e) => e.target.value.trim() && einstellung({ anforderungen: e.target.value.trim() })} />
-        <small className="ws-muted">Die Entstehungsdokumentation ist kein Zertifikat. Sie zeigt nachvollziehbar, was du diktiert, geschrieben und freigegeben hast.</small>
+        <small className="ws-muted">Das Autorenarchiv enthält Original, alle Fassungen, deine Aufnahmen und das Protokoll. Die Entstehungsdokumentation ist kein Zertifikat. Sie zeigt nachvollziehbar, was du diktiert, geschrieben und freigegeben hast.</small>
       </>}
     </div></div>
   );
