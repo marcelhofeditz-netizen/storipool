@@ -15,3 +15,9 @@ Absender `login@selfpublishbot.de`, solange die Domain bei Resend nicht verifizi
 ## Regal in der App
 Buchdetails (Klappentext, Leseprobe, Hörprobe, Kauf) aus `public/regal/katalog.json`. Neue Bücher dort ergänzen.
 In-App-Kauf erst, wenn die vollen Hörbücher lieferbar sind (`kauf.lieferbar`) und die Produkte in App Store Connect/Play Console angelegt sind.
+
+## Autorenwerkstatt
+Vor jeder Arbeit daran `AUTORENWERKSTATT_SPEC.md` lesen und `AUTORENWERKSTATT_PROGRESS.md` aktualisieren.
+Konzeptpapier: `SELFPUBLISHBOT_MASTER_SPEC.md`; bei Widerspruch gilt Strategie V3.1 (siehe Spec).
+Originaltexte, Fassungen und Ereignisse sind unveränderlich (Trigger in Migration 0100) – nie umgehen.
+Preise/Abos nur hinter Feature Flag, nichts öffentlich ohne Marcels Ok.
