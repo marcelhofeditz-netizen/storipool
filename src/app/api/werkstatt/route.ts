@@ -5,6 +5,7 @@ import { json, nutzerAusAnfrage } from '@/lib/web-nutzer';
 import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, werkstattUebersicht } from '@/lib/werkstatt/daten';
 import { aufnahmeAbschliessen, aufnahmeLink, aufnahmeStarten, fassungSpeichern, freigeben, interviewFrage, lektoratAusfuehren, pruefen } from '@/lib/werkstatt/arbeit';
 import { kostenBuch } from '@/lib/werkstatt/verbrauch';
+import { demoFuerPruefer } from '@/lib/werkstatt/demo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,9 @@ export async function GET(req: Request) {
     if (q.get('abschnitt')) return json(200, await abschnittLesen(db, u.id, q.get('abschnitt')!));
     if (q.get('aufnahme')) return json(200, await aufnahmeLink(db, u.id, q.get('aufnahme')!));
     if (q.get('buch')) return json(200, { ...(await werkstattUebersicht(db, u.id, q.get('buch')!)), kosten: await kostenBuch(db, u.id, q.get('buch')!) });
-    return json(200, { buecher: (await meineBuecher(db, u.id)).filter((b) => b.werkstatt) });
+    let liste = (await meineBuecher(db, u.id)).filter((b) => b.werkstatt);
+    if (!liste.length && (await demoFuerPruefer(db, u).catch(() => false))) liste = (await meineBuecher(db, u.id)).filter((b) => b.werkstatt);
+    return json(200, { buecher: liste });
   } catch (e) {
     return json(404, { error: e instanceof Error ? e.message : 'Nicht gefunden' });
   }
