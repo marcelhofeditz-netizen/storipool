@@ -6,6 +6,7 @@ import type { ConnectorSession } from './session';
 import { SELBSTAUSKUNFT, SELFPUBLISHBOT_INFO, SELFPUBLISHBOT_INSTRUCTIONS, SELFPUBLISHBOT_ORIGIN } from './info';
 import { bestellen, vorschau } from './druck/auftrag';
 import { momente, trennen, verbindungPruefen, verbindungStarten } from './instagram';
+import { fassungSpeichern, freigeben as abschnittFreigeben, lektoratAusfuehren, pruefen as abschnittPruefen } from './werkstatt/arbeit';
 import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, manuskriptImportieren, werkstattUebersicht } from './werkstatt/daten';
 import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, kapitelLaden, kapitelSpeichern, meineBuecher, rohtextSichern } from './buecher';
 
@@ -14,7 +15,7 @@ import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, 
  * selfpublishbot_info, _meine_buecher, _buch_anlegen, _rohtext_sichern, _kapitel_speichern,
  * _buch_lesen, _buch_stand, _herkunft_pruefen, _buch_einreichen (bestaetigt), _buch_uebernehmen,
  * _geschenkbuch (Druckvorschau, Bestell-Link nur mit bestaetigt), _instagram (eigenes Profikonto verbinden und Beiträge als Momente lesen),
- * Autorenwerkstatt: _werkstatt_import, _werkstatt_uebersicht, _werkstatt_abschnitt, _werkstatt_struktur.
+ * Autorenwerkstatt: _werkstatt_import, _uebersicht, _abschnitt, _struktur, _fassung, _lektorat, _pruefen, _freigeben.
  * Protokoll: nie Buchtexte – nur Werkzeug, ok, Buch-ID.
  */
 
@@ -212,6 +213,35 @@ export function buildServer(s: ConnectorSession): McpServer {
     if (!a.zweiter_id) throw new Error('zweiter_id fehlt');
     return abschnitteZusammenfuehren(db(), u, a.abschnitt_id, a.zweiter_id);
   }));
+
+  server.registerTool('selfpublishbot_werkstatt_fassung', {
+    title: 'Selfpublishbot: Eigene Fassung eines Abschnitts sichern',
+    description: 'Sichert die eigenen Worte des Autors zu einem Abschnitt als neue Fassung (nichts wird überschrieben). quelle „diktat“: EXAKTER Wortlaut seines Diktats bzw. seiner gesprochenen Antworten, unverändert mit Füllwörtern. quelle „getippt“: selbst geschriebener Text. quelle „autorenfassung“: seine persönliche Korrektur einer Lektoratsfassung (sein Wortlaut). Nie eigene KI-Formulierungen als Diktat senden.',
+    inputSchema: { abschnitt_id: abschnittId, quelle: z.enum(['diktat', 'getippt', 'autorenfassung']), text: z.string().min(1).max(60_000), basis_id: z.string().uuid().optional() },
+    annotations: rw('Selfpublishbot: Fassung sichern'),
+  }, async (a) => lauf('selfpublishbot_werkstatt_fassung', { abschnitt_id: a.abschnitt_id, quelle: a.quelle }, (u) => fassungSpeichern(db(), u, a.abschnitt_id, {
+    art: a.quelle === 'diktat' ? 'rohtranskript' : a.quelle === 'getippt' ? 'geschrieben' : 'autorenfassung', text: a.text, basis_id: a.basis_id ?? null, modell: a.quelle === 'diktat' ? `chat/${s.clientKind ?? 'ki'}` : null,
+  })));
+
+  server.registerTool('selfpublishbot_werkstatt_lektorat', {
+    title: 'Selfpublishbot: Sprachlektorat eines Abschnitts',
+    description: 'Lektoriert die jüngste eigene Fassung (Diktat/Text) des Autors nach Stufe: 1 Transkription (unverändert), 2 minimal (Standard), 3 redaktionell, 4 kreativ (nur Vorschläge, im Verlagsmodus aus). Liefert Text, Änderungsliste, nicht belegte Aussagen, Rückfragen und Prüfbefunde. Ergebnis dem Autor zeigen bzw. vorlesen; er entscheidet. Nicht selbst nachbessern.',
+    inputSchema: { abschnitt_id: abschnittId, stufe: z.number().int().min(1).max(4).optional(), basis_id: z.string().uuid().optional() },
+    annotations: rw('Selfpublishbot: Lektorat'),
+  }, async (a) => lauf('selfpublishbot_werkstatt_lektorat', { abschnitt_id: a.abschnitt_id, stufe: a.stufe ?? 2 }, (u) => lektoratAusfuehren(db(), u, a.abschnitt_id, { stufe: a.stufe, basis_id: a.basis_id ?? null })));
+
+  server.registerTool('selfpublishbot_werkstatt_pruefen', {
+    title: 'Selfpublishbot: Fassung vor der Freigabe prüfen',
+    description: 'Prüft eine Fassung gegen Diktat und Original: neue Zahlen, Zitate, verlorene Quellen, nicht belegte Aussagen, offene Fragen, generische Stilmuster, Herkunftskategorie. Keine KI-Erkennung in Prozent.',
+    inputSchema: { abschnitt_id: abschnittId, fassung_id: z.string().uuid() }, annotations: ro('Selfpublishbot: Prüfen'),
+  }, async (a) => lauf('selfpublishbot_werkstatt_pruefen', { abschnitt_id: a.abschnitt_id }, (u) => abschnittPruefen(db(), u, a.abschnitt_id, a.fassung_id)));
+
+  server.registerTool('selfpublishbot_werkstatt_freigeben', {
+    title: 'Selfpublishbot: Abschnitt bewusst freigeben',
+    description: 'Gibt eine Fassung als finale Autorenfassung frei. NUR wenn der Autor ausdrücklich „freigeben“ sagt – beiläufige Zustimmung („passt“, „ok“) ist keine Freigabe; im Zweifel nachfragen. Im Verlagsmodus verhindern harte Prüfbefunde die Freigabe.',
+    inputSchema: { abschnitt_id: abschnittId, fassung_id: z.string().uuid(), bestaetigt: z.boolean().describe('true erst nach ausdrücklichem „freigeben“ des Autors') },
+    annotations: { title: 'Selfpublishbot: Freigeben', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, async (a) => lauf('selfpublishbot_werkstatt_freigeben', { abschnitt_id: a.abschnitt_id }, (u) => abschnittFreigeben(db(), u, a.abschnitt_id, a.fassung_id, a.bestaetigt)));
 
   return server;
 }

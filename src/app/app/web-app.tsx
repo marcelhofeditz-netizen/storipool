@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import Werkstatt from './werkstatt';
 
-type Tab = 'chat' | 'buecher' | 'konto';
+type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
 interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; updated_at: string }
 interface Stand { kapitel: { nr: number; titel: string | null; woerter: number }[]; woerter_gesamt: number; rohtexte: number; siegel_name: string | null }
 interface KontoInfo { email: string | null; connector: { url: string; verbunden: string[] } }
@@ -20,7 +21,7 @@ export default function WebApp({ email }: { email: string | null }) {
 
   useEffect(() => {
     const h = (location.hash.slice(1) || 'chat') as Tab;
-    if (['chat', 'buecher', 'konto'].includes(h)) setTab(h);
+    if (['chat', 'werkstatt', 'buecher', 'konto'].includes(h)) setTab(h);
   }, []);
   const wechseln = (t: Tab) => { setTab(t); history.replaceState(null, '', `#${t}`); };
 
@@ -58,13 +59,15 @@ export default function WebApp({ email }: { email: string | null }) {
   return (
     <div className="fbapp">
       <nav className="fbnav">
-        {(['chat', 'buecher', 'konto'] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? 'on' : ''} onClick={() => wechseln(t)}>{{ chat: 'Schreiben', buecher: 'Meine Bücher', konto: 'Konto' }[t]}</button>
+        {(['chat', 'werkstatt', 'buecher', 'konto'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'on' : ''} onClick={() => wechseln(t)}>{{ chat: 'Schreiben', werkstatt: 'Werkstatt', buecher: 'Meine Bücher', konto: 'Konto' }[t]}</button>
         ))}
       </nav>
       {fehler && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin" style={{ borderColor: '#ff8a8a' }}>{fehler}</div></div>}
 
       <div className="fbchat" style={{ display: tab === 'chat' ? 'flex' : 'none' }}><div data-spb-chat data-modus="app" /></div>
+
+      {tab === 'werkstatt' && <Werkstatt />}
 
       {tab === 'buecher' && (
         <div className="fbtab">

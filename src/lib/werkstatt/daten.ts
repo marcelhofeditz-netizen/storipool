@@ -142,3 +142,18 @@ export async function abschnitteZusammenfuehren(db: SupabaseClient, userId: stri
   await ereignis(db, userId, a.buch_id, 'abschnitte_zusammengefuehrt', { aus: [a.id, b.id], neu: data.id }, data.id);
   return { neu: data.id };
 }
+
+/** Abschnitte eines Kapitels (kurz) */
+export async function kapitelAbschnitte(db: SupabaseClient, userId: string, buchId: string, kapitelNr: number) {
+  await eigenesBuch(db, userId, buchId);
+  const { data } = await db.from('spb_abschnitte').select('id, kapitel_nr, pos, status').eq('buch_id', buchId).eq('kapitel_nr', kapitelNr).neq('status', 'archiviert').order('pos');
+  return (data ?? []) as { id: string; kapitel_nr: number; pos: number; status: string }[];
+}
+
+/** Nächster Abschnitt in Lesereihenfolge nach einem Abschnitt (null am Buchende) */
+export async function naechsterAbschnitt(db: SupabaseClient, userId: string, buchId: string, nachId: string): Promise<string | null> {
+  const ab = await aktive(db, buchId);
+  await eigenesBuch(db, userId, buchId);
+  const i = ab.findIndex((a) => a.id === nachId);
+  return ab[i + 1]?.id ?? null;
+}
