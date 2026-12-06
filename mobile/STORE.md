@@ -47,3 +47,8 @@ Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_
 - Bücher im öffentlichen Regal lassen sich melden und ausblenden (Guideline 1.2), Meldungen landen in `spb_meldungen`.
 - Keine Kauf-/Preis-Links in der App (Guideline 3.1.1).
 - App-Icon im Familien-Stil (Bücherwurm im weißen Rahmen auf Schwarz).
+
+## Stand 06.12.2026
+- iOS 1.3.0 (8) zur Prüfung eingereicht; App-Datenschutz um „Audiodaten“ ergänzt (verknüpft, App-Funktion, kein Tracking).
+- Android: erster Produktions-Release 1.3.0 (8), Länder Deutschland, Österreich, Schweiz; Datensicherheit um „Sprach- oder Tonaufnahmen“ ergänzt. Bundle per Browser hochgeladen, weil das Secret PLAY_SERVICE_ACCOUNT_JSON fehlt ([play] legt nur das .aab im Branch app-dateien ab).
+- Prüfkonto bekommt beim ersten Öffnen der Werkstatt automatisch ein Demo-Manuskript (src/lib/werkstatt/demo.ts).
