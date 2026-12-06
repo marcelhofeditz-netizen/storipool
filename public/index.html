@@ -63,6 +63,30 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 .fbc-send,.fbc-btn{border-radius:12px!important;letter-spacing:0!important;text-transform:none!important;font:600 14px Inter,system-ui,sans-serif!important;color:#1D1D1F!important}
 .fbc textarea,.fbc input{background:#fff!important;color:#1D1D1F!important;border:1px solid #E5E5EA!important;border-radius:12px!important}
 .fbc-status,.fbc-foot,.fbc-foot a{color:#6E6E73!important}.fbc-f{color:#D70015!important}
+.sp-hero .hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;max-width:1180px;margin:0 auto;padding-left:24px;padding-right:24px}
+.sp-hero{max-width:none!important;width:auto!important;margin:0!important;text-align:left!important}
+.sp-hero .spc textarea{min-height:52px}
+.sp-hero h1{font-size:clamp(38px,4.8vw,64px);line-height:1.02;letter-spacing:-.03em;margin:10px 0 18px;font-family:Inter,system-ui,sans-serif;text-transform:none}
+.sp-hero .akzent-t{color:#E05BD0}.sp-hero .kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#6E6E73}
+.sp-hero .lead{font-size:19px;line-height:1.55;max-width:34rem}.sp-hero .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.sp-hero .btn{padding:14px 22px}
+@media(max-width:900px){.sp-hero .hero-grid{grid-template-columns:minmax(0,1fr)!important;gap:28px}}
+.spc{background:#fff!important;border:1px solid #E5E5EA!important;color:#1D1D1F!important;border-radius:22px!important;overflow:hidden;font-family:Inter,-apple-system,system-ui,sans-serif!important;text-align:left}
+.spc-head,.spc-beta,.spc-in,.spc-foot{border-color:#E5E5EA!important}
+.spc-title{letter-spacing:0!important;text-transform:none!important;font-size:14px!important;font-weight:600!important}
+.spc-beta{background:#F5F5F7!important;color:#3A3A3C!important}
+.spc-u{background:#1D1D1F!important;color:#fff!important;border-radius:18px!important}
+.spc-a,.spc-typing{background:#F2F2F7!important;border:0!important;color:#1D1D1F!important;border-radius:18px!important}
+.spc-chip{border-color:#E5E5EA!important;color:#1D1D1F!important;background:#fff!important;border-radius:999px!important}
+.spc-foto,.spc-datei,.spc-send,.spc-btn,.spc-login{border-radius:12px!important;letter-spacing:0!important;text-transform:none!important;font:600 14px Inter,system-ui,sans-serif!important}
+.spc-send{background:#E05BD0!important;color:#fff!important;border-color:#E05BD0!important}
+.spc textarea,.spc input{background:#fff!important;color:#1D1D1F!important;border:1px solid #E5E5EA!important;border-radius:12px!important}
+.spc-status,.spc-foot,.spc-foot a,.spc-clear{color:#6E6E73!important}
+.btn{border-radius:14px!important;text-transform:none!important;letter-spacing:0!important;font-size:15px!important;font-weight:600!important}
+.btn:not(.btn-primary){border:1px solid #1D1D1F!important;background:#fff!important;color:#1D1D1F!important}
+.logo,.logo span{letter-spacing:-.01em!important;text-transform:none!important;font-weight:700!important;font-size:18px!important}
+.sp-hero,.sp-hero .wrap{text-align:left}.sp-hero .row{justify-content:flex-start}
+.eyebrow{letter-spacing:.18em}
 </style>
 </head>
 <body>
@@ -73,12 +97,24 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 <a href="/#buecher">Regal</a>
 <a href="/preise.html">Preise</a>
 <a href="/app">Meine Bücher</a>
-<a class="btn btn-primary" href="/#bot">Buch schreiben</a>
+<a class="btn btn-primary" href="/#start">Buch schreiben</a>
 </nav>
 </div>
 </header>
 <main>
-<section class="bot hero2" id="bot">
+<section class="hero sp-hero" id="start">
+<div class="hero-media"><video autoplay muted loop playsinline poster="/assets/hero.webp" aria-hidden="true"><source src="/assets/hero.mp4" type="video/mp4"></video></div>
+<div class="wrap hero-grid">
+<div>
+<p class="kicker">Buch · Hörbuch · Self-Publishing</p>
+<h1>Dein Buch.<br><span class="akzent-t">Im Chat geschrieben.</span></h1>
+<p class="lead">Ich bin Bernd, der Bücherwurm vom Selfpublishbot. Erzähl mir deine Geschichte oder tipp sie ein – ich helfe dir, daraus ein Buch und Hörbuch zu machen. Die Rechte bleiben bei dir.</p>
+<div class="row"><a class="btn btn-primary" href="/app">Kostenlos starten</a><a class="btn" href="/connector.html">In Claude oder ChatGPT nutzen</a></div>
+</div>
+<div id="chat"><div data-spb-chat style="width:100%"></div><script defer src="/assets/web-chat.js"></script></div>
+</div>
+</section>
+<section class="bot hero2" id="bot" hidden style="display:none">
 <h1 class="sr-only">Selfpublishbot – erzähl Bernd deine Geschichte und veröffentliche dein Buch mit KI</h1>
 <figure class="bernd" id="bernd"><img src="/assets/bernd.webp" width="720" height="395" alt="Bernd, der Bücherwurm vom Selfpublishbot – ein kleiner Roboter mit Brille und Füller auf einem offenen Buch" fetchpriority="high"></figure>
 <div class="stage">
@@ -118,11 +154,7 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 </div>
 </section>
 
-<section id="chat" class="wrap block" style="padding-top:64px">
-<div class="sectitle"><p class="eyebrow">Chat</p><h2 class="serif">Schreib dein Buch im Chat</h2></div>
-<div data-spb-chat style="width:100%;max-width:640px"></div>
-<script defer src="/assets/web-chat.js"></script>
-</section>
+
 
 <section id="buecher" class="wrap block" style="padding-top:64px">
 <div class="sectitle"><p class="eyebrow">Regal</p><h2 class="serif">Lesen und hören</h2></div>
@@ -193,7 +225,7 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 <section id="start" class="final">
 <h2 class="serif">In jedem Menschen wartet ein Buch.</h2>
 <div class="row" style="margin-top:28px;gap:12px;flex-wrap:wrap;justify-content:center">
-<a class="btn btn-primary" href="#bot">Jetzt erzählen</a>
+<a class="btn btn-primary" href="#start">Jetzt erzählen</a>
 <a class="btn btn-ghost" href="/connector.html">Claude &amp; ChatGPT</a>
 </div>
 </section>
@@ -344,7 +376,7 @@ a1.innerHTML='<div class="av">MH</div><div><h3>Dr. Marcel Hofeditz</h3><p class=
 au.appendChild(a1);
 mine.forEach(function(b){var s=document.createElement('button');s.type='button';s.style.cssText='background:none;border:0;padding:0;cursor:pointer';s.setAttribute('aria-label',b.title+' öffnen');s.innerHTML=cover(b,true);s.onclick=function(){openBook(b);};a1.querySelector('#auBooks').appendChild(s);});
 var a2=document.createElement('div');a2.className='au you2';
-a2.innerHTML='<div class="av">+</div><div><h3>Dein Name hier</h3><p class="r">Werde Autor:in</p><p>Jeder Mensch hat ein Buch in sich. Erzähl es dem Bot in einem Satz – und steh bald selbst in diesem Regal.</p><div class="row" style="justify-content:flex-start;margin-top:14px"><a class="btn btn-primary" href="#bot">Jetzt starten</a></div></div>';
+a2.innerHTML='<div class="av">+</div><div><h3>Dein Name hier</h3><p class="r">Werde Autor:in</p><p>Jeder Mensch hat ein Buch in sich. Erzähl es dem Bot in einem Satz – und steh bald selbst in diesem Regal.</p><div class="row" style="justify-content:flex-start;margin-top:14px"><a class="btn btn-primary" href="#start">Jetzt starten</a></div></div>';
 au.appendChild(a2);
 
 /* ---------- Steps ---------- */
