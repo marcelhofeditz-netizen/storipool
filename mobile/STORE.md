@@ -50,5 +50,5 @@ Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_
 
 ## Stand 06.12.2026
 - iOS 1.3.0 (8) zur Prüfung eingereicht; App-Datenschutz um „Audiodaten“ ergänzt (verknüpft, App-Funktion, kein Tracking).
-- Android: erster Produktions-Release 1.3.0 (8), Länder Deutschland, Österreich, Schweiz; Datensicherheit um „Sprach- oder Tonaufnahmen“ ergänzt. Bundle per Browser hochgeladen, weil das Secret PLAY_SERVICE_ACCOUNT_JSON fehlt ([play] legt nur das .aab im Branch app-dateien ab).
+- Android: erster Produktions-Release 1.3.0 (8), Länder Deutschland, Österreich, Schweiz; Datensicherheit um „Sprach- oder Tonaufnahmen“ ergänzt. Bundle 1.3.0 per Browser hochgeladen. Seit 06.12.2026 automatisch: [play] reicht den neuesten Build per EAS Submit in die Produktion ein (Play-Schlüssel play-publisher@offmarketpool-512315 in den Expo-Credentials).
 - Prüfkonto bekommt beim ersten Öffnen der Werkstatt automatisch ein Demo-Manuskript (src/lib/werkstatt/demo.ts).

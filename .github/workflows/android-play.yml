@@ -3,7 +3,7 @@ name: Selfpublishbot Android → Google Play
 # Holt den neuesten fertigen Android-Build von EAS, legt das .aab im Branch app-dateien ab
 # (für den einmaligen ersten Upload in der Play Console) und gibt ihn – sobald Google das
 # Paket kennt – direkt in die Play-Produktion. Der Play-Schlüssel kommt aus dem
-# GitHub-Secret PLAY_SERVICE_ACCOUNT_JSON (trägt Marcel selbst ein).
+# Expo-Credentials (Google Service Account play-publisher@offmarketpool-512315, seit 06.12.2026 zugeordnet).
 # Start: Push auf main mit [play] in der Commit-Nachricht (Claude-Sitzungen dürfen keine
 # Workflows direkt starten) oder von Hand.
 on:
@@ -45,6 +45,8 @@ jobs:
           URL=$(node -p "require('/tmp/b.json')[0].artifacts.buildUrl")
           VC=$(node -p "require('/tmp/b.json')[0].appBuildVersion")
           VN=$(node -p "require('/tmp/b.json')[0].appVersion")
+          BID=$(node -p "require('/tmp/b.json')[0].id")
+          echo "BID=$BID" >> $GITHUB_ENV
           curl -sSL -o "$RUNNER_TEMP/selfpublishbot.aab" "$URL"
           echo "VC=$VC" >> $GITHUB_ENV; echo "VN=$VN" >> $GITHUB_ENV
           ls -la "$RUNNER_TEMP/selfpublishbot.aab"
@@ -54,22 +56,7 @@ jobs:
           cd $RUNNER_TEMP/dateien && git init -q && git checkout -q -b app-dateien
           git -c user.name=github-actions -c user.email=actions@github.com add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Android-Bundle $VN ($VC)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" app-dateien
-      - name: Google-Play-Schlüssel
-        env:
-          PLAY_SECRET: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      - name: Google Play – in die Produktion (EAS Submit, Schlüssel liegt in den Expo-Credentials)
+        working-directory: mobile
         run: |
-          if [ -n "$PLAY_SECRET" ]; then printf '%s' "$PLAY_SECRET" > /tmp/play.json; echo "PLAY_OK=1" >> $GITHUB_ENV; echo "Play-Schlüssel ok"
-          else echo "::warning::Secret PLAY_SERVICE_ACCOUNT_JSON fehlt – nur das .aab liegt im Branch app-dateien"; fi
-      - name: Google Play – in die Produktion
-        if: env.PLAY_OK == '1'
-        continue-on-error: true
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJson: /tmp/play.json
-          packageName: de.selfpublishbot.app
-          releaseFiles: ${{ runner.temp }}/selfpublishbot.aab
-          track: production
-          status: completed
-      - name: Schlüssel löschen
-        if: always()
-        run: rm -f /tmp/play.json
+          eas submit --platform android --profile production --id "$BID" --non-interactive
