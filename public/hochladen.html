@@ -72,4 +72,4 @@ document.getElementById('go').onclick=async()=>{const jobs=[];for(const [id,buch
   for(let i=0;i<parts.length;i++){const name=parts.length>1?base+'_Teil_'+String(i+1).padStart(2,'0')+ext:f.name;st.textContent=log+'Lade '+name+(parts.length>1?' ('+(i+1)+'/'+parts.length+')':'')+' …';await put(await sign(buch,name),f.slice(parts[i][0],parts[i][1],type),type);}
   log+='✓ '+f.name+(parts.length>1?' – in '+parts.length+' Teilen':'')+'\n';}catch(e){log+='✗ '+f.name+': '+e.message+'\n';}}
  st.textContent=log+'Fertig. Du kannst Claude jetzt Bescheid sagen.';};
-</script></body></html>
+</script><script defer src="/_vercel/insights/script.js"></script></body></html>
