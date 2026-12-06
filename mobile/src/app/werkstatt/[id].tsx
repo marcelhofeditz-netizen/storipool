@@ -323,7 +323,7 @@ const s = StyleSheet.create({
   zeit: { color: C.weiss, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] },
   mikro: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: C.weiss, alignItems: 'center', justifyContent: 'center' },
   mikroAn: { backgroundColor: C.fehler, borderColor: C.fehler },
-  feld: { borderWidth: 1, borderColor: C.linie, color: C.weiss, padding: 12, minHeight: 220, fontSize: 16, lineHeight: 24, marginTop: 8, marginBottom: 12 },
+  feld: { borderRadius: 22, borderWidth: 1, borderColor: C.linie, color: C.weiss, padding: 12, minHeight: 220, fontSize: 16, lineHeight: 24, marginTop: 8, marginBottom: 12 },
   klein: { color: C.grau, fontSize: 12, lineHeight: 17, marginTop: 10 },
   stufe: { width: 52, height: 44, borderWidth: 1, borderColor: C.weiss, alignItems: 'center', justifyContent: 'center' },
   stufeT: { color: C.weiss, fontWeight: '800', fontSize: 16 },

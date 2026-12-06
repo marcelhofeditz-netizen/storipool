@@ -114,7 +114,7 @@ export default function Werkstatt() {
 const s = StyleSheet.create({
   klein: { color: C.grau, fontSize: 12, lineHeight: 17, marginTop: 12 },
   reihe: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 },
-  chip: { borderWidth: 1, borderColor: C.linie, paddingVertical: 8, paddingHorizontal: 12, maxWidth: '100%' },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: C.linie, paddingVertical: 8, paddingHorizontal: 12, maxWidth: '100%' },
   chipAn: { backgroundColor: C.gold, borderColor: C.gold },
   chipT: { color: C.weiss, fontSize: 13, fontWeight: '600' },
   tag: { fontSize: 10, letterSpacing: 2, fontWeight: '800', color: C.weiss, marginBottom: 10 },
@@ -128,7 +128,7 @@ const s = StyleSheet.create({
   kapKopf: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   kapT: { flex: 1, color: C.weiss, fontSize: 15 },
   kapZ: { color: C.grau, fontSize: 12, fontVariant: ['tabular-nums'] },
-  nr: { width: 40, height: 40, borderWidth: 1, borderColor: C.linie, alignItems: 'center', justifyContent: 'center' },
+  nr: { borderRadius: 14, width: 40, height: 40, borderWidth: 1, borderColor: C.linie, alignItems: 'center', justifyContent: 'center' },
   nrArbeit: { borderColor: C.weiss, borderWidth: 1.5 },
   nrFertig: { backgroundColor: C.gold, borderColor: C.gold },
   nrT: { color: C.weiss, fontWeight: '700', fontVariant: ['tabular-nums'] },

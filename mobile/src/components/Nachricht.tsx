@@ -24,11 +24,11 @@ const md = StyleSheet.create({
   body: { fontSize: 17, lineHeight: 25, color: C.weiss, fontFamily: 'Georgia' },
   strong: { fontWeight: '700' },
   link: { color: C.gold, textDecorationLine: 'underline', fontWeight: '700' },
-  table: { borderWidth: 1, borderColor: C.linie, marginVertical: 8 },
+  table: { borderRadius: 10, borderWidth: 1, borderColor: C.linie, marginVertical: 8 },
   th: { padding: 6, backgroundColor: C.dunkel },
   td: { padding: 6, borderTopWidth: 1, borderColor: C.linie },
   code_inline: { backgroundColor: C.dunkel, color: C.weiss, fontFamily: 'Menlo' },
-  fence: { backgroundColor: C.dunkel, color: C.weiss, borderWidth: 0, fontSize: 13 },
+  fence: { borderRadius: 10, backgroundColor: C.dunkel, color: C.weiss, borderWidth: 0, fontSize: 13 },
   heading1: { fontSize: 20, fontWeight: '800', marginTop: 8 },
   heading2: { fontSize: 18, fontWeight: '800', marginTop: 8 },
   heading3: { fontSize: 16, fontWeight: '800', marginTop: 6 },
@@ -79,9 +79,9 @@ export const Nachricht = memo(function Nachricht({ m, tippen = false }: { m: Cha
 
 const s = StyleSheet.create({
   nutzerZeile: { alignItems: 'flex-end', marginVertical: 6 },
-  nutzer: { backgroundColor: C.gold, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '85%' },
+  nutzer: { borderRadius: 20, backgroundColor: C.gold, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '85%' },
   nutzerText: { color: C.schwarz, fontSize: 16, lineHeight: 22 },
   bot: { marginVertical: 8, paddingRight: 12 },
-  tool: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: C.linie, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6 },
-  toolText: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', color: C.weiss },
+  tool: { borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: C.linie, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6 },
+  toolText: { fontSize: 12, fontWeight: '700', color: C.weiss },
 });

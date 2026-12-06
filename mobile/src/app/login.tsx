@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { signIn } from '../lib/auth';
 import { LINKS } from '../lib/config';
@@ -27,7 +27,8 @@ export default function Login() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.schwarz }}>
       <ScrollView contentContainerStyle={s.wrap}>
-        <View style={s.kopf}><Logo size={44} /><Text style={s.marke}>SELFPUBLISHBOT</Text></View>
+        <View style={s.kopf}><Logo size={44} /><Text style={s.marke}>Selfpublishbot</Text></View>
+        <Image source={require('../../assets/hero.jpg')} style={s.hero} resizeMode="cover" accessibilityIgnoresInvertColors />
         <Bernd breite={260} style={{ alignSelf: 'center', marginTop: -16, marginBottom: 8 }} />
         <Text style={eyebrow}>Die Bibliothek der erzählten Leben</Text>
         <Text style={[titel, { marginTop: 8 }]}>Erzähl dein Buch.{'\n'}<Text style={{ color: C.gold }}>Es schreibt sich.</Text></Text>
@@ -54,10 +55,11 @@ export default function Login() {
 
 const s = StyleSheet.create({
   wrap: { flexGrow: 1, padding: 24, paddingBottom: 32 },
-  kopf: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 },
-  marke: { fontSize: 16, fontWeight: '800', letterSpacing: 4, color: C.weiss },
+  kopf: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
+  hero: { width: '100%', height: 180, borderRadius: 22, backgroundColor: '#0B0B0D', marginBottom: 26 },
+  marke: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2, color: C.weiss },
   punkt: { flexDirection: 'row', gap: 14 },
-  nr: { width: 28, height: 28, borderWidth: 1.5, borderColor: C.gold, color: C.gold, textAlign: 'center', lineHeight: 25, fontWeight: '800' },
+  nr: { borderRadius: 14, width: 28, height: 28, backgroundColor: C.dunkel, color: C.weiss, overflow: 'hidden', textAlign: 'center', lineHeight: 25, fontWeight: '800' },
   pt: { fontSize: 17, color: C.weiss, fontFamily: 'Georgia' },
   pd: { fontSize: 15, color: C.grau, marginTop: 2, lineHeight: 21 },
   fehler: { color: C.fehler, marginTop: 12, textAlign: 'center' },

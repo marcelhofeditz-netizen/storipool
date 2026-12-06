@@ -157,7 +157,7 @@ export default function Chat() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.schwarz }} edges={['top']}>
       <View style={s.kopf}>
-        <Logo size={28} /><Text style={s.marke}>SELFPUBLISHBOT</Text><View style={{ flex: 1 }} />
+        <Logo size={28} /><Text style={s.marke}>Selfpublishbot</Text><View style={{ flex: 1 }} />
         {verlauf.length > 0 && <Pressable onPress={neuerChat} hitSlop={12} accessibilityLabel="Neuer Chat"><Ionicons name="create-outline" size={24} color={C.weiss} /></Pressable>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -237,25 +237,25 @@ export default function Chat() {
 
 const s = StyleSheet.create({
   kopf: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.linie },
-  marke: { fontWeight: '800', letterSpacing: 6, fontSize: 14, color: C.weiss },
+  marke: { fontWeight: '700', letterSpacing: -0.2, fontSize: 14, color: C.weiss },
   leer: { flexGrow: 1, padding: 22, justifyContent: 'center' },
-  karte: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
+  karte: { borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
   karteU: { fontSize: 13, color: C.grau, marginTop: 2, lineHeight: 18 },
   reihe: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  chip: { borderWidth: 1.5, borderColor: C.linie, paddingVertical: 10, paddingHorizontal: 14 },
+  chip: { borderRadius: 999, borderWidth: 1.5, borderColor: C.linie, paddingVertical: 10, paddingHorizontal: 14 },
   chipAn: { backgroundColor: C.gold, borderColor: C.gold },
   chipT: { color: C.weiss, fontWeight: '700', fontSize: 15 },
   link: { color: C.grau, textDecorationLine: 'underline', textAlign: 'center', fontSize: 14 },
   leerText: { fontSize: 16, color: C.grau, marginTop: 10, lineHeight: 23 },
-  vorschlag: { borderWidth: 1.5, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
+  vorschlag: { borderRadius: 14, borderWidth: 1, borderColor: C.linie, paddingVertical: 13, paddingHorizontal: 14 },
   vorschlagText: { fontSize: 16, color: C.weiss, fontFamily: 'Georgia' },
-  kiTipp: { marginTop: 28, alignItems: 'center' },
+  kiTipp: { borderRadius: 14, marginTop: 28, alignItems: 'center' },
   kiTippTitel: { fontSize: 13, color: C.grau },
   kiTippText: { fontSize: 14, color: C.grau, marginTop: 4, lineHeight: 19 },
   denken: { color: C.grau, fontStyle: 'italic', marginVertical: 10 },
   eingabe: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderColor: C.linie },
-  feld: { flex: 1, minHeight: 44, maxHeight: 140, borderWidth: 1, borderColor: C.linie, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: C.weiss },
-  rund: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  feld: { borderRadius: 22, flex: 1, minHeight: 44, maxHeight: 140, borderWidth: 1, borderColor: C.linie, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: C.weiss },
+  rund: { borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   senden: { backgroundColor: C.gold },
   hoert: { backgroundColor: '#B23A2E' },
 });

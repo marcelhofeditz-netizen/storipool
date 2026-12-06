@@ -57,7 +57,7 @@ export default function Konto() {
 const s = StyleSheet.create({
   abschnitt: { marginTop: 28, marginBottom: 8 },
   text: { color: C.weiss, fontSize: 15, lineHeight: 22 },
-  adresse: { borderWidth: 1, borderColor: C.linie, backgroundColor: C.dunkel, padding: 12, marginTop: 10 },
+  adresse: { borderRadius: 12, borderWidth: 1, borderColor: C.linie, backgroundColor: C.dunkel, padding: 12, marginTop: 10 },
   code: { color: C.weiss, fontFamily: 'Menlo', fontSize: 13 },
   klein: { color: C.grau, fontSize: 12, marginTop: 28, textAlign: 'center', lineHeight: 18 },
   link: { textDecorationLine: 'underline', color: C.weiss },

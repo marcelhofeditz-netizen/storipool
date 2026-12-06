@@ -19,9 +19,9 @@ export function Knopf({ titel, onPress, art = 'voll', laedt, style, deaktiviert 
 }
 
 const s = StyleSheet.create({
-  base: { minHeight: 52, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  base: { borderRadius: 14, minHeight: 52, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   voll: { backgroundColor: C.gold },
   rahmen: { borderWidth: 1.5, borderColor: C.weiss, backgroundColor: 'transparent' },
   text: { backgroundColor: 'transparent', minHeight: 44 },
-  label: { fontSize: 15, fontWeight: '700', letterSpacing: 1.4, textTransform: 'uppercase' },
+  label: { fontSize: 15, fontWeight: '700' },
 });

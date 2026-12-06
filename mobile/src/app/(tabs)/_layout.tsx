@@ -10,7 +10,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: C.gold,
         tabBarInactiveTintColor: '#B0B0B0',
         tabBarStyle: { borderTopColor: C.linie, backgroundColor: C.schwarz },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Erzählen', tabBarIcon: ({ color, size }) => <Ionicons name="mic-outline" color={color as string} size={size} /> }} />

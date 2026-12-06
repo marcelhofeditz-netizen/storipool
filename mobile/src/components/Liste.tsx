@@ -21,13 +21,13 @@ export function Zeile({ titel, unter, rechts, rechtsUnter, tag }: { titel: strin
 export function Hinweis({ children }: { children: ReactNode }) { return <View style={s.hin}><Text style={s.hinT}>{children}</Text></View>; }
 
 const s = StyleSheet.create({
-  kpi: { flex: 1, borderWidth: 1, borderColor: C.linie, padding: 14 },
-  kl: { fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: C.grau },
+  kpi: { borderRadius: 14, flex: 1, borderWidth: 1, borderColor: C.linie, padding: 14 },
+  kl: { fontSize: 10, color: C.grau },
   kw: { fontSize: 20, fontWeight: '800', color: C.weiss, marginTop: 6, fontVariant: ['tabular-nums'] },
   zeile: { flexDirection: 'row', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderColor: C.linie },
   t: { fontSize: 15, color: C.weiss, fontVariant: ['tabular-nums'] },
   u: { fontSize: 12, color: C.grau, marginTop: 2 },
   tag: { fontSize: 10, color: C.gold, fontWeight: '800' },
-  hin: { borderLeftWidth: 3, borderColor: C.gold, backgroundColor: C.dunkel, padding: 12, marginVertical: 6 },
+  hin: { borderRadius: 12, backgroundColor: C.dunkel, padding: 12, marginVertical: 6 },
   hinT: { color: C.weiss, fontSize: 14, lineHeight: 20 },
 });
