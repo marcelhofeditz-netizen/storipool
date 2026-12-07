@@ -12,6 +12,8 @@ import { profilLesen, profilSpeichern, profilVorschlagen, ProfilSchema } from '.
 import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, manuskriptImportieren, werkstattUebersicht } from './werkstatt/daten';
 import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, kapitelLaden, kapitelSpeichern, meineBuecher, rohtextSichern } from './buecher';
 import { partnerbereichRegistrieren } from './partnerbereich-werkzeug';
+import { freigeben as verlageFreigeben, standAutor as verlageStand, zurueckziehen as verlageZurueck } from './verlage-dienst';
+import { verlageEinwilligungText } from './verlage';
 
 /**
  * Tools (alle an das angemeldete Konto gebunden):
@@ -19,6 +21,7 @@ import { partnerbereichRegistrieren } from './partnerbereich-werkzeug';
  * _buch_lesen, _buch_stand, _herkunft_pruefen, _buch_einreichen (bestaetigt), _buch_uebernehmen,
  * _geschenkbuch (Druckvorschau, Bestell-Link nur mit bestaetigt), _instagram (eigenes Profikonto verbinden und Beiträge als Momente lesen),
  * Autorenwerkstatt: _werkstatt_import, _uebersicht, _abschnitt, _struktur, _fassung, _lektorat, _pruefen, _freigeben.
+ * Verlage: _verlage (Buch mit Exposé + Leseprobe für freigeschaltete Verlage/Agenturen freigeben, nur mit Einwilligung).
  * Protokoll: nie Buchtexte – nur Werkzeug, ok, Buch-ID.
  */
 
@@ -267,6 +270,28 @@ export function buildServer(s: ConnectorSession): McpServer {
     inputSchema: { abschnitt_id: abschnittId, fassung_id: z.string().uuid(), bestaetigt: z.boolean().describe('true erst nach ausdrücklichem „freigeben“ des Autors') },
     annotations: { title: 'Selfpublishbot: Freigeben', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async (a) => lauf('selfpublishbot_werkstatt_freigeben', { abschnitt_id: a.abschnitt_id }, (u) => abschnittFreigeben(db(), u, a.abschnitt_id, a.fassung_id, a.bestaetigt)));
+
+  server.registerTool('selfpublishbot_verlage', {
+    title: 'Selfpublishbot: Buch Verlagen zeigen',
+    description: 'Buch freigeschalteten Verlagen und Literaturagenturen zeigen – nur auf Wunsch des Autors. Aktionen: pruefen (Einwilligungstext, Zahl der Verlage, Stand), freigeben (buch_id, expose: 200–4000 Zeichen, gemeinsam mit dem Autor geschrieben und von ihm bestätigt – worum es geht, für wen, was besonders ist, wie weit das Buch ist; ohne E-Mail/Telefon; leseprobe: bis zu 3 Kapitelnummern, sonst die ersten; einwilligung: true erst nach Vorlesen des Einwilligungstexts und ausdrücklichem Ja), stand (Interesse von Verlagen mit Nachricht), zurueckziehen. Keine Verlagszusagen, keine Versprechen; Rechte bleiben beim Autor; Verträge prüft der Autor selbst (keine Rechtsberatung).',
+    inputSchema: {
+      aktion: z.enum(['pruefen', 'freigeben', 'stand', 'zurueckziehen']), buch_id: buchId,
+      expose: z.string().max(4000).optional(), leseprobe: z.array(z.number().int().min(0)).max(3).optional(), einwilligung: z.boolean().optional(),
+    },
+    annotations: { title: 'Selfpublishbot: Verlage', readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  }, async (a) => lauf('selfpublishbot_verlage', { aktion: a.aktion, buch_id: a.buch_id }, async (u) => {
+    if (a.aktion === 'pruefen') {
+      const b = await eigenesBuch(db(), u, a.buch_id);
+      return { ...(await verlageStand(u, a.buch_id)), einwilligung_text: verlageEinwilligungText(b.titel), genre: b.genre, hinweis: b.genre ? undefined : 'Ohne Genre sehen nur Verlage ohne Programm-Einschränkung das Buch – Genre beim Autor erfragen.' };
+    }
+    if (a.aktion === 'freigeben') {
+      if (!a.einwilligung) throw new Error('Erst den Einwilligungstext vorlesen (aktion pruefen) und das ausdrückliche Ja des Autors einholen (einwilligung: true).');
+      if (!a.expose) throw new Error('expose fehlt.');
+      return verlageFreigeben(u, a.buch_id, { expose: a.expose, leseprobe: a.leseprobe });
+    }
+    if (a.aktion === 'zurueckziehen') return verlageZurueck(u, a.buch_id);
+    return verlageStand(u, a.buch_id);
+  }));
 
   if (s.email) partnerbereichRegistrieren(server, s, { text, fehler, protokoll: (tool, ok, args) => protokoll(s, tool, ok, args) });
   return server;

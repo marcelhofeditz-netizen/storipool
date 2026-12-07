@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation';
 import { cookieNutzer } from '@/lib/web-nutzer';
 import { istAdmin } from '@/lib/admin';
 import { BOT, PARTNER_ARTEN } from '@/lib/partner-config';
-import { anfragenListe, dateienListe, partnerFuerEmail, partnerListe, partnerMitRecht } from '@/lib/partnerbereich-dienst';
+import { dateienListe, partnerFuerEmail, partnerListe, partnerMitRecht } from '@/lib/partnerbereich-dienst';
 import { DATEI_ARTEN, preiseAlsText, profilCheckliste } from '@/lib/partnerbereich';
 import { UEBERGABE_ARTEN } from '@/lib/partner-config';
 import Hochladen from './hochladen';
+import { manuskripteFuer } from '@/lib/verlage-dienst';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: `Partnerbereich · ${BOT.name}`, robots: { index: false, follow: false } };
@@ -95,7 +96,7 @@ export default async function Partnerbereich({ searchParams }: { searchParams: P
     );
   }
 
-  const [dateien, anfragen, eigene] = await Promise.all([dateienListe(p.id), anfragenListe(p.id), partnerFuerEmail(n.email)]);
+  const [dateien, eigene, manuskripte] = await Promise.all([dateienListe(p.id), partnerFuerEmail(n.email), p.aktiv || admin ? manuskripteFuer(p) : Promise.resolve([])]);
   const check = profilCheckliste(p, dateien);
   const fertig = check.filter((c) => c.erledigt).length;
   return (
@@ -146,13 +147,15 @@ export default async function Partnerbereich({ searchParams }: { searchParams: P
       </form>
 
       <section style={st.karte}>
-        <h2 style={{ fontSize: 18, marginTop: 0 }}>Anfragen</h2>
-        {anfragen.length === 0 ? <p style={st.klein}>Noch keine. Sobald du freigeschaltet bist, schicken wir dir passende Manuskripte per Mail.</p> : anfragen.map((a) => (
-          <p key={a.id} style={{ margin: '8px 0' }}>
-            <a href={a.link} style={{ color: '#111', fontWeight: 600 }}>{a.kunde}</a> <span style={st.klein}>· {new Date(a.am).toLocaleDateString('de-DE')} · {a.status === 'beendet' ? 'beendet' : a.wartet ? 'wartet auf deine Antwort' : 'läuft'}</span><br />
-            <span style={{ fontSize: 14 }}>{a.zusammenfassung}</span>
-          </p>
-        ))}
+        <h2 style={{ fontSize: 18, marginTop: 0 }}>Manuskripte für dich</h2>
+        {!p.aktiv && !admin ? <p style={st.klein}>Sobald du freigeschaltet bist, siehst du hier Bücher, deren Autorinnen und Autoren sie für Verlage freigegeben haben – passend zu deinen Genres. Neue Manuskripte bekommst du zusätzlich per Mail.</p>
+          : manuskripte.length === 0 ? <p style={st.klein}>Gerade kein freigegebenes Manuskript, das zu deinen Genres passt. Neue bekommst du per Mail.</p>
+          : manuskripte.map((m) => (
+            <p key={m.id} style={{ margin: '10px 0' }}>
+              <a href={`/partner/manuskript/${m.id}`} style={{ color: '#111', fontWeight: 600 }}>„{m.titel}“</a> <span style={st.klein}>· {m.autor}{m.genre ? ` · ${m.genre}` : ''}{m.interesse_gemeldet ? ' · Interesse gemeldet' : ''}</span><br />
+              <span style={{ fontSize: 14 }}>{m.kurz}{m.kurz.length >= 280 ? ' …' : ''}</span>
+            </p>
+          ))}
       </section>
 
       {admin && (

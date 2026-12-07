@@ -6,6 +6,7 @@ import type { ConnectorSession } from './session';
 import { istAdmin } from './admin';
 import { BOT, PARTNER_ARTEN } from './partner-config';
 import { UEBERGABE_ARTEN } from './partner-config';
+import { interesseMelden, manuskript, manuskripteFuer } from './verlage-dienst';
 import { DATEI_ARTEN, profilCheckliste, type PreisPosition } from './partnerbereich';
 import {
   anfragenListe, dateienListe, dateiInhalt, partnerAnlegen, partnerEinladen, partnerFreischalten, partnerFuerEmail,
@@ -23,9 +24,9 @@ export function partnerbereichRegistrieren(server: McpServer, s: ConnectorSessio
   const name = `${S}_partnerbereich`;
   server.registerTool(name, {
     title: `${BOT.name}: Partnerbereich`,
-    description: `Nur für Verlage und Literaturagenturen (Partner)${admin ? ' und das Team' : ''}: eigenes Profil, Preise, Unterlagen und Anfragen. Aktionen: anmelden (Partner werden: art, name, firma?, telefon?, erlaubnis? – legt ein Profil auf die eigene E-Mail an, freigeschaltet erst nach Prüfung; vorher Angaben zeigen und bestaetigt: true), stand (Profil, Checkliste, Unterlagen, Anfragen), profil_setzen (name, firma, telefon, website, region, beschreibung, leistungen), preise_setzen (preise: Liste {position, einheit, preis_netto, bereich?, quelle?}; modus ersetzen oder ergaenzen – Preise nur aus Unterlagen oder Angaben des Partners übernehmen, nie schätzen), datei_lesen (datei_id: Kostenvoranschlag/Preisliste lesen, um Preise zu übernehmen).${admin ? ' Team: liste, anlegen (art, name, email, firma?, telefon?, einladen?), einladen (persoenlich?: eigener Satz), freischalten (erlaubnis: geprüfter Nachweis), sperren – jeweils mit partner_id.' : ''} Hochladen im Browser: ${BOT.origin}/partner.`,
+    description: `Nur für Verlage und Literaturagenturen (Partner)${admin ? ' und das Team' : ''}: eigenes Profil, Preise, Unterlagen und Anfragen. Aktionen: anmelden (Partner werden: art, name, firma?, telefon?, erlaubnis? – legt ein Profil auf die eigene E-Mail an, freigeschaltet erst nach Prüfung; vorher Angaben zeigen und bestaetigt: true), stand (Profil, Checkliste, Unterlagen, Anfragen), profil_setzen (name, firma, telefon, website, region, beschreibung, leistungen), preise_setzen (preise: Liste {position, einheit, preis_netto, bereich?, quelle?}; modus ersetzen oder ergaenzen – Preise nur aus Unterlagen oder Angaben des Partners übernehmen, nie schätzen), datei_lesen (datei_id: Unterlage lesen, um das Profil zu füllen), manuskripte (freigegebene Bücher passend zum Programm – nur freigeschaltet), manuskript_lesen (freigabe_id: Exposé + Leseprobe, vertraulich), interesse (freigabe_id, nachricht: geht per Mail an den Autor, er antwortet direkt).${admin ? ' Team: liste, anlegen (art, name, email, firma?, telefon?, einladen?), einladen (persoenlich?: eigener Satz), freischalten (erlaubnis: geprüfter Nachweis), sperren – jeweils mit partner_id.' : ''} Hochladen im Browser: ${BOT.origin}/partner.`,
     inputSchema: {
-      aktion: z.enum(['anmelden', 'stand', 'profil_setzen', 'preise_setzen', 'datei_lesen', 'liste', 'anlegen', 'einladen', 'freischalten', 'sperren']),
+      aktion: z.enum(['anmelden', 'stand', 'profil_setzen', 'preise_setzen', 'datei_lesen', 'manuskripte', 'manuskript_lesen', 'interesse', 'liste', 'anlegen', 'einladen', 'freischalten', 'sperren']),
       partner_id: z.string().uuid().optional(),
       name: z.string().max(120).optional(), firma: z.string().max(160).optional(), email: z.string().max(200).optional(),
       telefon: z.string().max(40).optional(), website: z.string().max(200).optional(), region: z.string().max(200).optional(),
@@ -33,7 +34,7 @@ export function partnerbereichRegistrieren(server: McpServer, s: ConnectorSessio
       art: z.enum(PARTNER_ARTEN).optional(),
       preise: z.array(z.object({ position: z.string().max(160), einheit: z.string().max(30), preis_netto: z.union([z.number(), z.string()]), bereich: z.string().max(80).optional(), quelle: z.string().max(120).optional() })).max(300).optional(),
       modus: z.enum(['ersetzen', 'ergaenzen']).optional(),
-      datei_id: z.string().uuid().optional(),
+      datei_id: z.string().uuid().optional(), freigabe_id: z.string().uuid().optional(), nachricht: z.string().max(1500).optional(),
       einladen: z.boolean().optional(), bestaetigt: z.boolean().optional(), persoenlich: z.string().max(600).optional(), erlaubnis: z.string().max(200).optional(),
     },
     annotations: { title: `${BOT.name}: Partnerbereich`, readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -81,6 +82,15 @@ export function partnerbereichRegistrieren(server: McpServer, s: ConnectorSessio
         const r = await profilSpeichern(p.id, { preise: neu as PreisPosition[] });
         await h.protokoll(name, r.ok, { aktion: 'preise_setzen', anzahl: a.preise.length });
         return r.ok ? h.text({ gespeichert: true, positionen: neu.length - r.hinweise.length, hinweise: r.hinweise }) : h.fehler(r.fehler);
+      }
+      if (a.aktion === 'manuskripte' || a.aktion === 'manuskript_lesen' || a.aktion === 'interesse') {
+        if (!p.aktiv && !admin) return h.text({ hinweis: 'Manuskripte siehst du nach der Freischaltung.' });
+        if (a.aktion === 'manuskripte') { await h.protokoll(name, true, { aktion: 'manuskripte' }); return h.text({ manuskripte: await manuskripteFuer(p) }); }
+        if (!a.freigabe_id) return h.fehler('freigabe_id fehlt (aus aktion manuskripte).');
+        if (a.aktion === 'manuskript_lesen') { const m = await manuskript(a.freigabe_id); await h.protokoll(name, Boolean(m), { aktion: 'manuskript_lesen' }); return m ? h.text({ ...m, hinweis: 'Vertraulich – nur für diesen Verlag freigegeben.' }) : h.fehler('Nicht (mehr) freigegeben.'); }
+        const r = await interesseMelden(p, a.freigabe_id, a.nachricht ?? '');
+        await h.protokoll(name, r.ok, { aktion: 'interesse' });
+        return r.ok ? h.text({ gesendet: true, hinweis: 'Der Autor bekommt die Nachricht per Mail und antwortet direkt, wenn er möchte.' }) : h.fehler(r.fehler);
       }
       if (a.aktion === 'datei_lesen') {
         if (!a.datei_id) return h.fehler('datei_id fehlt (aus aktion stand).');
