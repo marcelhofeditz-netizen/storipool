@@ -45,6 +45,7 @@ export async function vorschau(db: SupabaseClient, userId: string, buchId: strin
     vorschau_umschlag: umschlagPfad ? await link(db, umschlagPfad, 24 * 3600) : null,
     preis: { je_exemplar: euro(GESCHENKBUCH.einzeln_cent), ab_5_exemplaren: euro(GESCHENKBUCH.ab5_cent), inklusive: '7 % USt. und Versand innerhalb Deutschlands' },
     format: 'Hardcover A5, matter Umschlag, Innenteil schwarz-weiß',
+    widerruf: 'Kein Widerrufsrecht: Das Buch wird eigens nach dieser Vorschau gedruckt (§ 312g Abs. 2 Nr. 1 BGB). AGB: www.selfpublishbot.de/agb',
     bestellbar: druckAktiv() && !!process.env.STRIPE_SECRET_KEY,
     hinweis: druckAktiv() ? 'Bitte die Vorschau prüfen. Bestellen mit der auftrag_id und der Menge.' : 'Die Druckerei wird gerade angebunden – die Vorschau des Innenteils kannst du schon ansehen.',
   };
@@ -67,6 +68,7 @@ export async function bestellen(db: SupabaseClient, userId: string, auftragId: s
     phone_number_collection: { enabled: true },
     ...(email ? { customer_email: email } : {}),
     invoice_creation: { enabled: true },
+    custom_text: { submit: { message: 'Das Geschenkbuch wird nach deiner Vorschau eigens für dich gedruckt – deshalb besteht kein Widerrufsrecht (§ 312g Abs. 2 Nr. 1 BGB). Es gelten unsere AGB: www.selfpublishbot.de/agb' } },
     client_reference_id: userId,
     metadata: { app: 'selfpublishbot', produkt: 'geschenkbuch', auftrag_id: a.id, menge: String(menge) },
     success_url: `${SELFPUBLISHBOT_ORIGIN}/api/druck/zurueck?session={CHECKOUT_SESSION_ID}`,
