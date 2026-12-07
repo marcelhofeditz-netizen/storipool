@@ -11,6 +11,7 @@ import { archivErstellen } from './werkstatt/archiv';
 import { profilLesen, profilSpeichern, profilVorschlagen, ProfilSchema } from './werkstatt/profil';
 import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, manuskriptImportieren, werkstattUebersicht } from './werkstatt/daten';
 import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, kapitelLaden, kapitelSpeichern, meineBuecher, rohtextSichern } from './buecher';
+import { partnerbereichRegistrieren } from './partnerbereich-werkzeug';
 
 /**
  * Tools (alle an das angemeldete Konto gebunden):
@@ -267,5 +268,6 @@ export function buildServer(s: ConnectorSession): McpServer {
     annotations: { title: 'Selfpublishbot: Freigeben', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async (a) => lauf('selfpublishbot_werkstatt_freigeben', { abschnitt_id: a.abschnitt_id }, (u) => abschnittFreigeben(db(), u, a.abschnitt_id, a.fassung_id, a.bestaetigt)));
 
+  if (s.email) partnerbereichRegistrieren(server, s, { text, fehler, protokoll: (tool, ok, args) => protokoll(s, tool, ok, args) });
   return server;
 }
