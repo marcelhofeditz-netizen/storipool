@@ -1,4 +1,5 @@
 // Nur serverseitig: Bücher, Kapitel, Rohtexte und Herkunftssiegel – immer an das Konto (user_id) gebunden.
+import { vorgangErledigt, vorgangGestartet } from './offene-vorgaenge-dienst';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'crypto';
 import herkunft from '@/legacy/_lib/herkunft.js';
@@ -31,6 +32,8 @@ export async function buchAnlegen(db: SupabaseClient, userId: string, a: { titel
   if ((count ?? 0) >= MAX_BUECHER) throw new Error(`Höchstens ${MAX_BUECHER} Bücher je Konto.`);
   const { data, error } = await db.from('spb_buecher').insert({ user_id: userId, titel: a.titel.trim(), autor: a.autor.trim(), genre: a.genre ?? null, email: a.email ?? null, key_hash: null }).select(SPALTEN).single();
   if (error || !data) throw new Error('Buch konnte nicht angelegt werden');
+  // Offener Vorgang: sanfte Erinnerung nach 2 und 7 Tagen, bis das Buch eingereicht ist (Titel bewusst ohne Buchtitel)
+  await vorgangGestartet(userId, 'buch', String((data as Buch).id), 'Dein Buch', '/app').catch(() => null);
   return data as Buch;
 }
 
@@ -85,6 +88,7 @@ export async function herkunftPruefen(db: SupabaseClient, userId: string, buchId
   const { schwaechste_saetze, ...speichern } = e;
   await db.from('spb_pruefungen').insert({ buch_id: buchId, ergebnis: speichern });
   const status = einreichen && buch.status === 'entwurf' ? 'eingereicht' : buch.status;
+  if (status === 'eingereicht') await vorgangErledigt(userId, 'buch', buchId).catch(() => null);
   await db.from('spb_buecher').update({
     selbstauskunft: auskunft ?? buch.selbstauskunft, siegel: e.siegel, diktat_quote: e.diktat_quote, pruefen: Boolean(e.pruefen), status, updated_at: new Date().toISOString(),
   }).eq('id', buchId);
