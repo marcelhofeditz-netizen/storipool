@@ -21,3 +21,4 @@ Vor jeder Arbeit daran `AUTORENWERKSTATT_SPEC.md` lesen und `AUTORENWERKSTATT_PR
 Konzeptpapier: `SELFPUBLISHBOT_MASTER_SPEC.md`; bei Widerspruch gilt Strategie V3.1 (siehe Spec).
 Originaltexte, Fassungen und Ereignisse sind unveränderlich (Trigger in Migration 0100) – nie umgehen.
 Preise/Abos nur hinter Feature Flag, nichts öffentlich ohne Marcels Ok.
+- **Offene Vorgänge (Marcel 08.12.2026, portiert aus der bot-vorlage):** `src/lib/offene-vorgaenge*.ts`, Tabellen `spb_vorgaenge` und `spb_mail_abmeldung` (Migration 0102). Gemeldet: angelegtes Buch (`buchAnlegen`, Titel bewusst nur „Dein Buch“), erledigt beim Einreichen (`herkunftPruefen` mit Status eingereicht). Stündlicher Lauf pg_cron → `POST /api/cron/vorgaenge` (Header `x-job-key` = Vault `spb_vorgaenge_key`), Erinnerung nach 2 und 7 Tagen, höchstens zwei je Buch, eine Mail je Nutzer in 20 h, Abmelden mit einem Klick (`GET /api/cron/vorgaenge?aus=<token>`). Nie Buchinhalte in Mails.
