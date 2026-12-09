@@ -67,6 +67,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <input type="checkbox" name="zustimmung" value="1" required style={{ width: 18, height: 18, marginTop: 2, flex: 'none' }} />
               <span>Ich akzeptiere die <a href="/agb" target="_blank" rel="noopener">AGB</a> (Version {AGB_VERSION}, Stand {AGB_STAND}) und habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen.</span>
             </label>
+            <p className="muted" style={{ fontSize: 12, margin: '0 0 12px', textAlign: 'left' }}>Mit deiner E-Mail-Adresse schicken wir dir gelegentlich Tipps und Erinnerungen zu diesem Dienst. Du kannst dem jederzeit widersprechen – per Klick in jeder Mail oder per E-Mail; dabei entstehen nur die üblichen Übermittlungskosten.</p>
             {fehler ? <p className="muted">{FEHLER[fehler] ?? FEHLER.senden}</p> : null}
             <button className="btn solid" type="submit">Code schicken</button>
           </form>
