@@ -49,7 +49,7 @@
       else localStorage.removeItem(KEY);
     } catch (e) { /* privat-modus */ }
   }
-  function speichern() { try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), verlauf: state.verlauf, anzeige: state.anzeige })); } catch (e) { /* voll */ } }
+  function speichern() { try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), verlauf: state.verlauf.map(ohneAnhang), anzeige: state.anzeige })); } catch (e) { /* voll */ } }
 
   // ---------- Markdown (klein, sicher) ----------
   function esc(s) { return s.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -95,7 +95,7 @@
       '<div class="spc-beta"><b>BETA</b>Ohne Anmeldung kannst du deine Idee besprechen. Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an – die Rechte bleiben bei dir.</div>' +
       '<div class="spc-log" aria-live="polite"></div>' +
       '<div class="spc-chips"></div>' +
-      '<form class="spc-in"><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an den Selfpublishbot" maxlength="8000"></textarea><button class="spc-foto" type="button" title="Eigene Fotos hinzufügen" aria-label="Eigene Fotos hinzufügen">Fotos</button><input class="spc-datei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><button class="spc-send" type="submit">Senden</button></form>' +
+      '<form class="spc-in"><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an den Selfpublishbot" maxlength="8000"></textarea><button class="spc-foto" type="button" title="Eigene Fotos hinzufügen" aria-label="Eigene Fotos hinzufügen">Fotos</button><input class="spc-datei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><button class="spc-foto spc-text" type="button" title="Text hochladen (Word, PDF, TXT)" aria-label="Text hochladen">Text</button><input class="spc-textdatei" type="file" accept=".docx,.pdf,.txt,.md" hidden><button class="spc-send" type="submit">Senden</button></form>' +
       '<div class="spc-foot"><span>KI-Assistent. Ohne Anmeldung gehen Nachrichten nur zur Beantwortung an unseren KI-Dienstleister – wir speichern nichts. <a href="/datenschutz.html">Datenschutz</a></span><span><a class="spc-login" href="/login?next=/app">Anmelden</a> · <button type="button" class="spc-clear">Chat löschen</button></span></div>' +
     '</div>';
   var log = root.querySelector('.spc-log'), chips = root.querySelector('.spc-chips'), form = root.querySelector('.spc-in');
@@ -123,11 +123,12 @@
     if (/\/login/.test(u)) return 'Anmelden';
     return 'Öffnen';
   }
-  function senden(text) {
+  function senden(text, anhang) {
     text = String(text || '').trim();
+    if (anhang && !text) text = 'Hier ist mein Text – lies ihn bitte und sag mir, wie wir damit weitermachen.';
     if (!text || state.busy) return;
-    state.verlauf.push({ role: 'user', content: [{ type: 'text', text: text }] });
-    state.anzeige.push({ rolle: 'u', text: text });
+    state.verlauf.push({ role: 'user', content: anhang ? [{ type: 'text', text: text }, anhang.block] : [{ type: 'text', text: text }] });
+    state.anzeige.push({ rolle: 'u', text: anhang ? text + '\n📎 ' + anhang.name : text });
     state.busy = true; zeichnen(); speichern();
     fetch('/api/web/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ messages: state.verlauf }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -139,6 +140,8 @@
           if (x.j.login_noetig) state.anzeige.push({ rolle: 'a', text: 'Melde dich kurz an – dein Chat bleibt erhalten.', links: [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] });
         } else {
           (x.j.neu || []).forEach(function (m) { state.verlauf.push(m); });
+          var gesehen = 0;
+          for (var i = state.verlauf.length - 1; i >= 0; i--) { var vm = state.verlauf[i]; if (vm.role === 'user' && Array.isArray(vm.content) && !vm.content.every(function (b) { return b.type === 'tool_result'; }) && ++gesehen > 2) state.verlauf[i] = ohneAnhang(vm); }
           var links = (x.j.links || []).map(function (u) { return { url: u, label: linkLabel(u) }; });
           if (x.j.login_noetig) links.push({ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' });
           state.anzeige.push({ rolle: 'a', text: x.j.antwort || 'Erledigt.', links: links });
@@ -196,6 +199,30 @@
     }).catch(function (e) { state.busy = false; state.anzeige.pop(); state.anzeige.push({ rolle: 'f', text: (e && e.message) || 'Fotos konnten nicht verarbeitet werden.' }); zeichnen(); });
   }
   fotoBtn.addEventListener('click', function () { datei.click(); });
+  // Eigener Text (Word, PDF, TXT) direkt in den Chat – der Server macht aus Word/TXT Text, PDF liest die KI; nichts wird gespeichert
+  function istAnhang(b) { return b && (b.type === 'document' || b.type === 'datei' || (b.type === 'text' && b.text && b.text.indexOf('Unterlage (') === 0 && b.text.length > 300)); }
+  function ohneAnhang(m) {
+    if (m.role !== 'user' || !Array.isArray(m.content) || !m.content.some(istAnhang)) return m;
+    return { role: m.role, content: m.content.map(function (b) { return istAnhang(b) ? { type: 'text', text: '[Text wurde bereits gelesen]' } : b; }) };
+  }
+  var textBtn = root.querySelector('.spc-text'), textDatei = root.querySelector('.spc-textdatei');
+  textBtn.addEventListener('click', function () { if (!state.busy) textDatei.click(); });
+  textDatei.addEventListener('change', function () {
+    var f = textDatei.files && textDatei.files[0]; textDatei.value = '';
+    if (!f) return;
+    if (/\.doc$/i.test(f.name)) { state.anzeige.push({ rolle: 'f', text: 'Alte Word-Dateien (.doc) bitte als .docx oder PDF speichern.' }); zeichnen(); return; }
+    var typ = /\.docx$/i.test(f.name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : /\.pdf$/i.test(f.name) ? 'application/pdf' : /\.(txt|md)$/i.test(f.name) ? 'text/plain' : '';
+    if (!typ) { state.anzeige.push({ rolle: 'f', text: 'Bitte Word (.docx), PDF oder TXT hochladen.' }); zeichnen(); return; }
+    var r = new FileReader();
+    r.onerror = function () { state.anzeige.push({ rolle: 'f', text: 'Die Datei konnte nicht gelesen werden.' }); zeichnen(); };
+    r.onload = function () {
+      var b64 = String(r.result || '').split(',')[1] || '';
+      if (!b64 || b64.length > 3000000) { state.anzeige.push({ rolle: 'f', text: 'Die Datei ist zu groß (max. ca. 2 MB) – lade sie in Teilen hoch.' }); zeichnen(); return; }
+      var block = typ === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: typ, data: b64 } } : { type: 'datei', name: f.name, media_type: typ, data: b64 };
+      senden(ta.value, { name: f.name, block: block }); ta.value = '';
+    };
+    r.readAsDataURL(f);
+  });
   datei.addEventListener('change', function () { fotosSenden(datei.files); datei.value = ''; });
   window.addEventListener('selfpublishbot:frage', function (e) { if (e.detail) senden(String(e.detail)); });
 

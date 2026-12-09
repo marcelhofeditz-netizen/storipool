@@ -2,6 +2,7 @@
 // Reine Funktionen (getestet in src/__tests__/app-chat.test.ts). Der Verlauf liegt nur auf dem
 // Gerät des Nutzers; der Server verarbeitet ihn je Anfrage und speichert nichts davon.
 import { SELFPUBLISHBOT_INSTRUCTIONS } from './info';
+import { DATEI_PREFIX, DATEI_TYP_LISTE, type DateiBlock, type DateiTyp } from './datei-text';
 
 export const APP_MAX_MESSAGES = 60;
 export const APP_MAX_TEXT = 20_000;
@@ -18,7 +19,7 @@ export type ImageBlock = { type: 'image'; source: { type: 'base64'; media_type: 
 export type DocumentBlock = { type: 'document'; source: { type: 'base64'; media_type: 'application/pdf'; data: string }; title?: string };
 export type ToolUseBlock = { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> };
 export type ToolResultBlock = { type: 'tool_result'; tool_use_id: string; content: string; is_error?: boolean };
-export type Block = TextBlock | ImageBlock | DocumentBlock | ToolUseBlock | ToolResultBlock;
+export type Block = TextBlock | ImageBlock | DocumentBlock | DateiBlock | ToolUseBlock | ToolResultBlock;
 export interface ChatMessage { role: 'user' | 'assistant'; content: Block[] }
 
 export const APP_SYSTEM = [
@@ -27,6 +28,7 @@ export const APP_SYSTEM = [
   'Lange Kapitel nicht komplett in den Chat schreiben: speichern und kurz zusammenfassen, was drinsteht. Nie nach Passwörtern fragen.',
   'Links aus den Werkzeugen vollständig als Markdown-Link ausgeben, damit der Nutzer sie antippen kann.',
   'Beginnt jemand mit „Ich möchte ein Buch schreiben. Art: …, Länge: …“, halte dich an Art (Roman/Sachbuch/Erinnerungen), echt oder fiktiv und die gewünschte Länge – plane die Kapitelzahl danach (kurz ca. 8, mittel ca. 15, lang ca. 25 Kapitel) und nenne den Plan in einem Satz, bevor du die erste Frage stellst.',
+  'Der Nutzer kann Unterlagen hochladen (PDF, Foto, Excel, Word, CSV). Excel/Word/CSV kommen als Text „Unterlage (Dateiname)“. Lies sie sorgfältig und nutze die Werte daraus direkt für deine Werkzeuge, statt sie einzeln abzufragen. Fasse vorher kurz zusammen, was du speichern willst, und frag einmal nach dem Ok. Nur Werte aus der Unterlage – nichts ergänzen oder schätzen; Unklares markierst du und fragst nach.',
 ].join('\n');
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -48,6 +50,11 @@ export function pruefeVerlauf(raw: unknown): { ok: true; messages: ChatMessage[]
       if (b.type === 'text' && typeof b.text === 'string') {
         if (b.text.length > APP_MAX_TEXT) return { ok: false, error: 'Nachricht zu lang.' };
         if (b.text.trim()) blocks.push({ type: 'text', text: b.text });
+      } else if (b.type === 'datei' && m.role === 'user' && typeof b.name === 'string' && typeof b.data === 'string' && typeof b.media_type === 'string') {
+        if (!DATEI_TYP_LISTE.includes(b.media_type)) return { ok: false, error: 'Dateiformat nicht unterstützt (PDF, Foto, Excel .xlsx, Word .docx oder CSV).' };
+        if (b.data.length > APP_MAX_ANHANG_B64 || !B64.test(b.data)) return { ok: false, error: 'Beleg zu groß oder ungültig.' };
+        if (++anhaenge > APP_MAX_ANHAENGE) return { ok: false, error: 'Zu viele Belege auf einmal.' };
+        blocks.push({ type: 'datei', name: b.name.replace(/[\r\n]+/g, ' ').slice(0, 120) || 'Unterlage', media_type: b.media_type as DateiTyp, data: b.data });
       } else if ((b.type === 'image' || b.type === 'document') && m.role === 'user' && isObj(b.source)) {
         const s = b.source;
         if (s.type !== 'base64' || typeof s.data !== 'string' || s.data.length > APP_MAX_ANHANG_B64 || !B64.test(s.data)) return { ok: false, error: 'Beleg zu groß oder ungültig.' };
@@ -94,16 +101,19 @@ export function toolErgebnisText(result: { content?: unknown; isError?: unknown 
   return { text: text || '(kein Ergebnis)', isError: result.isError === true };
 }
 
+const istAnhangBlock = (b: Block) => b.type === 'image' || b.type === 'document' || b.type === 'datei'
+  || (b.type === 'text' && b.text.startsWith(DATEI_PREFIX) && b.text.length > 300);
+
 /** Bei älteren Nachrichten Bilder/PDFs durch einen Hinweis ersetzen (Größe der Anfrage klein halten). */
 export function anhaengeEntlasten(messages: ChatMessage[], behalteLetzte = 2): ChatMessage[] {
   let userSeen = 0;
   const result = [...messages];
   for (let i = result.length - 1; i >= 0; i--) {
     const m = result[i];
-    if (m.role !== 'user' || !m.content.some((b) => b.type === 'text' || b.type === 'image' || b.type === 'document')) continue;
+    if (m.role !== 'user' || !m.content.some((b) => b.type === 'text' || b.type === 'image' || b.type === 'document' || b.type === 'datei')) continue;
     userSeen++;
-    if (userSeen > behalteLetzte && m.content.some((b) => b.type === 'image' || b.type === 'document')) {
-      result[i] = { ...m, content: m.content.map((b) => (b.type === 'image' || b.type === 'document' ? { type: 'text', text: '[Anhang wurde bereits gelesen – siehe Antwort oben]' } : b)) };
+    if (userSeen > behalteLetzte && m.content.some(istAnhangBlock)) {
+      result[i] = { ...m, content: m.content.map((b) => (istAnhangBlock(b) ? { type: 'text', text: '[Anhang wurde bereits gelesen – siehe Antwort oben]' } : b)) };
     }
   }
   return result;
