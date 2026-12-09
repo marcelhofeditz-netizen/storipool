@@ -10,6 +10,7 @@ import {
   APP_MAX_TOOL_RUNDEN, alsClaudeTools, anhaengeEntlasten, linksAusText, toolErgebnisText,
   type Block, type ChatMessage, type ClaudeTool, type ToolResultBlock, type ToolUseBlock,
 } from './app-chat';
+import { dateienAufbereiten } from './datei-text';
 
 export interface ChatLaufOptionen {
   session: ConnectorSession;
@@ -56,7 +57,7 @@ export async function chatLauf(o: ChatLaufOptionen): Promise<ChatLaufErgebnis> {
     await mcp.connect(clientT);
     const alle = alsClaudeTools((await mcp.listTools()).tools as never);
     const tools = o.werkzeugFilter ? alle.filter((t) => o.werkzeugFilter!(t.name)) : alle;
-    const verlauf = anhaengeEntlasten(o.messages);
+    const verlauf = anhaengeEntlasten(await dateienAufbereiten(o.messages));
     const neu: ChatMessage[] = [];
     for (let runde = 0; runde < APP_MAX_TOOL_RUNDEN; runde++) {
       const r = await claude(o.model, o.maxTokens, o.system, [...verlauf, ...neu], tools);

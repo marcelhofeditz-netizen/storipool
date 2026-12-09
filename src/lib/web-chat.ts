@@ -20,7 +20,7 @@ export function anonymSperre(name: string): string | null {
 }
 
 export function zaehleNutzerNachrichten(messages: ChatMessage[]): number {
-  return messages.filter((m) => m.role === 'user' && m.content.some((b) => b.type === 'text' || b.type === 'image' || b.type === 'document')).length;
+  return messages.filter((m) => m.role === 'user' && m.content.some((b) => b.type === 'text' || b.type === 'image' || b.type === 'document' || b.type === 'datei')).length;
 }
 
 export function webSystem(angemeldet: boolean): string {
