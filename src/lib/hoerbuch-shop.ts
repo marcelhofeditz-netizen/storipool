@@ -38,7 +38,7 @@ export async function hoerbuchCheckout(produkt: string): Promise<string> {
   if (!p) throw new Error('Unbekanntes Produkt');
   const s = await stripe<{ url: string }>('checkout/sessions', {
     mode: 'payment', locale: 'de',
-    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: p.cent, tax_behavior: 'inclusive', product_data: { name: `${p.name} – Vorab-Fassung`, description: `MP3-Download. ${VORAB_HINWEIS}` } } }],
+    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: p.cent, tax_behavior: 'inclusive', product_data: { name: `${p.name} – Vorab-Fassung`, images: p.buecher.map((b) => `${SELFPUBLISHBOT_ORIGIN}/covers/${b}.jpg`), description: `MP3-Download. ${VORAB_HINWEIS}` } } }],
     allow_promotion_codes: true,
     invoice_creation: { enabled: true },
     custom_text: { submit: { message: 'Du hast ausdrücklich zugestimmt, dass der Download vor Ablauf der Widerrufsfrist beginnt; mit Beginn des Downloads erlischt dein Widerrufsrecht.' } },
@@ -70,7 +70,7 @@ export async function hoerbuchDownload(db: SupabaseClient, sessionId: string) {
   if (!bezahltOderGratis(s.payment_status)) return { fehler: 'nicht_bezahlt' as const };
   await downloadMail(db, s).catch(() => undefined);
   const buecher = [];
-  for (const slug of p.buecher) { const b = HOERBUECHER[slug]; buecher.push({ titel: b.titel, untertitel: b.untertitel, dateien: await dateien(db, b) }); }
+  for (const slug of p.buecher) { const b = HOERBUECHER[slug]; buecher.push({ titel: b.titel, untertitel: b.untertitel, cover: `/covers/${b.slug}.jpg`, dateien: await dateien(db, b) }); }
   return { buecher };
 }
 

@@ -108,7 +108,7 @@ if(!id){st.textContent='Kein Kauf gefunden. Bitte nutze den Link aus deiner E-Ma
 fetch('/api/hoerbuch/download?session_id='+encodeURIComponent(id)).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(x){
  if(!x.ok){st.textContent=x.j&&x.j.error==='nicht_bezahlt'?'Die Zahlung ist noch nicht bestätigt. Bitte lade die Seite in einer Minute neu.':'Das hat nicht geklappt – bitte lade die Seite neu.';return;}
  st.textContent='Danke für deinen Kauf! Viel Spaß beim Hören.';
- x.j.buecher.forEach(function(b){var h='<h2 class="serif" style="margin:28px 0 2px">'+esc(b.titel)+'</h2><p class="note">'+esc(b.untertitel)+'</p>';
+ x.j.buecher.forEach(function(b){var h=(b.cover?'<img class="dl-cv" src="'+esc(b.cover)+'" alt="">':'')+'<h2 class="serif" style="margin:28px 0 2px">'+esc(b.titel)+'</h2><p class="note">'+esc(b.untertitel)+'</p>';
   if(!b.dateien.length){h+='<p class="note" style="margin-top:10px">Die Dateien werden gerade bereitgestellt – du bekommst eine E-Mail, sobald sie da sind.</p>';}
   else{h+='<ul class="dl-list">'+b.dateien.map(function(f){return '<li><a href="'+esc(f.url)+'" download="'+esc(f.name)+'"><span>'+esc(f.titel)+'</span><span>⬇ Download</span></a></li>';}).join('')+'</ul>';}
   li.insertAdjacentHTML('beforeend',h);});

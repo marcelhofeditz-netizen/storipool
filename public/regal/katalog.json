@@ -132,7 +132,8 @@
     "produkt": "hoerbuch_die_rueckkehr",
     "preis": "12,99 €",
     "lieferbar": false
-   }
+   },
+   "cover": "https://www.selfpublishbot.de/covers/die-rueckkehr.jpg"
   },
   {
    "id": "ganze",
@@ -161,7 +162,8 @@
     "produkt": "hoerbuch_das_ganze",
     "preis": "12,99 €",
     "lieferbar": false
-   }
+   },
+   "cover": "https://www.selfpublishbot.de/covers/das-ganze.jpg"
   },
   {
    "id": "linie",
@@ -187,7 +189,8 @@
     "produkt": "hoerbuch_die_linie",
     "preis": "12,99 €",
     "lieferbar": false
-   }
+   },
+   "cover": "https://www.selfpublishbot.de/covers/die-linie.jpg"
   }
  ]
 }

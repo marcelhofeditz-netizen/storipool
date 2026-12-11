@@ -26,6 +26,23 @@ spiral:function(c,id){var s='<rect width="200" height="300" fill="'+c.a+'"/>';fo
 eye:function(c,id){return '<rect width="200" height="300" fill="'+c.a+'"/><path d="M20 150q80-90 160 0-80 90-160 0z" fill="'+c.b+'"/><circle cx="100" cy="150" r="30" fill="'+c.c+'"/><circle cx="100" cy="150" r="14" fill="'+c.d+'"/><circle cx="108" cy="142" r="4" fill="#fff"/>';},
 balloon:function(c,id){return grad(id,c.a,c.b,1)+'<rect width="200" height="300" fill="url(#'+id+')"/><ellipse cx="110" cy="120" rx="40" ry="48" fill="'+c.c+'"/><path d="M80 110q30 18 60 0" stroke="'+c.d+'" stroke-width="3" fill="none"/><path d="M98 166l4 22h16l4-22" stroke="'+c.d+'" stroke-width="1.5" fill="none"/><rect x="102" y="188" width="16" height="12" fill="'+c.d+'"/><ellipse cx="40" cy="80" rx="22" ry="8" fill="#fff" opacity=".5"/><ellipse cx="160" cy="220" rx="30" ry="9" fill="#fff" opacity=".4"/>';},
 /* Marcels Bücher */
+linie:function(c,id){
+ /* Die Linie: Dampfer überquert den Äquator („die Linie“) im Morgenlicht – Hamburg 1907 nach Südamerika */
+ var s='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c.d+'"/><stop offset=".55" stop-color="'+c.b+'"/><stop offset="1" stop-color="'+c.e+'"/></linearGradient><linearGradient id="'+id+'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c.e+'"/><stop offset="1" stop-color="'+c.d+'"/></linearGradient><radialGradient id="'+id+'r"><stop offset="0" stop-color="'+c.c+'" stop-opacity=".55"/><stop offset="1" stop-color="'+c.c+'" stop-opacity="0"/></radialGradient></defs>';
+ s+='<rect width="200" height="300" fill="url(#'+id+')"/>'+stars(40,7,'#fff',110);
+ s+='<circle cx="132" cy="176" r="60" fill="url(#'+id+'r)"/><circle cx="132" cy="176" r="20" fill="'+c.c+'"/>';
+ s+='<rect y="176" width="200" height="124" fill="url(#'+id+'w)"/>';
+ /* Lichtbahn auf dem Wasser */
+ for(var i=0;i<9;i++){var y=184+i*11,w=34-i*2.4;s+='<rect x="'+(132-w/2)+'" y="'+y+'" width="'+w+'" height="1.6" rx=".8" fill="'+c.c+'" opacity="'+(.75-i*.07)+'"/>';}
+ /* die Linie: gestrichelter Breitengrad quer über das Bild */
+ s+='<path d="M0 214 L200 214" stroke="'+c.c+'" stroke-width="1.1" stroke-dasharray="5 4" opacity=".9"/>';
+ s+='<text x="182" y="209" font-size="6" letter-spacing="1" font-family="Helvetica,Arial,sans-serif" fill="'+c.c+'" text-anchor="end" opacity=".85">0°</text>';
+ /* Dampfer mit zwei Schornsteinen und Rauch */
+ s+='<g fill="'+c.d+'"><path d="M28 172 L96 172 L90 182 L34 182 Z"/><rect x="40" y="164" width="44" height="8"/><rect x="50" y="150" width="6" height="14"/><rect x="66" y="150" width="6" height="14"/><rect x="88" y="158" width="1.4" height="14"/><rect x="32" y="160" width="1.2" height="12"/><path d="M33 160 L89 158" stroke="'+c.d+'" stroke-width=".5" fill="none"/></g>';
+ s+='<g fill="'+c.ink+'" opacity=".22"><circle cx="50" cy="143" r="5"/><circle cx="42" cy="136" r="6.5"/><circle cx="31" cy="131" r="8"/><circle cx="66" cy="143" r="4.5"/><circle cx="58" cy="135" r="6"/><circle cx="18" cy="128" r="9"/></g>';
+ s+='<g fill="'+c.c+'"><circle cx="45" cy="168" r=".9"/><circle cx="52" cy="168" r=".9"/><circle cx="59" cy="168" r=".9"/><circle cx="66" cy="168" r=".9"/><circle cx="73" cy="168" r=".9"/></g>';
+ s+='<path d="M24 183 Q62 187 100 183" stroke="'+c.ink+'" stroke-width=".6" fill="none" opacity=".35"/>';
+ return s;},
 pier:function(c,id,whale){
  var s='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c.a+'"/><stop offset="1" stop-color="'+c.b+'"/></linearGradient><linearGradient id="'+id+'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c.e+'" stop-opacity=".55"/><stop offset="1" stop-color="'+c.d+'"/></linearGradient><filter id="'+id+'f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="'+id+'r"><stop offset="0" stop-color="'+c.c+'" stop-opacity=".35"/><stop offset="1" stop-color="'+c.c+'" stop-opacity="0"/></radialGradient></defs>';
  s+='<rect width="200" height="300" fill="url(#'+id+')"/>'+stars(70,21,'#fff',150);
@@ -80,7 +97,7 @@ var P={
  forestN:{a:'#0F2A24',b:'#1F4A3F',c:'#F6E7B4',d:'#2E6150',e:'#081A16',ink:'#F6E7B4'},
  rueckkehr:{a:'#0B1A35',b:'#1E3A6B',c:'#F2C35B',d:'#08142A',e:'#3B5E95',ink:'#F7E3B0'},
  ganze:{a:'#05070C',b:'#0F1C2E',c:'#7FE3F0',d:'#040A13',e:'#2A5B73',ink:'#E8FBFF'},
- linie:{a:'#2B1D12',b:'#5A3B22',c:'#E8C07A',d:'#1A120B',e:'#8A5A32',ink:'#F3E2C0'}
+ linie:{a:'#1A120B',b:'#6B4426',c:'#F0C878',d:'#140D08',e:'#3A2616',ink:'#F6E6C4'}
 };
 var hpIcon='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="15" width="4" height="6" rx="1.5"/><rect x="17" y="15" width="4" height="6" rx="1.5"/></svg>';
 function esc(s){return String(s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];});}
@@ -93,7 +110,7 @@ function wrap(t,max){var w=t.split(/\s+/),l=[],c='';w.forEach(function(x){if((c+
 function svgCover(b,id){var lines=wrap(b.title,12),fs=lines.length>2?22:26,top=b.pos!=='bottom';
  var y0=top?34:300-60-lines.length*fs*1.1;var serif=b.font==='serif';
  var txt=lines.map(function(l,i){return '<text x="18" y="'+(y0+i*fs*1.1)+'" font-size="'+fs+'" font-weight="'+(serif?600:800)+'" font-family="'+(serif?'Georgia,serif':'Helvetica,Arial,sans-serif')+'" fill="'+b.pal.ink+'"'+(serif?'':' letter-spacing="1"')+'>'+esc(serif?l:l.toUpperCase())+'</text>';}).join('');
- var ay=top?285:22;return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="1200" height="1800">'+M[b.motif](b.pal,id)+txt+'<text x="18" y="'+ay+'" font-size="10" letter-spacing="2" font-family="Helvetica,Arial,sans-serif" fill="'+(b.pal.ink2||b.pal.ink)+'">'+esc(b.author.toUpperCase())+'</text></svg>';}
+ var ay=top?285:22;return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="1200" height="1800">'+M[b.motif](b.pal,id,b.whale)+txt+'<text x="18" y="'+ay+'" font-size="10" letter-spacing="2" font-family="Helvetica,Arial,sans-serif" fill="'+(b.pal.ink2||b.pal.ink)+'">'+esc(b.author.toUpperCase())+'</text></svg>';}
 function coverCanvas(b,W,H,cb){var img=new Image();img.onload=function(){var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.fillStyle=b.pal.a;x.fillRect(0,0,W,H);var dh=W*1.5;x.drawImage(img,0,(H-dh)/2,W,dh);cb(c);};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgCover(b,'cc'+(uid++)));}
 w.SPB={M:M,P:P,cover:cover,esc:esc,hpIcon:hpIcon,svgCover:svgCover,coverCanvas:coverCanvas};
 })(window);
