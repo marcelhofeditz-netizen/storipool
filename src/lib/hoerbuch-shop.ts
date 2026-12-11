@@ -3,6 +3,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SELFPUBLISHBOT_ORIGIN } from './info';
 import { stripe } from './druck/zahlung';
+import { mailSenden } from './mail';
+import { BOT } from './partner-config';
 
 interface Quelle { bucket: string; prefix: string; muster: RegExp; titel: (datei: string, i: number, n: number) => string }
 interface Buch { slug: string; titel: string; untertitel: string; quelle: Quelle }
@@ -56,11 +58,37 @@ async function dateien(db: SupabaseClient, b: Buch) {
 
 /** Download-Links für eine bezahlte Stripe-Session */
 export async function hoerbuchDownload(db: SupabaseClient, sessionId: string) {
-  const s = await stripe<{ payment_status: string; metadata?: Record<string, string> | null }>(`checkout/sessions/${encodeURIComponent(sessionId)}`, undefined, 'GET');
+  const s = await stripe<Sitzung>(`checkout/sessions/${encodeURIComponent(sessionId)}`, undefined, 'GET');
   const p = s.metadata?.app === 'selfpublishbot' ? SHOP[s.metadata?.produkt ?? ''] : undefined;
   if (!p) return { fehler: 'unbekannt' as const };
   if (s.payment_status !== 'paid') return { fehler: 'nicht_bezahlt' as const };
+  await downloadMail(db, s).catch(() => undefined);
   const buecher = [];
   for (const slug of p.buecher) { const b = HOERBUECHER[slug]; buecher.push({ titel: b.titel, untertitel: b.untertitel, dateien: await dateien(db, b) }); }
   return { buecher };
+}
+
+interface Sitzung { id: string; payment_status: string; metadata?: Record<string, string> | null; customer_details?: { email?: string | null } | null }
+
+/** Einmal je Kauf: Mail mit dem dauerhaften Link zur Download-Seite (keine Buchinhalte, nur der Link). */
+export async function downloadMail(db: SupabaseClient, s: Sitzung): Promise<boolean> {
+  const p = s.metadata?.app === 'selfpublishbot' ? SHOP[s.metadata?.produkt ?? ''] : undefined;
+  const an = s.customer_details?.email;
+  if (!p || s.payment_status !== 'paid' || !an) return false;
+  const { data } = await db.from('spb_hoerbuch_kaeufe').insert({ session_id: s.id, produkt: s.metadata!.produkt, email: an }).select('session_id').maybeSingle();
+  if (!data) return false; // schon erfasst → Mail ging schon raus
+  const link = `${SELFPUBLISHBOT_ORIGIN}/kauf.html?session_id=${encodeURIComponent(s.id)}`;
+  await mailSenden({ an: [an], von: BOT.mailVon, betreff: `Dein Hörbuch: ${p.name.replace(/^Hörbücher? /, '')}`,
+    text: `Hallo,\n\ndanke für deinen Kauf! Hier kannst du ${p.buecher.length > 1 ? 'deine Hörbücher' : 'dein Hörbuch'} herunterladen – jederzeit wieder, die Download-Links werden bei jedem Öffnen neu erzeugt:\n\n${link}\n\nViel Freude beim Hören!\nSelfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg` });
+  await db.from('spb_hoerbuch_kaeufe').update({ mail_at: new Date().toISOString() }).eq('session_id', s.id);
+  return true;
+}
+
+/** Stündlicher Abgleich: bezahlte Hörbuch-Käufe der letzten 3 Tage, die noch keine Mail bekommen haben. */
+export async function hoerbuchAbgleich(db: SupabaseClient): Promise<number> {
+  const seit = Math.floor(Date.now() / 1000) - 3 * 86400;
+  const r = await stripe<{ data: Sitzung[] }>('checkout/sessions', { limit: 100, status: 'complete', 'created[gte]': seit }, 'GET');
+  let n = 0;
+  for (const s of r.data) if (s.metadata?.produkt?.startsWith('hoerbuch-') && await downloadMail(db, s).catch(() => false)) n++;
+  return n;
 }
