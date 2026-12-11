@@ -155,7 +155,7 @@
    "hoerprobe": {
     "url": "https://www.selfpublishbot.de/api/hoerbuch/probe?buch=das-ganze",
     "titel": "Der Anfang",
-    "laenge": "ca. 4 Min."
+    "laenge": "ca. 5 Min."
    },
    "kauf": {
     "produkt": "hoerbuch_das_ganze",
@@ -181,7 +181,7 @@
    "hoerprobe": {
     "url": "https://www.selfpublishbot.de/api/hoerbuch/probe?buch=die-linie",
     "titel": "Erstes Kapitel – Ankunft",
-    "laenge": "ca. 4 Min."
+    "laenge": "ca. 5 Min."
    },
    "kauf": {
     "produkt": "hoerbuch_die_linie",
