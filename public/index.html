@@ -321,7 +321,11 @@ var mine=[
  {id:'linie',img:'/covers/die-linie.jpg?v=2',age:12,title:'Die Linie',sub:'Roman',author:'Marcel Hofeditz',genre:'Roman · Hörbuch',cat:'roman',motif:'linie',pal:P.linie||P.rueckkehr,font:'serif',pos:'top',audio:true,kauf:'hoerbuch-die-linie',
   blurb:['Hamburg und ein Fluss in Südamerika, 1907. Ein Kaufmann fährt für drei Wochen zu seinen Kindern – und bleibt ein halbes Jahr.'],
   summary:['Hamburg und ein Fluss in Südamerika, 1907.','Ein Kaufmann fährt für drei Wochen zu seinen Kindern – und bleibt ein halbes Jahr.','23 Kapitel, als Hörbuch in der Vorab-Fassung.'],
-  lese:null,hoer:{src:'/api/hoerbuch/probe?buch=die-linie&v=2',title:'Erstes Kapitel – Ankunft',len:'ca. 5 Min.'}}
+  lese:null,hoer:{src:'/api/hoerbuch/probe?buch=die-linie&v=2',title:'Erstes Kapitel – Ankunft',len:'ca. 5 Min.'}},
+ {id:'immobilienkauf',img:'/covers/psychologie-beim-immobilienkauf.jpg',age:0,title:'Psychologie beim Immobilienkauf',sub:'Was Makler wissen, aber Käufer nicht',author:'Dr. Marcel Hofeditz',genre:'Sachbuch · erscheint bei Econ',cat:'sachbuch',motif:'pier',pal:P.rueckkehr,font:'serif',pos:'top',audio:false,econ:true,
+  blurb:['Warum zahlen kluge Menschen beim Immobilienkauf zu viel? Ein Immobilienmakler zeigt mit Verhaltensökonomie, welche Denkfallen Käufer teuer zu stehen kommen – und wie man sie erkennt, bevor man unterschreibt.','Das erste Buch aus der Autorenwerkstatt des Selfpublishbots, das den Weg zu einem großen Verlag gefunden hat: komplett von Menschenhand geschrieben – und jetzt bei Econ.'],
+  summary:['Was Makler wissen, aber Käufer nicht.','Verhaltensökonomie für die größte Kaufentscheidung im Leben.','Entstanden in der Autorenwerkstatt des Selfpublishbots, komplett von Menschenhand geschrieben.','Erscheint bei Econ.'],
+  lese:null,hoer:null}
 ];
 
 /* ---------- Dialog ---------- */
@@ -339,7 +343,7 @@ function openBook(b){
  var tabs=document.getElementById('dTabs'),pane=document.getElementById('dPane');tabs.innerHTML='';pane.innerHTML='';
  if(!b.blurb){bl.innerHTML='<p class="blurb">Ein Beispiel aus dem Regal. So wird es aussehen, wenn hier echte Bücher stehen: Leseprobe, Hörprobe und das ganze Buch – geschrieben mit KI, aus dem Leben echter Menschen.</p><a class="btn btn-primary" href="#start">Eigenes Buch schreiben</a>';tabs.style.display='none';pane.style.display='none';}
  else{tabs.style.display='';pane.style.display='';bl.innerHTML=b.blurb.map(function(p){return '<p class="blurb">'+esc(p)+'</p>';}).join('');
-  var T=[['lese','Leseprobe'],['hoer','Hörprobe'],['sum','Worum es geht'],['rate','Bewertungen']];
+  var T=b.econ?[['sum','Worum es geht'],['rate','Bewertungen']]:[['lese','Leseprobe'],['hoer','Hörprobe'],['sum','Worum es geht'],['rate','Bewertungen']];
   T.forEach(function(t,i){var btn=document.createElement('button');btn.type='button';btn.className='tab';btn.setAttribute('role','tab');btn.textContent=t[1];btn.onclick=function(){sel(t[0]);};btn.dataset.k=t[0];tabs.appendChild(btn);});
   function lock(){return '<div class="lock"><p><b>Das ganze Hörbuch</b> gibt es als Download – sofort nach der Zahlung.</p><a class="btn btn-primary" href="#hoerbuecher" data-kauf>Hörbuch kaufen · 12,99 €</a></div>';}
   function sel(k){Array.prototype.forEach.call(tabs.children,function(x){x.setAttribute('aria-selected',String(x.dataset.k===k));});if(audio){audio.pause();}
@@ -367,7 +371,7 @@ var cardAudio=null,cardBtn=null;
 var rb=document.getElementById('realBooks');
 mine.forEach(function(b){var el=document.createElement('div');el.className='rcard';
  el.innerHTML='<div class="cv" role="button" tabindex="0" aria-label="'+esc(b.title)+' öffnen">'+cover(b,true)+'</div><div class="bd"><span class="tag" style="align-self:flex-start;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute2);font-weight:600">'+esc(b.genre)+'</span><h3 class="serif">'+esc(b.title)+'</h3><p class="sub">'+esc(b.sub==='Roman'?'Roman von '+b.author:b.sub+' · '+b.author)+'</p>'+
- (b.hoer?'<div class="mini-play"><button type="button" aria-label="Hörprobe abspielen">'+playI+'</button><div class="t"><b>'+esc(b.hoer.title)+'</b>Hörprobe · '+esc(b.hoer.len)+'<div class="prog"><i></i></div></div></div>':'')+'<div class="soon"><a href="#hoerbuecher" data-kauf="'+esc(b.kauf||('hoerbuch-'+(b.id==='ganze'?'das-ganze':'die-'+b.id)))+'">Hörbuch kaufen · 12,99 €</a></div>'+
+ (b.hoer?'<div class="mini-play"><button type="button" aria-label="Hörprobe abspielen">'+playI+'</button><div class="t"><b>'+esc(b.hoer.title)+'</b>Hörprobe · '+esc(b.hoer.len)+'<div class="prog"><i></i></div></div></div>':'')+(b.econ?'<div class="soon"><b>Erscheint bei Econ</b> · entstanden in der Autorenwerkstatt, komplett von Menschenhand geschrieben</div>':'<div class="soon"><a href="#hoerbuecher" data-kauf="'+esc(b.kauf||('hoerbuch-'+(b.id==='ganze'?'das-ganze':'die-'+b.id)))+'">Hörbuch kaufen · 12,99 €</a></div>')+
  '<div class="rmeta">'+MG.seal(b.age)+'<span data-stat="'+esc(b.id)+'"></span></div>'+
  '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" data-o>'+(b.lese?'Leseprobe lesen':'Worum es geht')+'</button><button class="btn btn-ghost" type="button" data-r>★ Bewerten</button></div></div>';
  var open=function(){if(cardAudio)cardAudio.pause();openBook(b);};
@@ -393,7 +397,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 /* ---------- Autoren ---------- */
 var au=document.getElementById('authors')||document.createElement('div');
 var a1=document.createElement('div');a1.className='au';
-a1.innerHTML='<div class="av">MH</div><div><h3>Dr. Marcel Hofeditz</h3><p class="r">Hamburg · 2 Bücher · Hörbuch</p><p>Immobilienunternehmer und Gründer von Offmarketpool. Hat 2026 mit KI eine ganze Firma allein gebaut – und darüber ein Sachbuch und einen Roman geschrieben.</p><div class="bk" id="auBooks"></div></div>';
+a1.innerHTML='<div class="av">MH</div><div><h3>Dr. Marcel Hofeditz</h3><p class="r">Hamburg · 4 Bücher · Hörbuch</p><p>Immobilienunternehmer und Gründer von Offmarketpool. Hat 2026 mit KI eine ganze Firma allein gebaut – und darüber ein Sachbuch und zwei Romane geschrieben. Sein Sachbuch „Psychologie beim Immobilienkauf“ erscheint bei Econ.</p><div class="bk" id="auBooks"></div></div>';
 au.appendChild(a1);
 mine.forEach(function(b){var s=document.createElement('button');s.type='button';s.style.cssText='background:none;border:0;padding:0;cursor:pointer';s.setAttribute('aria-label',b.title+' öffnen');s.innerHTML=cover(b,true);s.onclick=function(){openBook(b);};a1.querySelector('#auBooks').appendChild(s);});
 var a2=document.createElement('div');a2.className='au you2';
