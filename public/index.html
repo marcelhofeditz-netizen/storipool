@@ -177,12 +177,13 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 <section id="hoerbuecher" class="wrap block" style="padding-top:72px">
 <div class="sectitle"><p class="eyebrow">Hörbücher</p><h2 class="serif">Ganz hören</h2></div>
 <p class="note" id="kaufFehler" role="alert" style="text-align:center;color:#FFC65C;margin-bottom:14px" hidden></p>
-<!-- Lieferbar erst, wenn die MP3s im Bucket „buecher“ liegen (Offmarketpool-Supabase). Danach data-lieferbar="ja" setzen und build.py laufen lassen. -->
-<form class="shopform" method="post" action="https://offmarketpool.de/api/buecher/checkout" id="kaufForm" data-lieferbar="nein">
+<!-- Kauf über /api/hoerbuch/checkout (Selfpublishbot-Stripe), Download über /kauf.html → /api/hoerbuch/download. Dateien: src/lib/hoerbuch-shop.ts -->
+<form class="shopform" method="post" action="/api/hoerbuch/checkout" id="kaufForm" data-lieferbar="ja">
 <div class="offers">
 <label class="offer"><input type="radio" name="produkt" value="hoerbuch-die-rueckkehr" required><span class="o-t serif">Die Rückkehr</span><span class="o-s">Ein Jahr allein mit den Maschinen · Hörbuch</span><span class="o-p">12,99 €</span></label>
 <label class="offer"><input type="radio" name="produkt" value="hoerbuch-paket" checked><span class="o-badge">Beide zusammen</span><span class="o-t serif">Die Rückkehr + Das Ganze</span><span class="o-s">Sachbuch und Roman · zwei Hörbücher</span><span class="o-p">19,99 €</span></label>
 <label class="offer"><input type="radio" name="produkt" value="hoerbuch-das-ganze"><span class="o-t serif">Das Ganze</span><span class="o-s">Roman · Hörbuch</span><span class="o-p">12,99 €</span></label>
+<label class="offer"><input type="radio" name="produkt" value="hoerbuch-die-linie"><span class="o-t serif">Die Linie</span><span class="o-s">Roman · Hörbuch</span><span class="o-p">12,99 €</span></label>
 </div>
 <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
 <label class="consent"><input type="checkbox" name="zustimmung" value="ja" required> <span>Ich stimme ausdrücklich zu, dass der Download vor Ablauf der Widerrufsfrist beginnt, und weiß, dass ich mit Beginn des Downloads mein Widerrufsrecht verliere.</span></label>
