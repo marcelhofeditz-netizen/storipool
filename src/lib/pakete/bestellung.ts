@@ -5,7 +5,7 @@ import { SELFPUBLISHBOT_ORIGIN } from '../info';
 import { mailSenden } from '../mail';
 import { stripe } from '../druck/zahlung';
 import { euro } from '../druck/preis';
-import { LEKTORAT, PAKETE, istLektorat, istPaket, lektoratCent, normseiten, paketCent, paketeAktiv, type Paket, type Produkt } from './preis';
+import { LEKTORAT, PAKETE, SPRACHEN, istLektorat, istPaket, lektoratCent, normseiten, paketCent, paketeAktiv, type Paket, type Produkt } from './preis';
 
 interface Zeile { id: string; produkt: Produkt; status: string; preis_cent: number; normseiten: number | null; created_at: string }
 
@@ -38,6 +38,7 @@ export async function angebot(db: SupabaseClient, userId: string, buchId: string
       const pr = paketCent(p, pakete);
       return { produkt: p, name: PAKETE[p].name, beschreibung: PAKETE[p].beschreibung, preis: pr ? euro(pr.cent) : null, angerechnet: pr?.angerechnet ? euro(pr.angerechnet) : null, gebucht: !pr };
     }),
+    sprachen: SPRACHEN,
     lektorat: (Object.keys(LEKTORAT) as (keyof typeof LEKTORAT)[]).map((l) => ({
       produkt: l, name: LEKTORAT[l].name, beschreibung: LEKTORAT[l].beschreibung, je_seite: euro(LEKTORAT[l].cent_je_seite),
       preis: seiten ? euro(lektoratCent(l, Math.min(seiten, 1000))) : null,
@@ -48,7 +49,7 @@ export async function angebot(db: SupabaseClient, userId: string, buchId: string
 }
 
 /** Stripe-Checkout anlegen. Bezahlt wird im Browser (nie In-App). */
-export async function bestellen(db: SupabaseClient, userId: string, buchId: string, produkt: string, email: string | null) {
+export async function bestellen(db: SupabaseClient, userId: string, buchId: string, produkt: string, email: string | null, sprache?: string) {
   if (!paketeAktiv()) throw new Error('Buchen ist bald möglich – wir schalten es gerade frei.');
   const buch = await eigenesBuch(db, userId, buchId);
   const z = await bestellungen(db, userId, buch.id);
@@ -58,12 +59,14 @@ export async function bestellen(db: SupabaseClient, userId: string, buchId: stri
     if (!pr) throw new Error('Dieses Paket (oder ein größeres) ist für das Buch schon gebucht.');
     ({ cent, angerechnet } = pr); name = `Paket ${PAKETE[produkt].name}`; beschreibung = PAKETE[produkt].beschreibung + (angerechnet ? ` – ${euro(angerechnet)} aus deinem bisherigen Paket angerechnet` : '');
   } else if (istLektorat(produkt)) {
-    if (z.some((x) => x.produkt === produkt && ['bezahlt', 'in_arbeit'].includes(x.status))) throw new Error(`Ein ${LEKTORAT[produkt].name} für dieses Buch läuft schon.`);
+    if (produkt === 'uebersetzung' && (!sprache || !SPRACHEN[sprache])) throw new Error('Bitte eine Zielsprache wählen.');
+    if (produkt !== 'uebersetzung' && z.some((x) => x.produkt === produkt && ['bezahlt', 'in_arbeit'].includes(x.status))) throw new Error(`Ein ${LEKTORAT[produkt].name} für dieses Buch läuft schon.`);
     seiten = normseiten(await zeichen(db, buch.id));
-    cent = lektoratCent(produkt, seiten); name = `${LEKTORAT[produkt].name} (${seiten} Normseiten)`; beschreibung = LEKTORAT[produkt].beschreibung;
+    cent = lektoratCent(produkt, seiten);
+    name = `${LEKTORAT[produkt].name}${produkt === 'uebersetzung' ? ` ins ${SPRACHEN[sprache!]}` : ''} (${seiten} Normseiten)`; beschreibung = LEKTORAT[produkt].beschreibung;
   } else throw new Error('Unbekanntes Produkt');
 
-  const { data: row, error } = await db.from('spb_bestellungen').insert({ user_id: userId, buch_id: buch.id, produkt, normseiten: seiten, preis_cent: cent, angerechnet_cent: angerechnet, email }).select('id').single();
+  const { data: row, error } = await db.from('spb_bestellungen').insert({ user_id: userId, buch_id: buch.id, produkt, normseiten: seiten, preis_cent: cent, angerechnet_cent: angerechnet, email, sprache: produkt === 'uebersetzung' ? sprache : null }).select('id').single();
   if (error || !row) throw new Error('Bestellung konnte nicht angelegt werden');
   const id = (row as { id: string }).id;
   const s = await stripe<{ id: string; url: string }>('checkout/sessions', {
@@ -89,13 +92,14 @@ export async function abschliessen(db: SupabaseClient, sessionId: string): Promi
   if (s.metadata?.app !== 'selfpublishbot' || !id) return { status: 'unbekannt' };
   if (s.payment_status !== 'paid') return { status: 'nicht_bezahlt' };
   const { data: neu } = await db.from('spb_bestellungen').update({ status: 'bezahlt', email: s.customer_details?.email ?? undefined, updated_at: new Date().toISOString() })
-    .eq('id', id).eq('stripe_session', sessionId).eq('status', 'offen').select('produkt, preis_cent, normseiten, buch_id, email').maybeSingle();
+    .eq('id', id).eq('stripe_session', sessionId).eq('status', 'offen').select('produkt, preis_cent, normseiten, buch_id, email, sprache').maybeSingle();
   if (neu) {
-    const b = neu as { produkt: Produkt; preis_cent: number; normseiten: number | null; buch_id: string; email: string | null };
-    const name = istPaket(b.produkt) ? `Paket ${PAKETE[b.produkt].name}` : `${LEKTORAT[b.produkt as keyof typeof LEKTORAT].name} (${b.normseiten} Normseiten)`;
+    const b = neu as { produkt: Produkt; preis_cent: number; normseiten: number | null; buch_id: string; email: string | null; sprache: string | null };
+    const name = istPaket(b.produkt) ? `Paket ${PAKETE[b.produkt].name}` : `${LEKTORAT[b.produkt as keyof typeof LEKTORAT].name}${b.sprache ? ` ins ${SPRACHEN[b.sprache] ?? b.sprache}` : ''} (${b.normseiten} Normseiten)`;
+    const todo = istPaket(b.produkt) ? `\n\nTo-do Veröffentlichung:\n- ISBN zuteilen und beim VLB melden\n- Pflichtexemplar an die DNB (E-Book über das Ablieferungsverfahren; Druckausgabe 2 Exemplare)\n- KI-Angabe je Store (z. B. KDP-Fragen zu KI-Inhalten) passend zum Herkunftssiegel\n- Listung Kindle, Apple Books, Tolino${b.produkt !== 'ebook' ? '\n- Hörbuch erzeugen, Kapitelmarken, Verteilung an Plattformen mit KI-Stimmen' : ''}${b.produkt === 'komplett' ? '\n- Druckvorlage, Print on Demand, Hardcover an Autor:in, menschliche Durchsicht' : ''}` : b.produkt === 'uebersetzung' ? '\n\nTo-do: KI-Übersetzung erzeugen, gegenlesen lassen, eigene ISBN für die Ausgabe.' : '\n\nTo-do: an Partner-Lektor:in geben.';
     try {
       await mailSenden({ an: ['marcel@offmarketpool.com'], von: 'Selfpublishbot <login@offmarketpool.de>', betreff: `Selfpublishbot: neue Bestellung – ${name}`,
-        text: `Neue bezahlte Bestellung im Selfpublishbot.\n\nProdukt: ${name}\nBetrag: ${euro(b.preis_cent)}\nKunde: ${b.email ?? 'unbekannt'}\nBuch-ID: ${b.buch_id}\nBestellung: ${id}\n\nStatus in spb_bestellungen auf „in_arbeit“ bzw. „erledigt“ setzen.` });
+        text: `Neue bezahlte Bestellung im Selfpublishbot.\n\nProdukt: ${name}\nBetrag: ${euro(b.preis_cent)}\nKunde: ${b.email ?? 'unbekannt'}\nBuch-ID: ${b.buch_id}\nBestellung: ${id}\n\nStatus in spb_bestellungen auf „in_arbeit“ bzw. „erledigt“ setzen.${todo}` });
     } catch { /* Mail ist Komfort – die Bestellung steht in der Tabelle */ }
   }
   return { status: 'bezahlt' };

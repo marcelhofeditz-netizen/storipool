@@ -1,6 +1,6 @@
 // Publishing-Pakete und Lektorat – eine Quelle für Web-App, Preisseite und Checkout. Endpreise inkl. 19 % MwSt.
 export type Paket = 'ebook' | 'hoerbuch' | 'komplett';
-export type Lektorat = 'korrektorat' | 'lektorat';
+export type Lektorat = 'korrektorat' | 'lektorat' | 'uebersetzung';
 export type Produkt = Paket | Lektorat;
 
 export const PAKETE: Record<Paket, { name: string; cent: number; stufe: number; beschreibung: string }> = {
@@ -9,11 +9,13 @@ export const PAKETE: Record<Paket, { name: string; cent: number; stufe: number; 
   komplett: { name: 'Komplett', cent: 19900, stufe: 3, beschreibung: 'Alles aus Hörbuch plus Taschenbuch und Hardcover im Buchhandel, ein Hardcover für dich, menschliche Durchsicht' },
 };
 
-/** Menschliches Lektorat über Partner-Lektor:innen, Preis je Normseite (1.500 Zeichen inkl. Leerzeichen). */
+/** Menschliches Lektorat über Partner-Lektor:innen und Übersetzung, Preis je Normseite (1.500 Zeichen inkl. Leerzeichen). */
 export const LEKTORAT: Record<Lektorat, { name: string; cent_je_seite: number; beschreibung: string }> = {
   korrektorat: { name: 'Korrektorat', cent_je_seite: 290, beschreibung: 'Rechtschreibung, Grammatik, Zeichensetzung – durch einen Menschen' },
   lektorat: { name: 'Lektorat', cent_je_seite: 590, beschreibung: 'Stil, Verständlichkeit, Logik und Spannungsbogen – mit Anmerkungen am Rand, inkl. Korrektorat' },
+  uebersetzung: { name: 'Übersetzung', cent_je_seite: 190, beschreibung: 'KI-Übersetzung deines Buchs, von einem Menschen gegengelesen – als eigene Ausgabe mit eigener ISBN' },
 };
+export const SPRACHEN: Record<string, string> = { en: 'Englisch', es: 'Spanisch', fr: 'Französisch', it: 'Italienisch', nl: 'Niederländisch', pl: 'Polnisch' };
 export const LEKTORAT_MIN_CENT = 4900;
 export const NORMSEITE_ZEICHEN = 1500;
 export const MAX_NORMSEITEN = 1000;
