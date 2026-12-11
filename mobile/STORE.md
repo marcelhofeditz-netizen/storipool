@@ -15,7 +15,7 @@ Der Selfpublishbot ist ein sprechendes Zauberbuch: Du erzählst, es schreibt.
 • Erzählen statt tippen – drück aufs Mikro und erzähl deine Geschichte. Der Bot fragt nach wie ein guter Lektor.
 • Roman, Sachbuch oder Erinnerungen – aus deinem Leben, deiner Idee oder als Geschenk für die Familie.
 • Kapitel für Kapitel – alles liegt privat in deiner Bibliothek, bis du es veröffentlichst.
-• Herkunftssiegel – jedes Buch zeigt ehrlich, wie viel Mensch drinsteckt: „Selbst erzählt“, „Mit KI geschrieben“ oder „KI-erzählt“.
+• Herkunftssiegel – jedes Buch zeigt ehrlich, wie viel Mensch drinsteckt: „Selbst erzählt“, „Eigene Geschichte · mit KI erzählt“ oder „KI-erzählt“.
 • Das Regal der erzählten Leben – Bestenliste mit Sternen, Leseproben und Hörproben.
 • Auch in Claude und ChatGPT nutzbar (Connector) – gleiches Konto, gleiche Bücher.
 Schreiben ist kostenlos. Die Rechte an deinem Buch bleiben bei dir.

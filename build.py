@@ -70,7 +70,7 @@ def icon(k):
 HERKUNFT = [
  ("eigen", "✓", "Eigene Worte · KI als Hilfsmittel", "Geschrieben in der Autorenwerkstatt: jede Idee und jedes Wort vom Autor, die KI nur für Rechtschreibung, Grammatik und Rückfragen. Jeder Abschnitt wird bewusst freigegeben und dokumentiert – so, wie Verlage es erwarten."),
  ("selbst", "✎", "Selbst erzählt", "Mindestens 70 % des Buchs in deinen eigenen Worten – diktiert oder getippt, von der KI nur geglättet."),
- ("mitki", "✎✦", "Mit KI geschrieben", "Deine Geschichte, deine Inhalte – die KI hat mitformuliert. Ab 30 % eigene Worte oder überwiegend eigene Inhalte."),
+ ("mitki", "✎✦", "Eigene Geschichte · mit KI erzählt", "Nicht jeder hat die Zeit oder das Talent zum Schreiben – aber viele haben großartige Geschichten. Deine Geschichte, deine Inhalte, die KI hilft beim Erzählen. Ab 30 % eigene Worte oder überwiegend eigene Inhalte."),
  ("ki", "✦", "KI-erzählt", "Die KI hat das Buch aus deinen Stichworten, Chats oder Ideen geschrieben."),
 ]
 
@@ -231,7 +231,7 @@ PREIS_FAQ = [
  ("Wem gehören die Rechte an meinem Buch?", "Dir. Du räumst der Bibliothek nur das Recht ein, dein Buch im Regal zu zeigen und in deinem Auftrag zu vertreiben. Du kannst es jederzeit zurückziehen und auch woanders veröffentlichen – nichts ist exklusiv."),
  ("Wie werde ich bezahlt, wenn Leser mein Buch kaufen?", "Du legst den Preis fest. Von jedem Verkauf im Regal gehen 70 % an dich, 30 % behält die Bibliothek für Betrieb, Zahlungsabwicklung und Reichweite. Abgerechnet wird monatlich."),
  ("Was passiert im Scout-Programm?", "Bücher, die in der Bestenliste oben stehen, stellen wir Verlagen, Literaturagenturen sowie Hörspiel- und Filmproduktionen vor. Für dich kostet das nichts. Nur wenn ein Vertrag zustande kommt, fällt eine Provision von 15 % auf deine Honorare an – wie bei einer Literaturagentur üblich."),
- ("Was bedeutet das Herkunftssiegel?", "Jedes Buch bekommt ein Siegel, das zeigt, wie viel Mensch drinsteckt: „Selbst erzählt“, „Mit KI geschrieben“ oder „KI-erzählt“. Berechnet wird es aus deinen gesicherten Diktaten – jede Stufe ist willkommen und kostet dasselbe."),
+ ("Was bedeutet das Herkunftssiegel?", "Jedes Buch bekommt ein Siegel, das zeigt, wie viel Mensch drinsteckt: „Eigene Worte · KI als Hilfsmittel“, „Selbst erzählt“, „Eigene Geschichte · mit KI erzählt“ oder „KI-erzählt“. Berechnet wird es aus deinen gesicherten Diktaten – jede Stufe ist willkommen und kostet dasselbe."),
  ("Ab wann kann ich buchen?", "Der Selfpublishbot öffnet seine Türen mit dem Alpha-Start. Wer sich jetzt vormerkt, bekommt als Erstes eine Einladung."),
  ("Sind die Preise inklusive Mehrwertsteuer?", "Ja, alle Preise sind Endpreise inklusive 19 % MwSt. Beim Geschenkbuch ist der Versand innerhalb Deutschlands enthalten."),
 ]
@@ -414,7 +414,7 @@ def build_presse():
 <h2 class="serif">Kurz gesagt</h2>
 <ul>
 <li>Bücher entstehen im Gespräch – auf selfpublishbot.de, in der Web-App, in der App und als Connector in Claude und ChatGPT.</li>
-<li>Herkunftssiegel „Selbst erzählt“, „Mit KI geschrieben“ oder „KI-erzählt“, serverseitig berechnet aus den Diktaten der Autorinnen und Autoren.</li>
+<li>Herkunftssiegel „Eigene Worte · KI als Hilfsmittel“, „Selbst erzählt“, „Eigene Geschichte · mit KI erzählt“ oder „KI-erzählt“, serverseitig berechnet aus den Diktaten der Autorinnen und Autoren.</li>
 <li>Öffentliches Regal mit Sternen, Bestenliste und KI-Altersempfehlung; die Rechte bleiben bei den Autoren.</li>
 <li>Die ersten Bücher im Regal: „Die Rückkehr – Ein Jahr allein mit den Maschinen“ (Sachbuch) und der Roman „Das Ganze“ von Dr. Marcel Hofeditz, beide als Hörbuch.</li>
 </ul>
