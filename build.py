@@ -68,6 +68,7 @@ def icon(k):
     return f'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.6" aria-hidden="true">{ICON[k]}</svg>'
 
 HERKUNFT = [
+ ("eigen", "✓", "Eigene Worte · KI als Hilfsmittel", "Geschrieben in der Autorenwerkstatt: jede Idee und jedes Wort vom Autor, die KI nur für Rechtschreibung, Grammatik und Rückfragen. Jeder Abschnitt wird bewusst freigegeben und dokumentiert – so, wie Verlage es erwarten."),
  ("selbst", "✎", "Selbst erzählt", "Mindestens 70 % des Buchs in deinen eigenen Worten – diktiert oder getippt, von der KI nur geglättet."),
  ("mitki", "✎✦", "Mit KI geschrieben", "Deine Geschichte, deine Inhalte – die KI hat mitformuliert. Ab 30 % eigene Worte oder überwiegend eigene Inhalte."),
  ("ki", "✦", "KI-erzählt", "Die KI hat das Buch aus deinen Stichworten, Chats oder Ideen geschrieben."),

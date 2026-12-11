@@ -12,7 +12,7 @@ const STOP = new Set(('der die das den dem des ein eine einer eines einem einen 
   'jedes alle alles man einmal etwas nichts dieser selbst wieder dabei damit darauf daran davon dazu wurde würde würden hätte hätten').split(' '));
 
 const STUFEN = ['ki_erzaehlt', 'mit_ki', 'selbst_erzaehlt'];
-const NAMEN = { selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Mit KI geschrieben', ki_erzaehlt: 'KI-erzählt' };
+const NAMEN = { eigene_worte: 'Eigene Worte · KI als Hilfsmittel', selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Mit KI geschrieben', ki_erzaehlt: 'KI-erzählt' };
 
 function woerter(t) {
   return String(t || '').toLowerCase()

@@ -24,3 +24,8 @@ Nur Abgeschlossenes als „fertig“ markieren.
 - Mobile Browser stoppen Aufnahmen bei gesperrtem Bildschirm. Native App: iOS nimmt im Hintergrund weiter auf, Android nur bei eingeschaltetem Bildschirm (Hintergrund bräuchte Vordergrunddienst + Play-Deklaration mit Video).
 - Datenschutztext zu ElevenLabs/Anthropic (Standardvertragsklauseln) ist anwaltlich noch nicht geprüft.
 - Kostenwerte sind kalkuliert, nicht mit Rechnungen abgeglichen.
+
+## 11.12.2026 – Siegel „Eigene Worte · KI als Hilfsmittel“
+- Viertes, höchstes Herkunftssiegel `eigene_worte` nur für Werkstatt-Bücher im Verlagsmodus, wenn alle Abschnitte freigegeben sind (`src/lib/werkstatt/siegel.ts`, in `herkunftPruefen`).
+- Website: Abschnitt „Die Zukunft des Schreibens“ (zwei Wege), Labels je Buch im Regal (Art, Herkunft, Arbeitsfassung).
+- Pilot „Psychologie beim Immobilienkauf“: 0 von 517 Abschnitten freigegeben – Label ohne Häkchen, Hinweis „Nachweis läuft“.
