@@ -1,12 +1,13 @@
 import { createServiceClient } from '@/lib/supabase';
 import { abschliessen } from '@/lib/druck/auftrag';
 import { stripeAktiv } from '@/lib/druck/zahlung';
+import { abgleich as paketAbgleich } from '@/lib/pakete/bestellung';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-/** Stündlich (Vercel Cron): bezahlte Bestellungen, deren Rücksprung nie ankam, doch noch in den Druck geben. */
+/** Stündlich (Vercel Cron): bezahlte Bestellungen, deren Rücksprung nie ankam, doch noch in den Druck geben bzw. als bezahlt markieren (Pakete, Lektorat). */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return new Response('nicht erlaubt', { status: 401 });
@@ -18,5 +19,6 @@ export async function GET(req: Request) {
   for (const r of (data ?? []) as { stripe_session: string }[]) {
     try { ergebnisse.push((await abschliessen(db, r.stripe_session)).status); } catch { ergebnisse.push('fehler'); }
   }
-  return Response.json({ geprueft: ergebnisse.length, ergebnisse });
+  const pakete = await paketAbgleich(db).catch(() => ['fehler']);
+  return Response.json({ geprueft: ergebnisse.length, ergebnisse, pakete });
 }

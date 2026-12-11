@@ -5,6 +5,13 @@ import Werkstatt from './werkstatt';
 type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
 interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; updated_at: string }
 interface Stand { kapitel: { nr: number; titel: string | null; woerter: number }[]; woerter_gesamt: number; rohtexte: number; siegel_name: string | null }
+interface Angebot {
+  aktiv: boolean; normseiten: number; ki_lektorat: string;
+  pakete: { produkt: string; name: string; beschreibung: string; preis: string | null; angerechnet: string | null; gebucht: boolean }[];
+  lektorat: { produkt: string; name: string; beschreibung: string; je_seite: string; preis: string | null }[];
+  bestellt: { produkt: string; status: string; preis: string; datum: string }[];
+}
+const BEST_STATUS: Record<string, string> = { bezahlt: 'bezahlt', in_arbeit: 'in Arbeit', erledigt: 'erledigt' };
 interface KontoInfo { email: string | null; connector: { url: string; verbunden: string[] } }
 
 const SIEGEL: Record<string, string> = { selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Mit KI geschrieben', ki_erzaehlt: 'KI-erzählt' };
@@ -17,11 +24,16 @@ export default function WebApp({ email }: { email: string | null }) {
   const [offen, setOffen] = useState<string | null>(null);
   const [stand, setStand] = useState<Record<string, Stand>>({});
   const [konto, setKonto] = useState<KontoInfo | null>(null);
+  const [angebote, setAngebote] = useState<Record<string, Angebot>>({});
+  const [kauft, setKauft] = useState('');
+  const [meldung, setMeldung] = useState('');
   const [fehler, setFehler] = useState('');
 
   useEffect(() => {
     const h = (location.hash.slice(1) || 'chat') as Tab;
     if (['chat', 'werkstatt', 'buecher', 'konto'].includes(h)) setTab(h);
+    const b = new URLSearchParams(location.search).get('bestellung');
+    if (b) setMeldung(b === 'bezahlt' ? 'Danke! Deine Bestellung ist bezahlt. Wir melden uns per Mail, sobald es losgeht.' : 'Die Zahlung ist noch nicht bestätigt. Falls du bezahlt hast, erscheint sie hier in spätestens einer Stunde.');
   }, []);
   const wechseln = (t: Tab) => { setTab(t); history.replaceState(null, '', `#${t}`); };
 
@@ -45,6 +57,15 @@ export default function WebApp({ email }: { email: string | null }) {
     if (stand[id]) return;
     const r = await fetch(`/api/web/buecher?id=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
     if (r.ok) { const j = await r.json(); setStand((s) => ({ ...s, [id]: j })); }
+    const a = await fetch(`/api/web/pakete?buch=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
+    if (a.ok) { const j = await a.json(); setAngebote((s) => ({ ...s, [id]: j })); }
+  }
+  async function kaufen(buchId: string, produkt: string) {
+    setKauft(produkt); setFehler('');
+    try {
+      const r = await fetch('/api/web/pakete', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ buch_id: buchId, produkt }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error); location.href = j.bezahlen;
+    } catch (e) { setFehler(e instanceof Error ? e.message : 'Fehler'); setKauft(''); }
   }
   async function loeschen() {
     if (!confirm('Konto wirklich löschen? Alle deine Bücher, Kapitel und Rohtexte werden entfernt. Das kann nicht rückgängig gemacht werden.')) return;
@@ -63,6 +84,7 @@ export default function WebApp({ email }: { email: string | null }) {
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => wechseln(t)}>{{ chat: 'Schreiben', werkstatt: 'Werkstatt', buecher: 'Meine Bücher', konto: 'Konto' }[t]}</button>
         ))}
       </nav>
+      {meldung && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin">{meldung}</div></div>}
       {fehler && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin" style={{ borderColor: '#ff8a8a' }}>{fehler}</div></div>}
 
       <div className="fbchat" style={{ display: tab === 'chat' ? 'flex' : 'none' }}><div data-spb-chat data-modus="app" /></div>
@@ -90,6 +112,26 @@ export default function WebApp({ email }: { email: string | null }) {
                       <p>{stand[b.id].kapitel.length} Kapitel · {stand[b.id].woerter_gesamt.toLocaleString('de-DE')} Wörter · {stand[b.id].rohtexte} gesicherte Rohtexte</p>
                       {stand[b.id].kapitel.map((k) => <div className="fbzeile" key={k.nr}><div>{k.nr}. {k.titel || 'Ohne Titel'}</div><div className="n">{k.woerter.toLocaleString('de-DE')} Wörter</div></div>)}
                     </>}
+                    {angebote[b.id]?.aktiv && (() => { const a = angebote[b.id]; return (
+                      <div style={{ marginTop: 18 }}>
+                        <h2>Veröffentlichen</h2>
+                        {a.pakete.map((p) => (
+                          <div className="fbzeile" key={p.produkt}>
+                            <div>{p.name}<small>{p.beschreibung}{p.angerechnet ? ` · ${p.angerechnet} angerechnet` : ''}</small></div>
+                            <div className="n">{p.gebucht ? 'gebucht ✓' : <button className="fbbtn" disabled={!!kauft} onClick={() => kaufen(b.id, p.produkt)}>{kauft === p.produkt ? '…' : p.preis}</button>}</div>
+                          </div>
+                        ))}
+                        <h2 style={{ marginTop: 18 }}>Lektorat</h2>
+                        <p>{a.ki_lektorat} Wenn ein Mensch drüberlesen soll:</p>
+                        {a.lektorat.map((l) => (
+                          <div className="fbzeile" key={l.produkt}>
+                            <div>{l.name}<small>{l.beschreibung} · {l.je_seite} je Normseite{a.normseiten ? ` · ${a.normseiten} Normseiten` : ''}</small></div>
+                            <div className="n">{l.preis ? <button className="fbbtn ghost" disabled={!!kauft} onClick={() => kaufen(b.id, l.produkt)}>{kauft === l.produkt ? '…' : l.preis}</button> : 'erst mit Text'}</div>
+                          </div>
+                        ))}
+                        {a.bestellt.length > 0 && <p style={{ color: '#a8a8a8' }}>Gebucht: {a.bestellt.map((x) => `${x.produkt} (${BEST_STATUS[x.status] ?? x.status})`).join(', ')}</p>}
+                      </div>
+                    ); })()}
                     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 14 }}>
                       <button className="fbbtn" onClick={() => frage(`Lass uns an meinem Buch „${b.titel}“ weiterschreiben.`)}>Weiterschreiben</button>
                       <button className="fbbtn ghost" onClick={() => frage(`Wie ist die Diktat-Quote von „${b.titel}“?`)}>Siegel prüfen</button>

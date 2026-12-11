@@ -242,7 +242,7 @@ def build_preise():
         btn = "btn-primary" if top else "btn-ghost"
         cards += (f'<div class="{cls}">{badge}<h3 class="serif">{name}</h3><p class="pp"><b>{preis}</b> <span>{art}</span></p>'
                   f'<p class="pc">{html.escape(claim)}</p><ul>{li}</ul>'
-                  f'<a class="btn {btn}" href="{html.escape(vormerken(name))}">Zum Start vormerken</a></div>')
+                  f'<a class="btn {btn}" href="{html.escape(vormerken(name))}" data-buchen>Zum Start vormerken</a></div>')
     faq_html = "".join(f'<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>' for q, a in PREIS_FAQ)
     ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in PREIS_FAQ]}
@@ -254,6 +254,16 @@ def build_preise():
 <h1 class="serif" style="font-size:46px;margin:0;max-width:820px;line-height:1.1">Schreiben ist kostenlos. Du zahlst erst, wenn dein Buch in die Welt geht.</h1>
 <p class="lead">Erzähl Bernd deine Geschichte, so oft du willst. Erst beim Veröffentlichen, Vertonen oder Drucken wählst du ein Paket – einmalig, ohne Abo.</p>
 <div class="pgrid">{cards}</div>
+</section>
+
+<section id="lektorat" class="wrap block" hidden>
+<p class="eyebrow">Lektorat</p>
+<h2 class="h serif">Bevor es erscheint: noch einmal gründlich drüberlesen.</h2>
+<div class="pgrid" style="margin-top:28px">
+<div class="pcard"><h3 class="serif">KI-Lektorat</h3><p class="pp"><b>0 €</b> <span>in der Werkstatt</span></p><p class="pc">Sprachlektorat in vier Stufen, vom leisen Glätten bis zum strengen Verlagsmodus.</p><ul><li>Du siehst jede Änderung im Vergleich</li><li>Nichts wird ohne deine Freigabe übernommen</li><li>Dein Original bleibt immer erhalten</li></ul></div>
+<div class="pcard"><h3 class="serif">Korrektorat</h3><p class="pp"><b>2,90 €</b> <span>je Normseite</span></p><p class="pc">Ein Mensch prüft Rechtschreibung, Grammatik und Zeichensetzung.</p><ul><li>Normseite = 1.500 Zeichen</li><li>Mindestens 49 €</li><li>Den Preis für dein Buch siehst du vorab</li></ul></div>
+<div class="pcard top"><h3 class="serif">Lektorat</h3><p class="pp"><b>5,90 €</b> <span>je Normseite</span></p><p class="pc">Ein Mensch arbeitet an Stil, Verständlichkeit, Logik und Spannungsbogen.</p><ul><li>Anmerkungen direkt am Text</li><li>Korrektorat inklusive</li><li>Mindestens 49 €</li></ul></div>
+</div>
 </section>
 
 <section id="geschenk" class="wrap block">
@@ -284,7 +294,11 @@ def build_preise():
     doc = head("Preise – Selfpublishbot: Buch kostenlos schreiben, ab 29 € veröffentlichen",
                "Buch mit KI kostenlos schreiben und erst beim Veröffentlichen zahlen: E-Book 29 €, Hörbuch 79 €, Komplett mit Druck 199 €, Geschenkbuch als Hardcover ab 39 €. 70 % für Autor:innen.",
                '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + '</script>\n', "/preise.html")
-    doc += body + FOOT + '<script src="/assets/magic.js"></script>\n</body>\n</html>\n'
+    freischalten = ('<script>fetch("/api/web/pakete").then(r=>r.json()).then(j=>{if(!j.aktiv)return;'
+                    'document.getElementById("lektorat").hidden=false;'
+                    'document.querySelectorAll("[data-buchen]").forEach(a=>{a.href="/app#buecher";a.textContent="Jetzt buchen"});'
+                    '}).catch(()=>{})</script>\n')
+    doc += body + FOOT + '<script src="/assets/magic.js"></script>\n' + freischalten + '</body>\n</html>\n'
     (OUT / "preise.html").write_text(doc, encoding="utf-8")
 
 # ---------- Connector ----------
