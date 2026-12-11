@@ -2,6 +2,7 @@ import { createServiceClient } from '@/lib/supabase';
 import { abschliessen } from '@/lib/druck/auftrag';
 import { stripeAktiv } from '@/lib/druck/zahlung';
 import { abgleich as paketAbgleich } from '@/lib/pakete/bestellung';
+import { hoerbuchAbgleich } from '@/lib/hoerbuch-shop';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,5 +21,6 @@ export async function GET(req: Request) {
     try { ergebnisse.push((await abschliessen(db, r.stripe_session)).status); } catch { ergebnisse.push('fehler'); }
   }
   const pakete = await paketAbgleich(db).catch(() => ['fehler']);
-  return Response.json({ geprueft: ergebnisse.length, ergebnisse, pakete });
+  const hoerbuch_mails = await hoerbuchAbgleich(db).catch(() => -1);
+  return Response.json({ geprueft: ergebnisse.length, ergebnisse, pakete, hoerbuch_mails });
 }
