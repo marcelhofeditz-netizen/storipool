@@ -29,8 +29,13 @@
     '.spc-f{align-self:center;font-size:13px;color:#c62828;background:none;padding:2px}' +
     '.spc-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 12px}' +
     '.spc-chip{border:1px solid #e5e5e5;background:#fff;color:#555;font-size:13px;padding:8px 12px;cursor:pointer;border-radius:0}.spc-chip:hover{border-color:' + GRUEN + ';color:#0a0a0a}' +
-    '.spc-in{display:flex;align-items:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #e5e5e5}' +
-    '.spc-in textarea{flex:1;min-height:44px;max-height:140px;resize:none;background:#fff;color:#0a0a0a;border:1px solid #0a0a0a;padding:11px 12px;font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif}' +
+    '.spc-in{display:flex;flex-direction:column;gap:8px;padding:12px 18px;border-top:1px solid #e5e5e5}' +
+    '.spc-zeile{position:relative;display:flex;width:100%}' +
+    '.spc-in textarea{flex:1;width:100%;box-sizing:border-box;min-height:52px;max-height:180px;resize:none;background:#fff;color:#0a0a0a;border:1px solid #0a0a0a;border-radius:14px;padding:13px 58px 13px 14px;font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif}' +
+    '.spc-mic{position:absolute;right:6px;bottom:6px;width:42px;height:42px;border-radius:50%;border:0;background:' + GRUEN + ';color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}.spc-mic.an{animation:spcpuls 1.2s infinite}.spc-mic:disabled{opacity:.4}' +
+    '@keyframes spcpuls{0%{box-shadow:0 0 0 0 rgba(224,91,208,.55)}70%{box-shadow:0 0 0 12px rgba(224,91,208,0)}100%{box-shadow:0 0 0 0 rgba(224,91,208,0)}}' +
+    '.spc-aktionen{display:flex;align-items:center;gap:8px;width:100%}.spc-aktionen .spc-luecke{flex:1}' +
+    '.spc-hinweis{font-size:12px;color:#8a8a8a;min-height:0}' +
     '.spc-in textarea:focus{outline:none;border-color:' + GRUEN + '}' +
     '.spc-send{flex:none;height:44px;padding:0 18px;border:1px solid ' + GRUEN + ';background:' + GRUEN + ';color:#fff;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.spc-send:disabled{opacity:.4;cursor:default}' +
     '.spc-btn{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;margin:6px 6px 0 0;border:1px solid ' + GRUEN + ';color:' + GRUEN + ';font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}' +
@@ -95,7 +100,7 @@
       '<div class="spc-beta"><b>BETA</b>Ohne Anmeldung kannst du deine Idee besprechen. Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an – die Rechte bleiben bei dir.</div>' +
       '<div class="spc-log" aria-live="polite"></div>' +
       '<div class="spc-chips"></div>' +
-      '<form class="spc-in"><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an den Selfpublishbot" maxlength="8000"></textarea><button class="spc-foto" type="button" title="Eigene Fotos hinzufügen" aria-label="Eigene Fotos hinzufügen">Fotos</button><input class="spc-datei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><button class="spc-foto spc-text" type="button" title="Text hochladen (Word, PDF, TXT)" aria-label="Text hochladen">Text</button><input class="spc-textdatei" type="file" accept=".docx,.pdf,.txt,.md" hidden><button class="spc-send" type="submit">Senden</button></form>' +
+      '<form class="spc-in"><div class="spc-zeile"><textarea rows="2" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an den Selfpublishbot" maxlength="8000"></textarea><button class="spc-mic" type="button" title="Sprechen" aria-label="Sprechen statt tippen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><div class="spc-hinweis" hidden></div><div class="spc-aktionen"><button class="spc-foto" type="button" title="Eigene Fotos hinzufügen" aria-label="Eigene Fotos hinzufügen">Fotos</button><input class="spc-datei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><button class="spc-foto spc-text" type="button" title="Text hochladen (Word, PDF, TXT)" aria-label="Text hochladen">Text</button><input class="spc-textdatei" type="file" accept=".docx,.pdf,.txt,.md" hidden><span class="spc-luecke"></span><button class="spc-send" type="submit">Senden</button></div></form>' +
       '<div class="spc-foot"><span>KI-Assistent. Ohne Anmeldung gehen Nachrichten nur zur Beantwortung an unseren KI-Dienstleister – wir speichern nichts. <a href="/datenschutz.html">Datenschutz</a></span><span><a class="spc-login" href="/login?next=/app">Anmelden</a> · <button type="button" class="spc-clear">Chat löschen</button></span></div>' +
     '</div>';
   var log = root.querySelector('.spc-log'), chips = root.querySelector('.spc-chips'), form = root.querySelector('.spc-in');
@@ -224,6 +229,24 @@
     r.readAsDataURL(f);
   });
   datei.addEventListener('change', function () { fotosSenden(datei.files); datei.value = ''; });
+  // ---------- Mikrofon: Diktat über die Spracherkennung des Browsers ins Textfeld ----------
+  (function () {
+    var mb = root.querySelector('.spc-mic'), hin = root.querySelector('.spc-hinweis');
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, basis = '';
+    function zeige(t) { hin.textContent = t || ''; hin.hidden = !t; }
+    mb.addEventListener('click', function () {
+      if (!SR) { zeige('Dein Browser kann hier nicht zuhören – nutze die Diktier-Taste deiner Tastatur (Mikrofon-Symbol).'); ta.focus(); return; }
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
+      basis = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+      rec.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = basis + t; };
+      rec.onerror = function (e) { zeige(e && e.error === 'not-allowed' ? 'Bitte erlaube den Zugriff aufs Mikrofon.' : 'Das Zuhören hat nicht geklappt – versuch es noch einmal.'); };
+      rec.onend = function () { rec = null; mb.classList.remove('an'); mb.setAttribute('aria-label', 'Sprechen statt tippen'); if (!hin.textContent || /Ich höre zu/.test(hin.textContent)) zeige(ta.value.trim() ? 'Fertig? Dann auf „Senden“ tippen.' : ''); };
+      try { rec.start(); mb.classList.add('an'); mb.setAttribute('aria-label', 'Zuhören beenden'); zeige('Ich höre zu … tippe noch einmal aufs Mikrofon, wenn du fertig bist.'); } catch (_) { rec = null; }
+    });
+    form.addEventListener('submit', function () { if (rec) rec.stop(); zeige(''); });
+  })();
+
   window.addEventListener('selfpublishbot:frage', function (e) { if (e.detail) senden(String(e.detail)); });
 
   laden(); zeichnen();

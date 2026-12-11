@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Werkstatt from './werkstatt';
 import { buchseiten, tantiemen } from '@/lib/pakete/tantiemen';
 
@@ -14,6 +14,17 @@ interface Angebot {
 }
 interface Kit { zielgruppe: string; klappentext: string; kurzbeschreibung: string; autorenseite: string; social: { kanal: string; text: string }[]; amazon: { keywords: string[]; kategorien: string[] }; pressetext: string; launchplan: { wann: string; was: string }[]; erstellt: string }
 const euro = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
+const TAB_HINWEIS: Record<Tab, string> = {
+  chat: 'Erzähl Bernd deine Geschichte – per Mikrofon oder getippt. Daraus entstehen deine Kapitel.',
+  werkstatt: 'Du hast schon ein Manuskript? Hier importierst du es und überarbeitest es Abschnitt für Abschnitt.',
+  buecher: 'Alle deine Bücher – tippe auf ein Buch für Vorschau, Launch-Kit, Lektorat und Veröffentlichen.',
+  konto: 'Anmeldung, Verbindung zu Claude oder ChatGPT und dein Konto.',
+};
+function naechsterSchritt(b: { status: string; siegel: string | null }): { text: string; aktion: 'schreiben' | 'siegel' | 'veroeffentlichen' } {
+  if (b.status === 'entwurf' && !b.siegel) return { text: 'Weiterschreiben', aktion: 'schreiben' };
+  if (b.status === 'entwurf') return { text: 'Siegel prüfen und einreichen', aktion: 'siegel' };
+  return { text: 'Veröffentlichen', aktion: 'veroeffentlichen' };
+}
 const BEST_STATUS: Record<string, string> = { bezahlt: 'bezahlt', in_arbeit: 'in Arbeit', erledigt: 'erledigt' };
 interface KontoInfo { email: string | null; connector: { url: string; verbunden: string[] } }
 
@@ -47,7 +58,7 @@ export default function WebApp({ email }: { email: string | null }) {
 
   const ladeBuecher = useCallback(async () => {
     setFehler('');
-    try { const r = await fetch('/api/web/buecher', { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error); setBuecher(j.buecher); }
+    try { const r = await fetch('/api/web/buecher', { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error); setBuecher(j.buecher); if (j.buecher?.length === 1) void aufklappenRef.current?.(j.buecher[0].id, true); }
     catch (e) { setFehler(e instanceof Error ? e.message : 'Fehler'); }
   }, []);
   useEffect(() => {
@@ -60,8 +71,9 @@ export default function WebApp({ email }: { email: string | null }) {
     const s = document.createElement('script'); s.src = '/assets/web-chat.js'; s.defer = true; s.dataset.spbChatJs = '1'; document.body.appendChild(s);
   }, [tab]);
 
-  async function aufklappen(id: string) {
-    setOffen(offen === id ? null : id);
+  const aufklappenRef = useRef<null | ((id: string, nurOeffnen?: boolean) => Promise<void>)>(null);
+  async function aufklappen(id: string, nurOeffnen = false) {
+    setOffen((o) => (nurOeffnen ? id : o === id ? null : id));
     if (stand[id]) return;
     const r = await fetch(`/api/web/buecher?id=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
     if (r.ok) { const j = await r.json(); setStand((s) => ({ ...s, [id]: j })); }
@@ -70,6 +82,7 @@ export default function WebApp({ email }: { email: string | null }) {
     const k = await fetch(`/api/web/launch?buch=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
     if (k.ok) { const j = await k.json(); setKits((s) => ({ ...s, [id]: j.kit })); }
   }
+  aufklappenRef.current = aufklappen;
   async function kitErstellen(buchId: string) {
     setKitLaeuft(buchId); setFehler('');
     try {
@@ -101,6 +114,7 @@ export default function WebApp({ email }: { email: string | null }) {
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => wechseln(t)}>{{ chat: 'Schreiben', werkstatt: 'Werkstatt', buecher: 'Meine Bücher', konto: 'Konto' }[t]}</button>
         ))}
       </nav>
+      <div className="fbtab" style={{ paddingTop: 10, paddingBottom: 0 }}><p style={{ margin: 0, color: '#6E6E73', fontSize: 14 }}>{TAB_HINWEIS[tab]}</p></div>
       {meldung && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin">{meldung}</div></div>}
       {fehler && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin" style={{ borderColor: '#ff8a8a' }}>{fehler}</div></div>}
 
@@ -121,16 +135,22 @@ export default function WebApp({ email }: { email: string | null }) {
               <div key={b.id}>
                 <div className="fbzeile" style={{ cursor: 'pointer' }} onClick={() => aufklappen(b.id)}>
                   <div>{b.titel}{b.siegel && <span className="fbtag">{SIEGEL[b.siegel] ?? b.siegel}</span>}<small>{b.autor} · {STATUS[b.status] ?? b.status} · {new Date(b.updated_at).toLocaleDateString('de-DE')}</small></div>
-                  <div className="n">{b.diktat_quote != null ? `${Math.round(b.diktat_quote * 100)} % eigene Worte` : ''}</div>
+                  <div className="n" style={{ textAlign: 'right' }}>{b.diktat_quote != null ? `${Math.round(b.diktat_quote * 100)} % eigene Worte` : ''}<small style={{ display: 'block', color: 'var(--g)', fontWeight: 600 }}>Nächster Schritt: {naechsterSchritt(b).text} ›</small></div>
                 </div>
                 {offen === b.id && (
                   <div className="fbtab" style={{ paddingTop: 8 }}>
+                    {(() => { const ns = naechsterSchritt(b); const schritte = ['Schreiben', 'Siegel & Einreichen', 'Veröffentlichen']; const idx = ns.aktion === 'schreiben' ? 0 : ns.aktion === 'siegel' ? 1 : 2; return (
+                      <div style={{ display: 'flex', gap: 6, margin: '4px 0 14px', flexWrap: 'wrap' }}>
+                        {schritte.map((t, i) => <span key={t} style={{ padding: '6px 10px', borderRadius: 999, fontSize: 13, border: '1px solid ' + (i === idx ? 'var(--g)' : '#E5E5EA'), background: i < idx ? '#F5F5F7' : '#fff', fontWeight: i === idx ? 700 : 400 }}>{i < idx ? '✓ ' : `${i + 1}. `}{t}</span>)}
+                        <button className="fbbtn" style={{ marginLeft: 'auto' }} onClick={() => ns.aktion === 'schreiben' ? frage(`Lass uns an meinem Buch „${b.titel}“ weiterschreiben.`) : ns.aktion === 'siegel' ? frage(`Prüf bitte das Herkunftssiegel von „${b.titel}“ und reich es ein.`) : document.getElementById(`veroeffentlichen-${b.id}`)?.scrollIntoView({ behavior: 'smooth' })}>{ns.text}</button>
+                      </div>
+                    ); })()}
                     {!stand[b.id] ? <p>Lädt …</p> : <>
                       <p>{stand[b.id].kapitel.length} Kapitel · {stand[b.id].woerter_gesamt.toLocaleString('de-DE')} Wörter · {stand[b.id].rohtexte} gesicherte Rohtexte</p>
                       {stand[b.id].kapitel.map((k) => <div className="fbzeile" key={k.nr}><div>{k.nr}. {k.titel || 'Ohne Titel'}</div><div className="n">{k.woerter.toLocaleString('de-DE')} Wörter</div></div>)}
                     </>}
                     {angebote[b.id]?.aktiv && (() => { const a = angebote[b.id]; return (
-                      <div style={{ marginTop: 18 }}>
+                      <div style={{ marginTop: 18 }} id={`veroeffentlichen-${b.id}`}>
                         <h2>Veröffentlichen</h2>
                         {a.pakete.map((p) => (
                           <div className="fbzeile" key={p.produkt}>

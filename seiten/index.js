@@ -8,6 +8,10 @@ var mine=[
  {id:'ganze',age:16,title:'Das Ganze',sub:'Roman',author:'Marcel Hofeditz',genre:'Roman · Hörbuch',cat:'roman',motif:'pier',whale:true,pal:P.ganze,font:'serif',pos:'top',audio:true,
   blurb:['Ein Moby Dick der Gegenwart. Erzählt von einem Fremden, der gerade seinen Job verloren hat – und der einem Mann namens Marcel begegnet, der nachts am Ende eines Stegs sitzt und mit Maschinen eine ganze Welt baut.','Dieselbe Geschichte wie „Die Rückkehr“ – nur als Fiktion. Größer, dunkler, freier. Über Besessenheit, Einsamkeit und die Jagd nach dem einen großen Ganzen.'],
   summary:['Der Erzähler: ein entlassener Angestellter, Ismael unserer Zeit.','Die Hauptfigur: Marcel, ein Getriebener zwischen Genie und Rausch.','Fast jeder Mensch aus seinem Leben taucht auf – verfremdet, aber erkennbar.','Das Gegenstück zum Sachbuch „Die Rückkehr“: Was dort erzählt wird, wird hier erfunden.'],
+  lese:null,hoer:null},
+ {id:'linie',age:12,title:'Die Linie',sub:'Roman',author:'Marcel Hofeditz',genre:'Roman · Hörbuch',cat:'roman',motif:'pier',pal:P.linie||P.rueckkehr,font:'serif',pos:'top',audio:true,kauf:'hoerbuch-die-linie',
+  blurb:['Hamburg und ein Fluss in Südamerika, 1907. Ein Kaufmann fährt für drei Wochen zu seinen Kindern – und bleibt ein halbes Jahr.'],
+  summary:['Hamburg und ein Fluss in Südamerika, 1907.','Ein Kaufmann fährt für drei Wochen zu seinen Kindern – und bleibt ein halbes Jahr.','23 Kapitel, als Hörbuch in der Vorab-Fassung.'],
   lese:null,hoer:null}
 ];
 
@@ -54,7 +58,7 @@ var cardAudio=null,cardBtn=null;
 var rb=document.getElementById('realBooks');
 mine.forEach(function(b){var el=document.createElement('div');el.className='rcard';
  el.innerHTML='<div class="cv" role="button" tabindex="0" aria-label="'+esc(b.title)+' öffnen">'+cover(b,true)+'</div><div class="bd"><span class="tag" style="align-self:flex-start;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute2);font-weight:600">'+esc(b.genre)+'</span><h3 class="serif">'+esc(b.title)+'</h3><p class="sub">'+esc(b.sub==='Roman'?'Roman von '+b.author:b.sub+' · '+b.author)+'</p>'+
- (b.hoer?'<div class="mini-play"><button type="button" aria-label="Hörprobe abspielen">'+playI+'</button><div class="t"><b>'+esc(b.hoer.title)+'</b>Hörprobe · '+esc(b.hoer.len)+'<div class="prog"><i></i></div></div></div>':'<div class="soon"><a href="#hoerbuecher">Hörbuch kaufen · 12,99 €</a></div>')+
+ (b.hoer?'<div class="mini-play"><button type="button" aria-label="Hörprobe abspielen">'+playI+'</button><div class="t"><b>'+esc(b.hoer.title)+'</b>Hörprobe · '+esc(b.hoer.len)+'<div class="prog"><i></i></div></div></div>':'')+'<div class="soon"><a href="#hoerbuecher" data-kauf="'+esc(b.kauf||('hoerbuch-'+(b.id==='ganze'?'das-ganze':'die-'+b.id)))+'">Hörbuch kaufen · 12,99 €</a></div>'+
  '<div class="rmeta">'+MG.seal(b.age)+'<span data-stat="'+esc(b.id)+'"></span></div>'+
  '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" data-o>'+(b.lese?'Leseprobe lesen':'Worum es geht')+'</button><button class="btn btn-ghost" type="button" data-r>★ Bewerten</button></div></div>';
  var open=function(){if(cardAudio)cardAudio.pause();openBook(b);};
