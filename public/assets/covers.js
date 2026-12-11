@@ -102,7 +102,7 @@ var P={
 var hpIcon='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="15" width="4" height="6" rx="1.5"/><rect x="17" y="15" width="4" height="6" rx="1.5"/></svg>';
 function esc(s){return String(s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];});}
 var uid=0;
-function cover(b,big){var id='g'+(uid++);var svg='<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+M[b.motif](b.pal,id,b.whale)+'</svg>';
+function cover(b,big){if(b.img)return '<div class="cover"><img src="'+esc(b.img)+'" alt="'+esc(b.title)+'" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">'+(b.audio&&!big?'<span class="hp">'+hpIcon+'</span>':'')+'</div>';var id='g'+(uid++);var svg='<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+M[b.motif](b.pal,id,b.whale)+'</svg>';
  var top=b.pos==='top';var tStyle=(top?'top:7%;':'bottom:15%;')+'color:'+b.pal.ink;var aStyle=(top?'bottom:5%;':'top:6%;')+'color:'+(b.pal.ink2||b.pal.ink);
  var fc=b.font==='serif'?'serif':(b.font==='caps'?'sans caps':b.font);
  return '<div class="cover">'+svg+'<span class="ct '+fc+'" style="'+tStyle+'">'+esc(b.title)+'</span><span class="ca" style="'+aStyle+'">'+esc(b.author)+'</span>'+(b.audio&&!big?'<span class="hp">'+hpIcon+'</span>':'')+'</div>';}
