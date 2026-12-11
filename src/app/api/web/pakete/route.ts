@@ -20,8 +20,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const u = await nutzerAusAnfrage(req, true);
   if (!u) return json(401, { error: 'Bitte anmelden.' });
-  const b = (await req.json().catch(() => null)) as { buch_id?: string; produkt?: string } | null;
+  const b = (await req.json().catch(() => null)) as { buch_id?: string; produkt?: string; sprache?: string } | null;
   if (!b?.buch_id || !b.produkt) return json(400, { error: 'buch_id und produkt fehlen' });
-  try { return json(200, await bestellen(createServiceClient(), u.id, b.buch_id, b.produkt, u.email)); }
+  try { return json(200, await bestellen(createServiceClient(), u.id, b.buch_id, b.produkt, u.email, b.sprache)); }
   catch (e) { return json(400, { error: e instanceof Error ? e.message : 'Bestellung fehlgeschlagen' }); }
 }

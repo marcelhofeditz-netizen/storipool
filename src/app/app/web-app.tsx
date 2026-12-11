@@ -1,16 +1,19 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Werkstatt from './werkstatt';
+import { buchseiten, tantiemen } from '@/lib/pakete/tantiemen';
 
 type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
 interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; updated_at: string }
 interface Stand { kapitel: { nr: number; titel: string | null; woerter: number }[]; woerter_gesamt: number; rohtexte: number; siegel_name: string | null }
 interface Angebot {
-  aktiv: boolean; normseiten: number; ki_lektorat: string;
+  aktiv: boolean; normseiten: number; ki_lektorat: string; sprachen: Record<string, string>;
   pakete: { produkt: string; name: string; beschreibung: string; preis: string | null; angerechnet: string | null; gebucht: boolean }[];
   lektorat: { produkt: string; name: string; beschreibung: string; je_seite: string; preis: string | null }[];
   bestellt: { produkt: string; status: string; preis: string; datum: string }[];
 }
+interface Kit { zielgruppe: string; klappentext: string; kurzbeschreibung: string; autorenseite: string; social: { kanal: string; text: string }[]; amazon: { keywords: string[]; kategorien: string[] }; pressetext: string; launchplan: { wann: string; was: string }[]; erstellt: string }
+const euro = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const BEST_STATUS: Record<string, string> = { bezahlt: 'bezahlt', in_arbeit: 'in Arbeit', erledigt: 'erledigt' };
 interface KontoInfo { email: string | null; connector: { url: string; verbunden: string[] } }
 
@@ -27,6 +30,11 @@ export default function WebApp({ email }: { email: string | null }) {
   const [angebote, setAngebote] = useState<Record<string, Angebot>>({});
   const [kauft, setKauft] = useState('');
   const [meldung, setMeldung] = useState('');
+  const [kits, setKits] = useState<Record<string, Kit | null>>({});
+  const [kitLaeuft, setKitLaeuft] = useState('');
+  const [sprache, setSprache] = useState('en');
+  const [preisE, setPreisE] = useState(6.99);
+  const [preisP, setPreisP] = useState(14.99);
   const [fehler, setFehler] = useState('');
 
   useEffect(() => {
@@ -59,11 +67,20 @@ export default function WebApp({ email }: { email: string | null }) {
     if (r.ok) { const j = await r.json(); setStand((s) => ({ ...s, [id]: j })); }
     const a = await fetch(`/api/web/pakete?buch=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
     if (a.ok) { const j = await a.json(); setAngebote((s) => ({ ...s, [id]: j })); }
+    const k = await fetch(`/api/web/launch?buch=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
+    if (k.ok) { const j = await k.json(); setKits((s) => ({ ...s, [id]: j.kit })); }
+  }
+  async function kitErstellen(buchId: string) {
+    setKitLaeuft(buchId); setFehler('');
+    try {
+      const r = await fetch('/api/web/launch', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ buch_id: buchId }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error); setKits((s) => ({ ...s, [buchId]: j.kit }));
+    } catch (e) { setFehler(e instanceof Error ? e.message : 'Fehler'); } finally { setKitLaeuft(''); }
   }
   async function kaufen(buchId: string, produkt: string) {
     setKauft(produkt); setFehler('');
     try {
-      const r = await fetch('/api/web/pakete', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ buch_id: buchId, produkt }) });
+      const r = await fetch('/api/web/pakete', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ buch_id: buchId, produkt, sprache }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error); location.href = j.bezahlen;
     } catch (e) { setFehler(e instanceof Error ? e.message : 'Fehler'); setKauft(''); }
   }
@@ -126,12 +143,44 @@ export default function WebApp({ email }: { email: string | null }) {
                         {a.lektorat.map((l) => (
                           <div className="fbzeile" key={l.produkt}>
                             <div>{l.name}<small>{l.beschreibung} · {l.je_seite} je Normseite{a.normseiten ? ` · ${a.normseiten} Normseiten` : ''}</small></div>
-                            <div className="n">{l.preis ? <button className="fbbtn ghost" disabled={!!kauft} onClick={() => kaufen(b.id, l.produkt)}>{kauft === l.produkt ? '…' : l.preis}</button> : 'erst mit Text'}</div>
+                            <div className="n">{l.produkt === 'uebersetzung' && l.preis && <select value={sprache} onChange={(e) => setSprache(e.target.value)} style={{ marginRight: 8 }}>{Object.entries(a.sprachen).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}{l.preis ? <button className="fbbtn ghost" disabled={!!kauft} onClick={() => kaufen(b.id, l.produkt)}>{kauft === l.produkt ? '…' : l.preis}</button> : 'erst mit Text'}</div>
                           </div>
                         ))}
                         {a.bestellt.length > 0 && <p style={{ color: '#a8a8a8' }}>Gebucht: {a.bestellt.map((x) => `${x.produkt} (${BEST_STATUS[x.status] ?? x.status})`).join(', ')}</p>}
                       </div>
                     ); })()}
+                    {stand[b.id] && stand[b.id].woerter_gesamt > 0 && (
+                      <div style={{ marginTop: 18 }}>
+                        <h2>Bereit machen</h2>
+                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                          <a className="fbbtn ghost" href={`/api/web/vorschau?buch=${encodeURIComponent(b.id)}`} target="_blank" rel="noopener">Buchvorschau (PDF)</a>
+                          <button className="fbbtn ghost" disabled={kitLaeuft === b.id} onClick={() => kitErstellen(b.id)}>{kitLaeuft === b.id ? 'Bernd schreibt … (bis 1 Min.)' : kits[b.id] ? 'Launch-Kit neu erstellen' : 'Launch-Kit erstellen'}</button>
+                          {kits[b.id] && <a className="fbbtn ghost" href={`/api/web/launch?buch=${encodeURIComponent(b.id)}&format=md`}>Launch-Kit herunterladen</a>}
+                        </div>
+                        {kits[b.id] && (() => { const k = kits[b.id]!; return (
+                          <details style={{ marginTop: 12 }}><summary>Launch-Kit ansehen</summary>
+                            <h3>Klappentext</h3><p style={{ whiteSpace: 'pre-wrap' }}>{k.klappentext}</p>
+                            <h3>Kurzbeschreibung</h3><p>{k.kurzbeschreibung}</p>
+                            <h3>Zielgruppe</h3><p>{k.zielgruppe}</p>
+                            <h3>Über dich</h3><p style={{ whiteSpace: 'pre-wrap' }}>{k.autorenseite}</p>
+                            <h3>Posts</h3>{k.social.map((x, i) => <div key={i} className="fbzeile"><div>{x.kanal}<small style={{ whiteSpace: 'pre-wrap' }}>{x.text}</small></div><div className="n"><button className="fbbtn ghost" onClick={() => navigator.clipboard?.writeText(x.text)}>Kopieren</button></div></div>)}
+                            <h3>Amazon & Shops</h3><p>Keywords: {k.amazon.keywords.join(', ')}<br />Kategorien: {k.amazon.kategorien.join(' · ')}</p>
+                            <h3>Pressetext</h3><p style={{ whiteSpace: 'pre-wrap' }}>{k.pressetext}</p>
+                            <h3>Launch-Plan</h3>{k.launchplan.map((x, i) => <div key={i} className="fbzeile"><div>{x.wann}<small>{x.was}</small></div></div>)}
+                          </details>
+                        ); })()}
+                        <details style={{ marginTop: 12 }}><summary>Preis & Verdienst rechnen</summary>
+                          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '10px 0' }}>
+                            <label>E-Book-Preis € <input type="number" step="0.5" min="0" value={preisE} onChange={(e) => setPreisE(Number(e.target.value))} style={{ width: 80 }} /></label>
+                            <label>Taschenbuch € <input type="number" step="0.5" min="0" value={preisP} onChange={(e) => setPreisP(Number(e.target.value))} style={{ width: 80 }} /></label>
+                          </div>
+                          {tantiemen({ ebook_cent: Math.round(preisE * 100), print_cent: Math.round(preisP * 100), seiten: buchseiten(stand[b.id].woerter_gesamt * 6.5) }).map((t) => (
+                            <div className="fbzeile" key={t.kanal}><div>{t.kanal}<small>{t.hinweis ?? 'nach 7 % USt.'}</small></div><div className="n">{euro(t.fuer_dich_cent)} pro Verkauf</div></div>
+                          ))}
+                          <p style={{ color: '#a8a8a8' }}>Ca. {buchseiten(stand[b.id].woerter_gesamt * 6.5)} Buchseiten. Händler- und Druckwerte sind Schätzungen.</p>
+                        </details>
+                      </div>
+                    )}
                     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 14 }}>
                       <button className="fbbtn" onClick={() => frage(`Lass uns an meinem Buch „${b.titel}“ weiterschreiben.`)}>Weiterschreiben</button>
                       <button className="fbbtn ghost" onClick={() => frage(`Wie ist die Diktat-Quote von „${b.titel}“?`)}>Siegel prüfen</button>
