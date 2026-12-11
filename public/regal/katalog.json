@@ -152,9 +152,39 @@
     "Das Gegenstück zum Sachbuch „Die Rückkehr“: Was dort erzählt wird, wird hier erfunden."
    ],
    "leseprobe": [],
-   "hoerprobe": null,
+   "hoerprobe": {
+    "url": "https://www.selfpublishbot.de/api/hoerbuch/probe?buch=das-ganze",
+    "titel": "Der Anfang",
+    "laenge": "ca. 4 Min."
+   },
    "kauf": {
     "produkt": "hoerbuch_das_ganze",
+    "preis": "12,99 €",
+    "lieferbar": false
+   }
+  },
+  {
+   "id": "linie",
+   "titel": "Die Linie",
+   "unter": "Roman",
+   "autor": "Marcel Hofeditz",
+   "genre": "Roman",
+   "alter": 12,
+   "klappentext": [
+    "Hamburg und ein Fluss in Südamerika, 1907. Ein Kaufmann fährt für drei Wochen zu seinen Kindern – und bleibt ein halbes Jahr."
+   ],
+   "worum": [
+    "Hamburg und ein Fluss in Südamerika, 1907.",
+    "Ein Kaufmann fährt für drei Wochen zu seinen Kindern – und bleibt ein halbes Jahr."
+   ],
+   "leseprobe": [],
+   "hoerprobe": {
+    "url": "https://www.selfpublishbot.de/api/hoerbuch/probe?buch=die-linie",
+    "titel": "Erstes Kapitel – Ankunft",
+    "laenge": "ca. 4 Min."
+   },
+   "kauf": {
+    "produkt": "hoerbuch_die_linie",
     "preis": "12,99 €",
     "lieferbar": false
    }
