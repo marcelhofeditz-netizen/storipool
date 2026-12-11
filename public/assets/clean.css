@@ -146,3 +146,10 @@ footer a{color:var(--mute2)}
 .consent:has(input:invalid.zeig){color:#C62828}
 @media (max-width:640px){header .wrap{flex-wrap:nowrap!important;align-items:center}header nav{flex-wrap:nowrap!important;gap:6px!important}.logo span{font-size:12px!important;letter-spacing:.16em!important}header nav .btn{padding:9px 12px!important;font-size:13px!important}}
 @media (max-width:360px){header nav .btn{display:none!important}}
+/* Shop: Cover an den Angeboten */
+.offer .o-cv{float:right;display:flex;gap:4px;margin:0 0 6px 12px}
+.offer .o-cv img{width:58px;height:87px;object-fit:cover;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.dl-cv{width:72px;height:108px;object-fit:cover;border-radius:5px;box-shadow:0 4px 12px rgba(0,0,0,.18);float:left;margin:0 14px 8px 0}
+.offer{padding-right:100px!important}
+.offer .o-cv{position:absolute;right:16px;top:18px;float:none;margin:0}
+.offer .o-cv img+img{margin-left:-34px;transform:rotate(4deg)}
