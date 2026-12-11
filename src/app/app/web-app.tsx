@@ -28,7 +28,7 @@ function naechsterSchritt(b: { status: string; siegel: string | null }): { text:
 const BEST_STATUS: Record<string, string> = { bezahlt: 'bezahlt', in_arbeit: 'in Arbeit', erledigt: 'erledigt' };
 interface KontoInfo { email: string | null; connector: { url: string; verbunden: string[] } }
 
-const SIEGEL: Record<string, string> = { eigene_worte: 'Eigene Worte · KI als Hilfsmittel', selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Mit KI geschrieben', ki_erzaehlt: 'KI-erzählt' };
+const SIEGEL: Record<string, string> = { eigene_worte: 'Eigene Worte · KI als Hilfsmittel', selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Eigene Geschichte · mit KI erzählt', ki_erzaehlt: 'KI-erzählt' };
 const STATUS: Record<string, string> = { entwurf: 'Entwurf', eingereicht: 'Eingereicht', veroeffentlicht: 'Im Regal', gesperrt: 'Gesperrt' };
 const MCP = 'https://www.selfpublishbot.de/mcp';
 

@@ -8,7 +8,7 @@ import { GESCHENKBUCH, euro, gesamtCent, preisJeExemplar } from './preis';
 import { stripe } from './zahlung';
 
 const BUCKET = 'druck';
-const NAMEN: Record<string, string> = { eigene_worte: 'Eigene Worte · KI als Hilfsmittel', selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Mit KI geschrieben', ki_erzaehlt: 'KI-erzählt' };
+const NAMEN: Record<string, string> = { eigene_worte: 'Eigene Worte · KI als Hilfsmittel', selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Eigene Geschichte · mit KI erzählt', ki_erzaehlt: 'KI-erzählt' };
 
 async function link(db: SupabaseClient, pfad: string, sekunden: number) {
   const { data, error } = await db.storage.from(BUCKET).createSignedUrl(pfad, sekunden);

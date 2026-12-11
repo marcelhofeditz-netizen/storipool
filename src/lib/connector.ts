@@ -114,7 +114,7 @@ export function buildServer(s: ConnectorSession): McpServer {
 
   server.registerTool('selfpublishbot_herkunft_pruefen', {
     title: 'Selfpublishbot: Herkunftssiegel prüfen',
-    description: 'Vergleicht die Kapitel mit den gesicherten Rohtexten und berechnet Diktat-Quote und Siegel („Selbst erzählt“, „Mit KI geschrieben“, „KI-erzählt“). Optional mit Selbstauskunft des Autors.',
+    description: 'Vergleicht die Kapitel mit den gesicherten Rohtexten und berechnet Diktat-Quote und Siegel („Selbst erzählt“, „Eigene Geschichte · mit KI erzählt“, „KI-erzählt“). Optional mit Selbstauskunft des Autors.',
     inputSchema: { buch_id: buchId, selbstauskunft: z.enum(SELBSTAUSKUNFT).optional() },
     annotations: rw('Selfpublishbot: Herkunft prüfen'),
   }, async (a) => lauf('selfpublishbot_herkunft_pruefen', { buch_id: a.buch_id }, (u) => herkunftPruefen(db(), u, a.buch_id, a.selbstauskunft ?? null, false)));

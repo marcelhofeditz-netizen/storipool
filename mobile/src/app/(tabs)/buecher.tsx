@@ -9,7 +9,7 @@ import { Hinweis, Zeile } from '../../components/Liste';
 import { C, eyebrow, titel } from '../../lib/theme';
 
 const STATUS: Record<string, string> = { entwurf: 'Entwurf', eingereicht: 'eingereicht', geprueft: 'geprüft', veroeffentlicht: 'im Regal' };
-const SIEGEL: Record<string, string> = { selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Mit KI geschrieben', ki_erzaehlt: 'KI-erzählt' };
+const SIEGEL: Record<string, string> = { selbst_erzaehlt: 'Selbst erzählt', mit_ki: 'Eigene Geschichte · mit KI erzählt', ki_erzaehlt: 'KI-erzählt' };
 
 export default function MeineBuecher() {
   const [liste, setListe] = useState<Buch[] | null>(null);
