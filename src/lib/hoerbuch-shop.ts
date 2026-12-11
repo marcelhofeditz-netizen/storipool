@@ -12,11 +12,11 @@ interface Buch { slug: string; titel: string; untertitel: string; quelle: Quelle
 const teil = (t: string) => (_d: string, i: number, n: number) => n > 1 ? `${t} – Teil ${i + 1} von ${n}` : t;
 
 export const HOERBUECHER: Record<string, Buch> = {
-  'die-rueckkehr': { slug: 'die-rueckkehr', titel: 'Die Rückkehr', untertitel: 'Ein Jahr allein mit den Maschinen · Hörbuch',
+  'die-rueckkehr': { slug: 'die-rueckkehr', titel: 'Die Rückkehr', untertitel: 'Ein Jahr allein mit den Maschinen · Hörbuch · Vorab-Fassung',
     quelle: { bucket: 'leserunde', prefix: 'eingang/die-rueckkehr', muster: /\.mp3$/i, titel: teil('Die Rückkehr') } },
-  'das-ganze': { slug: 'das-ganze', titel: 'Das Ganze', untertitel: 'Roman · Hörbuch',
+  'das-ganze': { slug: 'das-ganze', titel: 'Das Ganze', untertitel: 'Roman · Hörbuch · Vorab-Fassung',
     quelle: { bucket: 'leserunde', prefix: 'eingang/das-ganze', muster: /\.mp3$/i, titel: teil('Das Ganze') } },
-  'die-linie': { slug: 'die-linie', titel: 'Die Linie', untertitel: 'Roman · Hörbuch',
+  'die-linie': { slug: 'die-linie', titel: 'Die Linie', untertitel: 'Roman · Hörbuch · Vorab-Fassung',
     quelle: { bucket: 'hoerbuecher', prefix: 'die-linie', muster: /^Die_Linie_\d{2}_.*\.mp3$/,
       titel: (d) => d.replace(/^Die_Linie_(\d{2})_/, '$1 · ').replace(/\.mp3$/i, '').replace(/_/g, ' ').replace(/ue/g, 'ü').replace(/oe/g, 'ö') } },
 };
@@ -28,12 +28,18 @@ export const SHOP: Record<string, { name: string; cent: number; buecher: string[
   'hoerbuch-paket': { name: 'Hörbücher „Die Rückkehr“ + „Das Ganze“', cent: 1999, buecher: ['die-rueckkehr', 'das-ganze'] },
 };
 
+/** Ehrliche Kennzeichnung: Die Hörbücher sind Vorab-Fassungen (Arbeitsfassung, noch nicht final lektoriert und vertont). */
+export const VORAB_HINWEIS = 'Vorab-Fassung: Arbeitsfassung des Hörbuchs, noch nicht final lektoriert und vertont. Die fertige Fassung kann abweichen.';
+/** Bezahlt oder per 100-%-Gutschein kostenlos (Stripe meldet dann no_payment_required). */
+export const bezahltOderGratis = (status: string) => status === 'paid' || status === 'no_payment_required';
+
 export async function hoerbuchCheckout(produkt: string): Promise<string> {
   const p = SHOP[produkt];
   if (!p) throw new Error('Unbekanntes Produkt');
   const s = await stripe<{ url: string }>('checkout/sessions', {
     mode: 'payment', locale: 'de',
-    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: p.cent, tax_behavior: 'inclusive', product_data: { name: p.name, description: 'MP3-Download' } } }],
+    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: p.cent, tax_behavior: 'inclusive', product_data: { name: `${p.name} – Vorab-Fassung`, description: `MP3-Download. ${VORAB_HINWEIS}` } } }],
+    allow_promotion_codes: true,
     invoice_creation: { enabled: true },
     custom_text: { submit: { message: 'Du hast ausdrücklich zugestimmt, dass der Download vor Ablauf der Widerrufsfrist beginnt; mit Beginn des Downloads erlischt dein Widerrufsrecht.' } },
     metadata: { app: 'selfpublishbot', produkt, zustimmung_widerruf: 'ja' },
@@ -61,7 +67,7 @@ export async function hoerbuchDownload(db: SupabaseClient, sessionId: string) {
   const s = await stripe<Sitzung>(`checkout/sessions/${encodeURIComponent(sessionId)}`, undefined, 'GET');
   const p = s.metadata?.app === 'selfpublishbot' ? SHOP[s.metadata?.produkt ?? ''] : undefined;
   if (!p) return { fehler: 'unbekannt' as const };
-  if (s.payment_status !== 'paid') return { fehler: 'nicht_bezahlt' as const };
+  if (!bezahltOderGratis(s.payment_status)) return { fehler: 'nicht_bezahlt' as const };
   await downloadMail(db, s).catch(() => undefined);
   const buecher = [];
   for (const slug of p.buecher) { const b = HOERBUECHER[slug]; buecher.push({ titel: b.titel, untertitel: b.untertitel, dateien: await dateien(db, b) }); }
@@ -74,12 +80,12 @@ interface Sitzung { id: string; payment_status: string; metadata?: Record<string
 export async function downloadMail(db: SupabaseClient, s: Sitzung): Promise<boolean> {
   const p = s.metadata?.app === 'selfpublishbot' ? SHOP[s.metadata?.produkt ?? ''] : undefined;
   const an = s.customer_details?.email;
-  if (!p || s.payment_status !== 'paid' || !an) return false;
+  if (!p || !bezahltOderGratis(s.payment_status) || !an) return false;
   const { data } = await db.from('spb_hoerbuch_kaeufe').insert({ session_id: s.id, produkt: s.metadata!.produkt, email: an }).select('session_id').maybeSingle();
   if (!data) return false; // schon erfasst → Mail ging schon raus
   const link = `${SELFPUBLISHBOT_ORIGIN}/kauf.html?session_id=${encodeURIComponent(s.id)}`;
   await mailSenden({ an: [an], von: BOT.mailVon, betreff: `Dein Hörbuch: ${p.name.replace(/^Hörbücher? /, '')}`,
-    text: `Hallo,\n\ndanke für deinen Kauf! Hier kannst du ${p.buecher.length > 1 ? 'deine Hörbücher' : 'dein Hörbuch'} herunterladen – jederzeit wieder, die Download-Links werden bei jedem Öffnen neu erzeugt:\n\n${link}\n\nViel Freude beim Hören!\nSelfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg` });
+    text: `Hallo,\n\ndanke für deinen Kauf! Hier kannst du ${p.buecher.length > 1 ? 'deine Hörbücher' : 'dein Hörbuch'} herunterladen – jederzeit wieder, die Download-Links werden bei jedem Öffnen neu erzeugt:\n\n${link}\n\nHinweis: ${VORAB_HINWEIS}\n\nViel Freude beim Hören!\nSelfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg` });
   await db.from('spb_hoerbuch_kaeufe').update({ mail_at: new Date().toISOString() }).eq('session_id', s.id);
   return true;
 }
