@@ -38,9 +38,11 @@ def head(title, desc, extra="", path="/"):
 <a class="logo" href="/"><span>SELFPUBLISHBOT</span></a>
 <nav aria-label="Hauptnavigation">
 <a href="/#buecher">Regal</a>
+<a href="/#hoerbuecher">Hörbücher</a>
 <a href="/preise.html">Preise</a>
 <a href="/app">Meine Bücher</a>
-<a class="btn btn-primary" href="/#bot">Buch schreiben</a>
+<a class="btn btn-primary" href="/#start">Buch schreiben</a>
+<details class="mmenu"><summary aria-label="Menü öffnen"><span></span><span></span><span></span></summary><div class="mmenu-box"><a href="/#start">Buch schreiben</a><a href="/#buecher">Regal</a><a href="/#hoerbuecher">Hörbücher kaufen</a><a href="/#tools">Kostenlose Werkzeuge</a><a href="/preise.html">Preise</a><a href="/app">Meine Bücher</a><a href="/partner">Für Verlage</a></div></details>
 </nav>
 </div>
 </header>

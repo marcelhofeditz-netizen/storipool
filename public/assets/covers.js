@@ -79,7 +79,8 @@ var P={
  sunrise:{a:'#FFB4A2',b:'#FFE5D9',c:'#E5989B',d:'#6D597A',e:'#FFFFFF',ink:'#3D2C3F'},
  forestN:{a:'#0F2A24',b:'#1F4A3F',c:'#F6E7B4',d:'#2E6150',e:'#081A16',ink:'#F6E7B4'},
  rueckkehr:{a:'#0B1A35',b:'#1E3A6B',c:'#F2C35B',d:'#08142A',e:'#3B5E95',ink:'#F7E3B0'},
- ganze:{a:'#05070C',b:'#0F1C2E',c:'#7FE3F0',d:'#040A13',e:'#2A5B73',ink:'#E8FBFF'}
+ ganze:{a:'#05070C',b:'#0F1C2E',c:'#7FE3F0',d:'#040A13',e:'#2A5B73',ink:'#E8FBFF'},
+ linie:{a:'#2B1D12',b:'#5A3B22',c:'#E8C07A',d:'#1A120B',e:'#8A5A32',ink:'#F3E2C0'}
 };
 var hpIcon='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="15" width="4" height="6" rx="1.5"/><rect x="17" y="15" width="4" height="6" rx="1.5"/></svg>';
 function esc(s){return String(s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];});}
