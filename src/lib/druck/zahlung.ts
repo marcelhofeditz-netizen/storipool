@@ -12,12 +12,12 @@ export function stripeForm(obj: Record<string, unknown>, prefix = '', out: strin
   return out;
 }
 
-export async function stripe<T = Record<string, unknown>>(pfad: string, daten?: Record<string, unknown>, methode: 'GET' | 'POST' = 'POST'): Promise<T> {
+export async function stripe<T = Record<string, unknown>>(pfad: string, daten?: Record<string, unknown>, methode: 'GET' | 'POST' = 'POST', version?: string): Promise<T> {
   if (!stripeAktiv()) throw new Error('Zahlung ist noch nicht eingerichtet.');
   const query = methode === 'GET' && daten ? `?${stripeForm(daten).join('&')}` : '';
   const r = await fetch(`https://api.stripe.com/v1/${pfad}${query}`, {
     method: methode,
-    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', ...(version ? { 'Stripe-Version': version } : {}) },
     body: methode === 'POST' ? stripeForm(daten ?? {}).join('&') : undefined,
     cache: 'no-store',
   });

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
       { source: '/datenschutz', destination: '/datenschutz.html' },
       { source: '/connector', destination: '/connector.html' },
       { source: '/preise', destination: '/preise.html' },
+      { source: '/geschenk', destination: '/geschenk.html' },
+      { source: '/gutschein', destination: '/geschenk.html' },
       { source: '/impressum', destination: '/impressum.html' },
       { source: '/agb', destination: '/agb.html' },
       { source: '/bibliotheksordnung', destination: '/bibliotheksordnung.html' },

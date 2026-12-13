@@ -17,7 +17,7 @@ export async function mailEingerichtet(): Promise<boolean> {
   return Boolean(await resendKey());
 }
 
-export async function mailSenden(m: { an: string[]; betreff: string; text: string; von: string; antwortAn?: string }): Promise<string> {
+export async function mailSenden(m: { an: string[]; betreff: string; text: string; von: string; antwortAn?: string; anhaenge?: { dateiname: string; inhalt: Uint8Array }[] }): Promise<string> {
   const key = await resendKey();
   if (!key) throw new Error('Versand nicht eingerichtet');
   const res = await fetch('https://api.resend.com/emails', {
@@ -29,6 +29,7 @@ export async function mailSenden(m: { an: string[]; betreff: string; text: strin
       ...(m.antwortAn ? { reply_to: m.antwortAn } : {}),
       subject: m.betreff,
       text: m.text,
+      ...(m.anhaenge?.length ? { attachments: m.anhaenge.map((a) => ({ filename: a.dateiname, content: Buffer.from(a.inhalt).toString('base64') })) } : {}),
     }),
   });
   if (!res.ok) throw new Error(`Versand fehlgeschlagen (${res.status})`);

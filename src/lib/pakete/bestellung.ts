@@ -7,6 +7,9 @@ import { stripe } from '../druck/zahlung';
 import { euro } from '../druck/preis';
 import { LEKTORAT, PAKETE, SPRACHEN, istLektorat, istPaket, lektoratCent, normseiten, paketCent, paketeAktiv, type Paket, type Produkt } from './preis';
 
+/** Empfänger der Bestell-Benachrichtigungen (Marcel). */
+export const BESTELL_MAIL = 'marcel@offmarketpool.com';
+
 interface Zeile { id: string; produkt: Produkt; status: string; preis_cent: number; normseiten: number | null; created_at: string }
 
 async function zeichen(db: SupabaseClient, buchId: string): Promise<number> {
@@ -75,6 +78,7 @@ export async function bestellen(db: SupabaseClient, userId: string, buchId: stri
       product_data: { name: `${name} – „${buch.titel.slice(0, 60)}“`, description: beschreibung.slice(0, 300) } } }],
     ...(email ? { customer_email: email } : {}),
     invoice_creation: { enabled: true },
+    allow_promotion_codes: true,
     custom_text: { submit: { message: 'Mit der Bestellung verlangst du, dass wir sofort mit der Leistung beginnen. Dein Widerrufsrecht erlischt, sobald sie vollständig erbracht ist (§ 356 Abs. 4 BGB). Es gelten unsere AGB: www.selfpublishbot.de/agb' } },
     client_reference_id: userId,
     metadata: { app: 'selfpublishbot', produkt, bestellung_id: id, buch_id: buch.id },
@@ -90,7 +94,8 @@ export async function abschliessen(db: SupabaseClient, sessionId: string): Promi
   const s = await stripe<{ payment_status: string; metadata?: Record<string, string> | null; customer_details?: { email?: string | null } | null }>(`checkout/sessions/${encodeURIComponent(sessionId)}`, undefined, 'GET');
   const id = s.metadata?.bestellung_id;
   if (s.metadata?.app !== 'selfpublishbot' || !id) return { status: 'unbekannt' };
-  if (s.payment_status !== 'paid') return { status: 'nicht_bezahlt' };
+  // 100-%-Gutschein: Stripe meldet no_payment_required
+  if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return { status: 'nicht_bezahlt' };
   const { data: neu } = await db.from('spb_bestellungen').update({ status: 'bezahlt', email: s.customer_details?.email ?? undefined, updated_at: new Date().toISOString() })
     .eq('id', id).eq('stripe_session', sessionId).eq('status', 'offen').select('produkt, preis_cent, normseiten, buch_id, email, sprache').maybeSingle();
   if (neu) {
@@ -98,7 +103,7 @@ export async function abschliessen(db: SupabaseClient, sessionId: string): Promi
     const name = istPaket(b.produkt) ? `Paket ${PAKETE[b.produkt].name}` : `${LEKTORAT[b.produkt as keyof typeof LEKTORAT].name}${b.sprache ? ` ins ${SPRACHEN[b.sprache] ?? b.sprache}` : ''} (${b.normseiten} Normseiten)`;
     const todo = istPaket(b.produkt) ? `\n\nTo-do Veröffentlichung:\n- ISBN zuteilen und beim VLB melden\n- Pflichtexemplar an die DNB (E-Book über das Ablieferungsverfahren; Druckausgabe 2 Exemplare)\n- KI-Angabe je Store (z. B. KDP-Fragen zu KI-Inhalten) passend zum Herkunftssiegel\n- Listung Kindle, Apple Books, Tolino${b.produkt !== 'ebook' ? '\n- Hörbuch erzeugen, Kapitelmarken, Verteilung an Plattformen mit KI-Stimmen' : ''}${b.produkt === 'komplett' ? '\n- Druckvorlage, Print on Demand, Hardcover an Autor:in, menschliche Durchsicht' : ''}` : b.produkt === 'uebersetzung' ? '\n\nTo-do: KI-Übersetzung erzeugen, gegenlesen lassen, eigene ISBN für die Ausgabe.' : '\n\nTo-do: an Partner-Lektor:in geben.';
     try {
-      await mailSenden({ an: ['marcel@offmarketpool.com'], von: 'Selfpublishbot <login@offmarketpool.de>', betreff: `Selfpublishbot: neue Bestellung – ${name}`,
+      await mailSenden({ an: [BESTELL_MAIL], von: 'Selfpublishbot <login@offmarketpool.de>', betreff: `Selfpublishbot: neue Bestellung – ${name}`,
         text: `Neue bezahlte Bestellung im Selfpublishbot.\n\nProdukt: ${name}\nBetrag: ${euro(b.preis_cent)}\nKunde: ${b.email ?? 'unbekannt'}\nBuch-ID: ${b.buch_id}\nBestellung: ${id}\n\nStatus in spb_bestellungen auf „in_arbeit“ bzw. „erledigt“ setzen.${todo}` });
     } catch { /* Mail ist Komfort – die Bestellung steht in der Tabelle */ }
   }

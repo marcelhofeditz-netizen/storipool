@@ -30,7 +30,9 @@ export const SELFPUBLISHBOT_INFO = {
     instagram: 'Eigenes Instagram-Profikonto verbinden (Code in der Bio) – der Bot liest die Beiträge als Zeitstrahl und baut daraus Kapitel; nichts wird gespeichert',
     fotos: 'Eigene Fotos in App oder Web-App hinzufügen (bis 30) – der Bot macht daraus Momente mit Datum und Szene und fragt nach; Fotos werden nicht gespeichert. In Claude oder ChatGPT Fotos einfach direkt in den Chat legen',
     werkstatt: 'Autorenwerkstatt (Alpha): Manuskript importieren, in Abschnitte, Interview mit Bernd, Sprachaufnahme mit Transkript, Sprachlektorat in 4 Stufen, strenger Verlagsmodus, Vergleich, Prüfung, bewusste Freigabe, Word-Export und Entstehungsdokumentation – in der Web-App unter /app#werkstatt und hier im Chat',
-    noch_nicht: ['Pakete buchen (E-Book, Hörbuch, Komplett) – Vormerken auf /preise', 'Hörbuch-Erzeugung aus dem eigenen Buch'],
+    pakete: 'E-Book, Hörbuch und Komplett sind buchbar: in der Web-App unter /app#buecher beim eigenen Buch, bezahlt per Stripe im Browser. Gutscheincodes werden im Bezahlfenster eingegeben.',
+    gutschein: 'Geschenkgutschein für E-Book, Hörbuch oder Komplett auf selfpublishbot.de/geschenk – sofort als PDF zum Ausdrucken, ohne Konto kaufbar, 3 Jahre gültig. Ideal zu Weihnachten: die Lebensgeschichte von Oma, Opa oder den Eltern als Hörbuch.',
+    noch_nicht: ['Hörbuch-Erzeugung läuft nach der Buchung noch über das Team (nicht automatisch)', 'Druck des Geschenkbuchs, sobald die Druckerei angebunden ist'],
   },
   preise: [
     { name: 'Schreiben', preis: 'kostenlos', details: 'Buch im Chat schreiben, Cover, Klappentext, Leseprobe im Regal' },
@@ -38,6 +40,7 @@ export const SELFPUBLISHBOT_INFO = {
     { name: 'Hörbuch', preis: '79 € einmalig', details: 'komplettes Hörbuch mit KI-Stimme, Hörprobe im Regal, MP3-Download' },
     { name: 'Komplett', preis: '199 € einmalig', details: 'E-Book, Hörbuch und gedrucktes Buch' },
     { name: 'Geschenkbuch', preis: '49 € je Exemplar, ab 5 Stück 39 €, inkl. Versand DE', details: 'Hardcover mit eigenem Cover' },
+    { name: 'Geschenkgutschein', preis: '29 € / 79 € / 199 € (Wert des Pakets)', details: 'auf selfpublishbot.de/geschenk, sofort als PDF' },
   ],
   scout: 'Bücher oben in der Bestenliste stellen wir Verlagen, Literaturagenturen und Produktionen vor – kostenlos, nur bei Vertrag 15 % Provision.',
   rechte: 'Die Rechte am Buch bleiben beim Autor. Nichts ist exklusiv; Rückzug jederzeit.',
