@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Werkstatt from './werkstatt';
 import { buchseiten, tantiemen } from '@/lib/pakete/tantiemen';
+import { ErzaehlPanel, LebensbuchStarten } from './erzaehl-panel';
 
 type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
 interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; updated_at: string }
@@ -149,6 +150,7 @@ export default function WebApp({ email }: { email: string | null }) {
                       <p>{stand[b.id].kapitel.length} Kapitel · {stand[b.id].woerter_gesamt.toLocaleString('de-DE')} Wörter · {stand[b.id].rohtexte} gesicherte Rohtexte</p>
                       {stand[b.id].kapitel.map((k) => <div className="fbzeile" key={k.nr}><div>{k.nr}. {k.titel || 'Ohne Titel'}</div><div className="n">{k.woerter.toLocaleString('de-DE')} Wörter</div></div>)}
                     </>}
+                    <ErzaehlPanel buchId={b.id} onKapitel={async () => { const r = await fetch(`/api/web/buecher?id=${encodeURIComponent(b.id)}`, { credentials: 'same-origin' }); if (r.ok) { const j = await r.json(); setStand((x) => ({ ...x, [b.id]: j })); } }} />
                     {angebote[b.id]?.aktiv && (() => { const a = angebote[b.id]; return (
                       <div style={{ marginTop: 18 }} id={`veroeffentlichen-${b.id}`}>
                         <h2>Veröffentlichen</h2>
@@ -210,7 +212,7 @@ export default function WebApp({ email }: { email: string | null }) {
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 20 }}><button className="fbbtn" onClick={() => frage('Ich möchte ein neues Buch anfangen.')}>Neues Buch</button> <button className="fbbtn ghost" onClick={() => frage('Mach aus meinem Instagram ein Buch.')}>Aus Instagram</button></div>
+          <div style={{ marginTop: 20 }}><button className="fbbtn" onClick={() => frage('Ich möchte ein neues Buch anfangen.')}>Neues Buch</button> <button className="fbbtn ghost" onClick={() => frage('Mach aus meinem Instagram ein Buch.')}>Aus Instagram</button> <LebensbuchStarten onFertig={ladeBuecher} /></div>
           <p style={{ color: '#a8a8a8' }}>Deine Bücher sind privat, bis du sie einreichst. Die Rechte bleiben bei dir.</p>
         </div>
       )}

@@ -14,6 +14,7 @@ import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, 
 import { partnerbereichRegistrieren } from './partnerbereich-werkzeug';
 import { freigeben as verlageFreigeben, standAutor as verlageStand, zurueckziehen as verlageZurueck } from './verlage-dienst';
 import { verlageEinwilligungText } from './verlage';
+import { einladen as erzaehlEinladen, kapitelBauen as erzaehlKapitel, uebersicht as erzaehlUebersicht } from './erzaehlen-dienst';
 
 /**
  * Tools (alle an das angemeldete Konto gebunden):
@@ -177,6 +178,17 @@ export function buildServer(s: ConnectorSession): McpServer {
 
   // ── Autorenwerkstatt (siehe AUTORENWERKSTATT_SPEC.md) ──
   const abschnittId = z.string().uuid().describe('ID aus selfpublishbot_werkstatt_uebersicht bzw. _werkstatt_abschnitt');
+
+  server.registerTool('selfpublishbot_erzaehlen', {
+    title: 'Erzählen lassen (Oma-Modus)',
+    description: 'Lebensgeschichte von jemand anderem erzählen lassen – ohne dass die Person ein Konto oder Technik braucht. Aktionen: einladen (buch_id, name, rolle erzaehler|familie, anrede du|sie) liefert einen Link zum Verschicken (WhatsApp/Mail): öffnen, großen Knopf drücken, erzählen; Bernd liest die Fragen vor und hakt nach, Antworten landen als Diktat im Buch. stand (buch_id): Einladungen und wie viel erzählt wurde. erzaehlungen (buch_id): alle Antworten im Wortlaut – daraus kannst du gemeinsam mit dem Nutzer Kapitel schreiben (Worte der Erzählenden möglichst wörtlich übernehmen, nichts erfinden). kapitel (buch_id): Bernd formt neue Erzählungen selbst zu einem Kapitel. Audio und Fotos werden nicht gespeichert.',
+    inputSchema: { aktion: z.enum(['einladen', 'stand', 'erzaehlungen', 'kapitel']), buch_id: buchId, name: z.string().max(60).optional().describe('z. B. „Oma Hilde“ – nur bei einladen'), rolle: z.enum(['erzaehler', 'familie']).optional(), anrede: z.enum(['du', 'sie']).optional() },
+    annotations: rw('Erzählen lassen'),
+  }, async (a) => lauf('selfpublishbot_erzaehlen', { aktion: a.aktion, buch_id: a.buch_id }, async (u) => {
+    if (a.aktion === 'einladen') return erzaehlEinladen(db(), u, a.buch_id, { name: a.name ?? '', rolle: a.rolle, anrede: a.anrede });
+    if (a.aktion === 'kapitel') return erzaehlKapitel(db(), u, a.buch_id);
+    return erzaehlUebersicht(db(), u, a.buch_id, a.aktion === 'erzaehlungen');
+  }));
 
   server.registerTool('selfpublishbot_werkstatt_import', {
     title: 'Selfpublishbot: Manuskript in die Autorenwerkstatt importieren',

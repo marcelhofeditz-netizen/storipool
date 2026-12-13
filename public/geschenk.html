@@ -112,7 +112,8 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 .gs-ok{border:2px solid #1D1D1F;border-radius:22px;padding:26px;margin-top:20px}
 .gs-err{background:#FFF0F7;border-radius:12px;padding:12px 14px}
 .gs-x{display:inline-block;background:#F5F5F7;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;margin-bottom:10px}
-@media(max-width:800px){.gs-pk,.gs-steps,.gs-two{grid-template-columns:1fr}}
+.gs-steps.gs-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:800px){.gs-pk,.gs-steps,.gs-steps.gs-2,.gs-two{grid-template-columns:1fr}}
 </style>
 <section class="wrap gs-hero">
 <p class="crumb"><a href="/">Selfpublishbot</a> › Geschenk</p>
@@ -146,9 +147,10 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 <section id="erzaehlen" class="wrap block">
 <p class="eyebrow">Wie kommt Omas Geschichte ins Buch?</p>
 <h2 class="h serif">Oma muss nichts schreiben. Nur erzählen.</h2>
-<div class="gs-steps">
-<div class="card"><h3>Gemeinsam am Küchentisch</h3><p>Ein Enkel hält das Handy, Bernd stellt die Fragen: Wo bist du aufgewachsen? Wie habt ihr euch kennengelernt? Oma antwortet einfach ins Mikrofon. 20 Minuten am Sonntag reichen für ein Kapitel.</p></div>
+<div class="gs-steps gs-2">
+<div class="card"><h3>Ein Link, ein großer Knopf</h3><p>Oma bekommt einen Link aufs Handy oder Tablet – ohne Anmeldung, ohne App. Bernd liest jede Frage laut vor: Wo bist du aufgewachsen? Wie habt ihr euch kennengelernt? Oma drückt auf den großen Knopf und erzählt. Gern auch zusammen am Küchentisch.</p></div>
 <div class="card"><h3>Alte Fotos als Erinnerungshilfe</h3><p>Bis zu 30 Fotos aus dem Album abfotografieren. Bernd macht daraus einen Zeitstrahl und fragt zu jedem Bild nach: Wer ist das? Was ist da passiert?</p></div>
+<div class="card"><h3>Die ganze Familie erzählt mit</h3><p>Mit einem eigenen Familien-Link steuern Kinder, Enkel und Freunde ihre Erinnerungen bei – „Lena erinnert sich: …“. So wird es ein Buch von allen für Oma.</p></div>
 <div class="card"><h3>In ihren eigenen Worten</h3><p>Wir glätten nur, wir erfinden nichts. Je mehr von Omas eigenen Sätzen bleibt, desto höher das Siegel „Selbst erzählt“. Bevor etwas erscheint, liest die Familie alles gegen.</p></div>
 </div>
 </section>

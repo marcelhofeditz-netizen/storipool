@@ -88,7 +88,7 @@ export function verbinde(teile: Uint8Array[]): Uint8Array {
 }
 
 /** Ein Häppchen sprechen lassen → MP3-Bytes */
-export async function sprich(text: string): Promise<Uint8Array> {
+export async function sprich(text: string, anweisung = ANWEISUNG, stimme = TTS_STIMME): Promise<Uint8Array> {
   const key = process.env.AI_GATEWAY_API_KEY || (await getVercelOidcToken().catch(() => ''));
   const headers: Record<string, string> = {
     'ai-gateway-protocol-version': '0.0.1',
@@ -100,7 +100,7 @@ export async function sprich(text: string): Promise<Uint8Array> {
   const res = await fetch('https://ai-gateway.vercel.sh/v4/ai/speech-model', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ text, voice: TTS_STIMME, instructions: ANWEISUNG, language: 'de', outputFormat: 'wav' }),
+    body: JSON.stringify({ text, voice: stimme, instructions: anweisung, language: 'de', outputFormat: 'wav' }),
   });
   if (!res.ok) throw new Error(`TTS ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const j = (await res.json()) as { audio?: string };
