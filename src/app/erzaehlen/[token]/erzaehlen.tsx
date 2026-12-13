@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Zustand = { name: string; rolle: 'erzaehler' | 'familie'; anrede: 'du' | 'sie'; fuer: string; buch: string; begruessung: string; frage: string; antworten: number; minuten: number };
+type SpeechErk = { lang: string; continuous: boolean; interimResults: boolean; start: () => void; stop: () => void; onresult: (e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void; onend: () => void };
 type Phase = 'laden' | 'start' | 'bereit' | 'aufnahme' | 'denkt' | 'schreiben' | 'pause' | 'weg';
 const MAX_SEK = 8 * 60;
 
@@ -45,6 +46,8 @@ export default function Erzaehlen({ token }: { token: string }) {
   const start = useRef(0);
   const uhr = useRef<ReturnType<typeof setInterval> | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const erkennung = useRef<{ stop: () => void } | null>(null);
+  const live = useRef('');
   const api = `/api/erzaehlen/${encodeURIComponent(token)}`;
   const sie = z?.anrede === 'sie';
 
@@ -90,6 +93,17 @@ export default function Erzaehlen({ token }: { token: string }) {
       r.ondataavailable = (e) => { if (e.data.size) teile.current.push(e.data); };
       r.onstop = () => { stream.getTracks().forEach((t) => t.stop()); void senden(); };
       r.start(1000); rec.current = r; start.current = Date.now(); setSek(0); setPhase('aufnahme');
+      // Ersatz-Spracherkennung im Browser (falls der Server die Aufnahme nicht anhören kann)
+      live.current = '';
+      try {
+        const SR = (window as unknown as { SpeechRecognition?: new () => SpeechErk; webkitSpeechRecognition?: new () => SpeechErk }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => SpeechErk }).webkitSpeechRecognition;
+        if (SR) {
+          const sr = new SR(); sr.lang = 'de-DE'; sr.continuous = true; sr.interimResults = false;
+          sr.onresult = (ev) => { for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) live.current += ev.results[i][0].transcript + ' '; };
+          sr.onend = () => { if (rec.current?.state === 'recording') { try { sr.start(); } catch { /* egal */ } } };
+          sr.start(); erkennung.current = sr;
+        }
+      } catch { /* ohne Ersatz */ }
       uhr.current = setInterval(() => {
         const s = Math.round((Date.now() - start.current) / 1000); setSek(s);
         if (s >= MAX_SEK) stoppen();
@@ -101,6 +115,7 @@ export default function Erzaehlen({ token }: { token: string }) {
 
   function stoppen() {
     if (uhr.current) clearInterval(uhr.current);
+    try { erkennung.current?.stop(); } catch { /* egal */ }
     if (rec.current && rec.current.state !== 'inactive') rec.current.stop();
   }
 
@@ -112,6 +127,7 @@ export default function Erzaehlen({ token }: { token: string }) {
       const typ = rec.current?.mimeType || 'audio/webm';
       f.append('audio', new Blob(teile.current, { type: typ }), 'antwort');
       f.append('sekunden', String(Math.round((Date.now() - start.current) / 1000)));
+      if (live.current.trim()) f.append('live', live.current.trim());
     }
     if (von) f.append('von', von);
     try {

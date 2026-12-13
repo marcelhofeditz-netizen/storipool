@@ -138,32 +138,43 @@ async function transkribiere(audio: Uint8Array, mediaType: string): Promise<stri
 }
 
 async function naechsteFrage(l: Link, fuer: string, v: { frage: string | null; antwort: string; phase: string | null }[], antwort: string) {
-  const fallback = () => ({ reaktion: l.anrede === 'sie' ? 'Danke, dass Sie das erzählt haben.' : 'Danke, dass du das erzählt hast.', ...naechsteLeitfadenFrage(l.rolle, l.anrede, l.rolle === 'familie' ? fuer : l.name, v.map((x) => x.phase ?? '').filter(Boolean)) });
+  const fallback = () => ({ reaktion: l.anrede === 'sie' ? 'Danke, dass Sie das erzählt haben.' : 'Danke, dass du das erzählt hast.', ...naechsteLeitfadenFrage(l.rolle, l.anrede, l.rolle === 'familie' ? fuer : l.name, [...v.map((x) => x.phase ?? ''), l.letzte_phase ?? ''].filter(Boolean)) });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return fallback();
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODELL, max_tokens: 400, temperature: 0.6, system: interviewSystem(l.rolle, l.anrede, l.name, fuer), messages: [{ role: 'user', content: interviewUser(v, l.letzte_frage ?? '', antwort, l.foto_beschreibung) }] }),
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!res.ok) throw new Error(String(res.status));
-    const j = (await res.json()) as { content: { type: string; text?: string }[] };
-    const d = jsonAusText(j.content.filter((b) => b.type === 'text').map((b) => b.text).join('')) as { reaktion?: string; frage?: string; phase?: string };
-    if (!d.frage?.trim()) return fallback();
-    return { reaktion: (d.reaktion ?? '').slice(0, 300), frage: d.frage.slice(0, 400), phase: (d.phase ?? 'frei').slice(0, 30) };
-  } catch (e) { console.error('[erzaehlen] frage', e instanceof Error ? e.message : e); return fallback(); }
+  for (const model of Array.from(new Set([MODELL, 'claude-sonnet-4-5']))) {
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model, max_tokens: 400, system: interviewSystem(l.rolle, l.anrede, l.name, fuer), messages: [{ role: 'user', content: interviewUser(v, l.letzte_frage ?? '', antwort, l.foto_beschreibung) }] }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) { console.error('[erzaehlen] frage', model, res.status, (await res.text()).slice(0, 300)); continue; }
+      const j = (await res.json()) as { content: { type: string; text?: string }[] };
+      const d = jsonAusText(j.content.filter((b) => b.type === 'text').map((b) => b.text).join('')) as { reaktion?: string; frage?: string; phase?: string };
+      if (!d.frage?.trim()) continue;
+      return { reaktion: (d.reaktion ?? '').slice(0, 300), frage: d.frage.slice(0, 400), phase: (d.phase ?? 'frei').slice(0, 30) };
+    } catch (e) { console.error('[erzaehlen] frage', model, e instanceof Error ? e.message : e); }
+  }
+  return fallback();
 }
 
 /** Antwort entgegennehmen (Sprache oder Text) → Transkript sichern → Bernds Reaktion und nächste Frage. */
-export async function antworten(db: SupabaseClient, l: Link, e: { audio?: Uint8Array; mediaType?: string; text?: string; sekunden?: number; von?: string }) {
+export async function antworten(db: SupabaseClient, l: Link, e: { audio?: Uint8Array; mediaType?: string; text?: string; live?: string; sekunden?: number; von?: string }) {
   const seit = new Date(Date.now() - 86400_000).toISOString();
   const { count } = await db.from('spb_erzaehlungen').select('id', { count: 'exact', head: true }).eq('link_id', l.id).gte('created_at', seit);
   if ((count ?? 0) >= MAX_ANTWORTEN_TAG) throw new Error('Für heute ist genug erzählt – morgen geht es weiter.');
   let text = (e.text ?? '').trim().slice(0, 20000);
   const quelle = e.audio ? 'sprache' : 'text';
-  if (e.audio) text = await transkribiere(e.audio, e.mediaType ?? 'audio/webm');
+  if (e.audio) {
+    try { text = await transkribiere(e.audio, e.mediaType ?? 'audio/webm'); }
+    catch (err) {
+      console.error('[erzaehlen] stt', err instanceof Error ? err.message : err);
+      // Ersatz: Spracherkennung des Browsers, die während der Aufnahme mitlief
+      text = (e.live ?? '').trim().slice(0, 20000);
+      if (!text) throw new Error(l.anrede === 'sie' ? 'Ich konnte die Aufnahme gerade nicht anhören. Bitte gleich noch einmal versuchen – oder die Antwort schreiben.' : 'Ich konnte die Aufnahme gerade nicht anhören. Bitte gleich noch einmal versuchen – oder die Antwort schreiben.');
+    }
+  }
   const v = await verlauf(db, l.id);
   const fuer = l.rolle === 'familie' ? await erzaehlerName(db, l.buch_id) : l.name;
   if (text.replace(/[^\p{L}]/gu, '').length < 3) {

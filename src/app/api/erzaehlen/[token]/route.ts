@@ -41,11 +41,12 @@ export async function POST(req: Request, ctx: Ctx) {
       const audio = f.get('audio');
       const von = f.get('von') ? String(f.get('von')) : undefined;
       const sekunden = Number(f.get('sekunden') ?? 0) || undefined;
+      const live = f.get('live') ? String(f.get('live')).slice(0, 20000) : undefined;
       if (audio && typeof audio !== 'string') {
         if (audio.size > MAX_AUDIO) return json(413, { error: 'Die Aufnahme ist zu lang. Bitte in kürzeren Stücken erzählen (bis etwa 8 Minuten).' });
         const typ = audioTyp(audio.type || 'audio/webm');
         if (!typ) return json(415, { error: 'Dieses Aufnahmeformat kenne ich nicht.' });
-        return json(200, await antworten(db, l, { audio: new Uint8Array(await audio.arrayBuffer()), mediaType: typ, sekunden, von }));
+        return json(200, await antworten(db, l, { audio: new Uint8Array(await audio.arrayBuffer()), mediaType: typ, sekunden, von, live }));
       }
       const text = String(f.get('text') ?? '');
       if (!text.trim()) return json(400, { error: 'Es ist noch nichts erzählt.' });
@@ -65,7 +66,7 @@ export async function POST(req: Request, ctx: Ctx) {
     return json(400, { error: 'Unbekannte Aktion' });
   } catch (e) {
     console.error('[erzaehlen]', aktion, e instanceof Error ? e.message : e);
-    const m = e instanceof Error && /genug erzählt/.test(e.message) ? e.message : 'Da ist etwas schiefgegangen. Bitte noch einmal versuchen.';
+    const m = e instanceof Error && /genug erzählt|nicht anhören/.test(e.message) ? e.message : 'Da ist etwas schiefgegangen. Bitte noch einmal versuchen.';
     return json(500, { error: m });
   }
 }
