@@ -118,6 +118,14 @@
       "typedRoutes": true
     },
     "extra": {},
-    "owner": "elsterbot"
+    "owner": "elsterbot",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

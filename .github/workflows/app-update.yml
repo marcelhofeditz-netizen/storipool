@@ -1,0 +1,44 @@
+name: Direktes App-Update (ohne Store)
+
+# Release-Regel (Marcel 13.12.2026): Reine Code-Änderungen der App (mobile/src, Texte, Bilder im JS-Bundle)
+# gehen bei jedem Push auf main per expo-updates direkt auf die Handys – ohne neue Store-Version und ohne Prüfung.
+# Store-Releases (app-build.yml) nur gesammelt einmal pro Woche (donnerstags) oder bei nativen Änderungen
+# (neue Pakete mit nativem Code, Berechtigungen, Icon, Splash, app.json-Plugins) bzw. sofort bei kritischen Fehlern.
+# runtimeVersion = fingerprint: Ein Update erreicht nur Builds mit passendem nativen Stand – sonst bleibt es liegen, nichts geht kaputt.
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '!mobile/store/**', '!mobile/STORE.md']
+  workflow_dispatch:
+
+concurrency:
+  group: app-update
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc --noEmit
+      - name: Expo-Projekt verknüpfen
+        run: eas init --non-interactive --force
+      - name: Adresse für direkte App-Updates setzen
+        run: node scripts/updates-url.mjs
+      - name: Update veröffentlichen
+        env:
+          NACHRICHT: ${{ github.event.head_commit.message || 'Update' }}
+        run: eas update --channel production --environment production --platform all --non-interactive --message "$(printf '%s' "$NACHRICHT" | head -n1 | cut -c1-120)"
