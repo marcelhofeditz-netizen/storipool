@@ -70,7 +70,7 @@ export default function Chat() {
   const senden = useCallback(async (eingabe?: string) => {
     const t = (eingabe ?? text).trim();
     if (!t || laedt) return;
-    setText(''); setLaedt(true);
+    setText(''); setLaedt(true); setFrisch(null);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const vorher = verlauf;
     const mitNeu: ChatMessage[] = [...vorher, { role: 'user', content: [{ type: 'text', text: t }] }];
@@ -142,6 +142,13 @@ export default function Chat() {
       Alert.alert('Fotos', e instanceof ApiError ? e.message : 'Die Fotos konnten nicht verarbeitet werden.');
     }
   };
+  // Neue Antwort: Anfang oben stehen lassen und in Ruhe lesen, statt beim Tippen ans Ende zu springen (Marcel 13.12.2026)
+  useEffect(() => {
+    if (!frisch) return;
+    const i = verlauf.filter((m) => !(m.role === 'user' && m.content.every((b) => b.type === 'tool_result'))).indexOf(frisch);
+    if (i >= 0) setTimeout(() => liste.current?.scrollToIndex({ index: i, viewPosition: 0, viewOffset: 8, animated: true }), 60);
+  }, [frisch]);
+
   // Frage aus den Tabs Meine Bücher/Regal
   const erledigt = useRef<string | null>(null);
   useEffect(() => {
@@ -213,7 +220,8 @@ export default function Chat() {
             ref={liste} data={sichtbar} keyExtractor={(_, i) => String(i)}
             renderItem={({ item }) => <Nachricht m={item} tippen={item === frisch} />}
             contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
-            onContentSizeChange={() => liste.current?.scrollToEnd({ animated: true })}
+            onContentSizeChange={() => { if (!frisch) liste.current?.scrollToEnd({ animated: true }); }}
+            onScrollToIndexFailed={() => liste.current?.scrollToEnd({ animated: true })}
             ListFooterComponent={laedt ? <Text style={s.denken}>{DENKEN[denken]}</Text> : undefined}
             keyboardDismissMode="interactive"
           />

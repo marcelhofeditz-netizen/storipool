@@ -40,17 +40,26 @@ const oeffnen = (url: string) => {
   return false;
 };
 
+// Antwort ruhig Wort für Wort „tippen“ wie bei Claude (Marcel 13.12.2026): ca. 12 Wörter/s, gleichmäßig;
+// erst sehr lange Antworten (> ~40 s) werden schneller.
+const TIPP_TAKT = 85;
+const TIPP_MAX_MS = 40000;
 function useTippen(text: string, aktiv: boolean) {
   const [n, setN] = useState(aktiv ? 0 : text.length);
   useEffect(() => {
     if (!aktiv) { setN(text.length); return; }
     setN(0);
-    const schritt = Math.max(3, Math.ceil(text.length / 160));
+    const woerter = text.split(/\s+/).length;
+    const proTakt = Math.max(1, Math.ceil(woerter / (TIPP_MAX_MS / TIPP_TAKT)));
     const t = setInterval(() => setN((x) => {
       if (x >= text.length) { clearInterval(t); return x; }
-      const naechstes = text.indexOf(' ', x + schritt);
-      return naechstes < 0 ? text.length : naechstes;
-    }), 25);
+      let n2 = x;
+      for (let i = 0; i < proTakt && n2 < text.length; i++) {
+        const naechstes = text.slice(n2 + 1).search(/\s/);
+        n2 = naechstes < 0 ? text.length : n2 + 1 + naechstes;
+      }
+      return n2;
+    }), TIPP_TAKT);
     return () => clearInterval(t);
   }, [text, aktiv]);
   return text.slice(0, n);

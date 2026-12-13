@@ -112,7 +112,9 @@
     alle.forEach(function (m) {
       var d = document.createElement('div');
       d.className = 'spc-m ' + (m.rolle === 'u' ? 'spc-u' : m.rolle === 'f' ? 'spc-f' : 'spc-a');
-      if (m.rolle === 'u') d.textContent = m.text; else d.innerHTML = md(m.text);
+      if (m.rolle === 'u') d.textContent = m.text;
+      else if (state.tipp && state.tipp.m === m) { d.innerHTML = md(m.text.slice(0, state.tipp.n)); d.setAttribute('data-tippt', '1'); }
+      else d.innerHTML = md(m.text);
       (m.links || []).forEach(function (l) { var a = document.createElement('a'); a.className = 'spc-btn'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = l.label; d.appendChild(a); });
       log.appendChild(d);
     });
@@ -120,7 +122,34 @@
     chips.innerHTML = '';
     if (!state.anzeige.length) CHIPS.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'spc-chip'; b.textContent = c; b.onclick = function () { senden(c); }; chips.appendChild(b); });
     send.disabled = state.busy || !state.aktiv; if (root.querySelector('.spc-foto')) root.querySelector('.spc-foto').disabled = state.busy || !state.aktiv;
-    log.scrollTop = log.scrollHeight;
+    if (!state.tipp) log.scrollTop = log.scrollHeight;
+  }
+  // Antwort ruhig Wort für Wort „tippen“ wie bei Claude (Marcel 13.12.2026): ca. 12 Wörter/s, gleichmäßig;
+  // erst sehr lange Antworten (> ~40 s) werden schneller. Mitscrollen nur, bis der Anfang der Antwort oben steht.
+  var TIPP_TAKT = 85, TIPP_MAX_MS = 40000;
+  function tippenFertig() { if (!state.tipp) return; clearInterval(state.tipp.t); state.tipp = null; zeichnen(); }
+  function losTippen(m) {
+    tippenFertig();
+    var reduziert = false; try { reduziert = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* egal */ }
+    var text = String(m.text || ''); var woerter = text.split(/\s+/).length;
+    if (reduziert || woerter < 4) return;
+    var proTakt = Math.max(1, Math.ceil(woerter / (TIPP_MAX_MS / TIPP_TAKT)));
+    state.tipp = { m: m, n: 0, t: 0 };
+    state.tipp.t = setInterval(function () {
+      var tp = state.tipp; if (!tp) return;
+      var n = tp.n;
+      for (var i = 0; i < proTakt && n < text.length; i++) { var x = text.slice(n + 1).search(/\s/); n = x < 0 ? text.length : n + 1 + x; }
+      tp.n = n;
+      if (n >= text.length) { tippenFertig(); return; }
+      var el = log.querySelector('[data-tippt]'); if (!el) return;
+      var unten = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+      el.innerHTML = md(text.slice(0, n));
+      if (unten) {
+        var anfang = log.scrollTop + el.getBoundingClientRect().top - log.getBoundingClientRect().top - 16;
+        var ziel = Math.min(log.scrollHeight - log.clientHeight, anfang);
+        if (ziel > log.scrollTop) log.scrollTop = ziel;
+      }
+    }, TIPP_TAKT);
   }
   function linkLabel(u) {
     if (/checkout\.stripe|billing\.stripe/.test(u)) return 'Bezahlen';
@@ -129,6 +158,7 @@
     return 'Öffnen';
   }
   function senden(text, anhang) {
+    tippenFertig();
     text = String(text || '').trim();
     if (anhang && !text) text = 'Hier ist mein Text – lies ihn bitte und sag mir, wie wir damit weitermachen.';
     if (!text || state.busy) return;
@@ -149,7 +179,8 @@
           for (var i = state.verlauf.length - 1; i >= 0; i--) { var vm = state.verlauf[i]; if (vm.role === 'user' && Array.isArray(vm.content) && !vm.content.every(function (b) { return b.type === 'tool_result'; }) && ++gesehen > 2) state.verlauf[i] = ohneAnhang(vm); }
           var links = (x.j.links || []).map(function (u) { return { url: u, label: linkLabel(u) }; });
           if (x.j.login_noetig) links.push({ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' });
-          state.anzeige.push({ rolle: 'a', text: x.j.antwort || 'Erledigt.', links: links });
+          var neuM = { rolle: 'a', text: x.j.antwort || 'Erledigt.', links: links };
+          state.anzeige.push(neuM); losTippen(neuM);
         }
         zeichnen(); speichern();
       })
@@ -158,7 +189,7 @@
   form.addEventListener('submit', function (e) { e.preventDefault(); var t = ta.value; ta.value = ''; senden(t); });
   ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); } });
   ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; });
-  root.querySelector('.spc-clear').addEventListener('click', function () { state.verlauf = []; state.anzeige = []; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } zeichnen(); });
+  root.querySelector('.spc-clear').addEventListener('click', function () { if (state.tipp) { clearInterval(state.tipp.t); state.tipp = null; } state.verlauf = []; state.anzeige = []; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } zeichnen(); });
 
   // ---------- Eigene Fotos → Momente (nur angemeldet; Bilder werden verkleinert, nur zur Beschreibung geschickt, nicht gespeichert) ----------
   var fotoBtn = root.querySelector('.spc-foto'), datei = root.querySelector('.spc-datei');
