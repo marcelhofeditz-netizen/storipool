@@ -37,3 +37,15 @@ export function kapitelDatei(buchTitel: string, nr: number): string {
   const basis = buchTitel.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50) || 'Hoerbuch';
   return `${basis}_${String(nr).padStart(2, '0')}.mp3`;
 }
+
+/** Hörprobe: die ersten Sekunden einer Kapitel-MP3, am Frame geschnitten (ohne Xing-Kopf). Rein. */
+export function hoerprobeSchneiden(mp3: Uint8Array, frame: { start: number; kbps: number; laenge: number; xing: boolean } | null, sekunden = 180): Uint8Array {
+  if (!frame) return mp3.subarray(0, Math.min(mp3.length, 64_000 / 8 * sekunden));
+  const ab = frame.xing ? frame.start + frame.laenge : frame.start;
+  return mp3.subarray(ab, Math.min(mp3.length, ab + Math.round((frame.kbps * 1000 / 8) * sekunden)));
+}
+
+/** Eintrag für public/regal/katalog.json (nur nach Zustimmung des Autors einfügen). */
+export function katalogHoerprobe(url: string, kapitelTitel: string | null): { url: string; titel: string; laenge: string } {
+  return { url, titel: (kapitelTitel ?? '').trim() || 'Der Anfang', laenge: 'ca. 3 Min.' };
+}
