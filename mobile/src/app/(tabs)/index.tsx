@@ -9,8 +9,9 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { chatStream, fotos, konto, Abbruch, ApiError, type FotoMoment } from '../../lib/api';
-import { ladeVerlauf, speichereVerlauf } from '../../lib/speicher';
+import { ladeVerlauf, speichereVerlauf, chats } from '../../lib/speicher';
 import { LiveAntwort, Nachricht } from '../../components/Nachricht';
+import { ChatListe } from '../../components/ChatListe';
 import { Logo } from '../../components/Logo';
 import { Bernd } from '../../components/Bernd';
 import * as SecureStore from 'expo-secure-store';
@@ -50,6 +51,13 @@ export default function Chat() {
   const folgen = useRef(false);
   const scroll = useRef({ y: 0, hoehe: 0, inhalt: 0, liveY: 0 });
   const [runter, setRunter] = useState(false);
+  // Mehrere Chats, Bearbeiten, Fehler im Chat (Marcel 13.12.2026, „wie Claude“)
+  const [listeOffen, setListeOffen] = useState(false);
+  const [chatListe, setChatListe] = useState(() => chats.liste());
+  const [chatAktiv, setChatAktiv] = useState(() => chats.aktiv());
+  const [bearbeite, setBearbeite] = useState<number | null>(null);
+  const [fehler, setFehler] = useState<{ text: string; nochmal?: () => void } | null>(null);
+  const sichern = (m: ChatMessage[]) => { speichereVerlauf(m); setChatListe(chats.liste()); setChatAktiv(chats.aktiv()); };
   const liste = useRef<FlatList<ChatMessage>>(null);
   const params = useLocalSearchParams<{ frage?: string }>();
 
@@ -76,7 +84,7 @@ export default function Chat() {
   }, [laedt]);
 
   const anfragen = useCallback(async (mitNeu: ChatMessage[], vorher: ChatMessage[], rueckgaengig: () => void) => {
-    setLaedt(true);
+    setLaedt(true); setFehler(null);
     setVerlauf(mitNeu);
     setLive({ text: '', status: '', fertig: null });
     gezeigt.current = 0;
@@ -93,7 +101,7 @@ export default function Chat() {
         });
       }, c.signal);
       const fertig = [...mitNeu, ...r.neu];
-      speichereVerlauf(fertig);
+      sichern(fertig);
       // Die Live-Anzeige tippt bis zum Ende weiter und übergibt dann an den Verlauf (onLiveFertig)
       setLive({ text: r.antwort || '', status: '', fertig });
       void kiHinweisRef.current(fertig);
@@ -104,15 +112,21 @@ export default function Chat() {
         setLive((l) => {
           const t = (l?.text ?? '').slice(0, gezeigt.current).trim();
           const fertig: ChatMessage[] = [...mitNeu, { role: 'assistant', content: [{ type: 'text', text: t ? `${t} [abgebrochen]` : '[Antwort abgebrochen]' }] }];
-          setVerlauf(fertig); speichereVerlauf(fertig);
+          setVerlauf(fertig); sichern(fertig);
           return null;
         });
       } else {
-        setLive(null); setVerlauf(vorher); rueckgaengig();
-        Alert.alert('Selfpublishbot', e instanceof ApiError ? e.message : 'Da ist etwas schiefgelaufen.');
+        // Fehler stehen im Chat (wie bei Claude): Frage bleibt, darunter „Nochmal versuchen“
+        setLive(null);
+        const meldung = e instanceof ApiError ? e.message : 'Da ist etwas schiefgelaufen.';
+        if (e instanceof ApiError && e.status === 401) { setVerlauf(vorher); rueckgaengig(); setFehler({ text: meldung }); }
+        else setFehler({ text: meldung, nochmal: () => { void anfragenRef.current(mitNeu, vorher, rueckgaengig); } });
       }
     } finally { setLaedt(false); ctrl.current = null; }
   }, []);
+
+  const anfragenRef = useRef(anfragen);
+  anfragenRef.current = anfragen;
 
   const onLiveFertig = useCallback(() => {
     setLive((l) => {
@@ -127,11 +141,19 @@ export default function Chat() {
     setText('');
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     // Läuft die vorige Antwort noch beim Tippen, gilt ihr fertiger Verlauf
-    const vorher = live?.fertig ?? verlauf;
+    const basis = live?.fertig ?? verlauf;
     if (live?.fertig) setLive(null);
-    const mitNeu: ChatMessage[] = [...vorher, { role: 'user', content: [{ type: 'text', text: t }] }];
+    // Bearbeiten: alles ab der bearbeiteten Nachricht weg, Anhänge der alten Nachricht bleiben
+    const alteNachricht = bearbeite !== null ? basis[bearbeite] : null;
+    let vorher = bearbeite !== null ? basis.slice(0, bearbeite) : basis;
+    const letzte = vorher[vorher.length - 1];
+    if (bearbeite === null && fehler && letzte?.role === 'user' && !letzte.content.every((b) => b.type === 'tool_result')) vorher = vorher.slice(0, -1);
+    const alteAnhaenge = alteNachricht ? alteNachricht.content.filter((b) => b.type !== 'text') : [];
+    const alteDatei = alteNachricht ? (/\n📎 [^\n]*$/.exec(alteNachricht.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n')) ?? [''])[0] : '';
+    setBearbeite(null); setFehler(null);
+    const mitNeu: ChatMessage[] = [...vorher, { role: 'user', content: [{ type: 'text', text: `${t}${alteDatei}` }, ...alteAnhaenge] }];
     await anfragen(mitNeu, vorher, () => setText(t));
-  }, [text, verlauf, laedt, live, anfragen]);
+  }, [text, verlauf, laedt, live, anfragen, bearbeite, fehler]);
 
   // Letzte Antwort neu erzeugen: alles nach der letzten eigenen Nachricht weg, dieselbe Frage nochmal
   const neuGenerieren = useCallback(() => {
@@ -141,6 +163,12 @@ export default function Chat() {
     void Haptics.selectionAsync();
     void anfragen(verlauf.slice(0, i + 1), verlauf, () => undefined);
   }, [verlauf, laedt, anfragen]);
+
+  const bearbeitenStart = (i: number) => {
+    const m = verlauf[i]; if (!m) return;
+    setBearbeite(i); setFehler(null);
+    setText(m.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n').replace(/\n📎[^\n]*$/, ''));
+  };
 
   const stoppen = () => { ctrl.current?.abort(); void Haptics.selectionAsync(); };
 
@@ -218,25 +246,27 @@ export default function Chat() {
     if (params.frage && erledigt.current !== params.frage && !laedt) { erledigt.current = params.frage; void senden(params.frage); }
   }, [params.frage, laedt, senden]);
 
-  const neuerChat = () => Alert.alert('Neuer Chat', 'Den bisherigen Verlauf auf diesem Gerät löschen?', [
-    { text: 'Abbrechen', style: 'cancel' },
-    { text: 'Löschen', style: 'destructive', onPress: () => { ctrl.current?.abort(); setLive(null); setVerlauf([]); speichereVerlauf([]); } },
-  ]);
+  const chatsAuffrischen = () => { setChatListe(chats.liste()); setChatAktiv(chats.aktiv()); };
+  const zuruecksetzen = () => { ctrl.current?.abort(); setLive(null); setFehler(null); setBearbeite(null); setText(''); };
+  const neuerChat = () => { zuruecksetzen(); chats.neu(); setVerlauf([]); chatsAuffrischen(); setListeOffen(false); };
+  const chatWaehlen = (id: string) => { zuruecksetzen(); setVerlauf(chats.wechsle(id)); chatsAuffrischen(); setListeOffen(false); setTimeout(() => liste.current?.scrollToEnd({ animated: false }), 60); };
+  const chatLoeschen = (id: string) => { if (id === chatAktiv) { zuruecksetzen(); setVerlauf([]); } chats.loesche(id); chatsAuffrischen(); };
+  const gruss = (() => { const h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
   const sichtbar = verlauf.filter((m) => !(m.role === 'user' && m.content.every((b) => b.type === 'tool_result')));
   const letzteAntwort = [...sichtbar].reverse().find((m) => m.role === 'assistant');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.schwarz }} edges={['top']}>
       <View style={s.kopf}>
-        <Logo size={28} /><Text style={s.marke}>Selfpublishbot</Text><View style={{ flex: 1 }} />
-        {verlauf.length > 0 && <Pressable onPress={neuerChat} hitSlop={12} accessibilityLabel="Neuer Chat"><Ionicons name="create-outline" size={24} color={C.weiss} /></Pressable>}
+        <Pressable onPress={() => { setChatListe(chats.liste()); setListeOffen(true); }} hitSlop={12} accessibilityLabel={'Deine Chats'}><Ionicons name="menu-outline" size={24} color={C.weiss} /></Pressable><Logo size={28} /><Text style={s.marke}>Selfpublishbot</Text><View style={{ flex: 1 }} />
+        {(verlauf.length > 0 || !!live) && <Pressable onPress={neuerChat} hitSlop={12} accessibilityLabel="Neuer Chat"><Ionicons name="create-outline" size={24} color={C.weiss} /></Pressable>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {sichtbar.length === 0 && !live ? (
           <ScrollView contentContainerStyle={s.leer} keyboardShouldPersistTaps="handled">
             <Bernd breite={240} style={{ alignSelf: 'center', marginBottom: 6 }} />
             {schritt === 0 && (<>
-              <Text style={eyebrow}>Bernd fragt</Text>
+              <Text style={eyebrow}>{gruss} – Bernd fragt</Text>
               <Text style={[titel, { marginTop: 6 }]}>Worauf soll ich dein Buch bauen?</Text>
               <View style={{ gap: 10, marginTop: 18 }}>
                 {QUELLEN.map((q) => (
@@ -283,7 +313,7 @@ export default function Chat() {
           <View style={{ flex: 1 }}>
           <FlatList
             ref={liste} data={sichtbar} keyExtractor={(_, i) => String(i)}
-            renderItem={({ item }) => <Nachricht m={item} onNeu={item === letzteAntwort && !laedt && !live ? neuGenerieren : undefined} />}
+            renderItem={({ item }) => <Nachricht m={item} onNeu={item === letzteAntwort && !laedt && !live ? neuGenerieren : undefined} onBearbeiten={item.role === 'user' && !laedt && !live ? () => bearbeitenStart(verlauf.indexOf(item)) : undefined} />}
             contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
             onScroll={beimScrollen} scrollEventThrottle={64}
             onScrollBeginDrag={() => { folgen.current = false; }}
@@ -293,6 +323,11 @@ export default function Chat() {
               <View onLayout={(e) => { scroll.current.liveY = e.nativeEvent.layout.y; }}>
                 <LiveAntwort text={live.text} status={live.status || (live.text ? '' : DENKEN[denken])} fertig={!!live.fertig} onFertig={onLiveFertig} gezeigt={gezeigt} />
               </View>
+            ) : fehler ? (
+              <View style={s.fehler} accessibilityRole="alert">
+                <Text style={s.fehlerText}>{fehler.text}</Text>
+                {fehler.nochmal && <Pressable onPress={fehler.nochmal} style={s.fehlerKnopf} accessibilityRole="button"><Ionicons name="refresh" size={15} color="#B3261E" /><Text style={s.fehlerKnopfText}>Nochmal versuchen</Text></Pressable>}
+              </View>
             ) : laedt ? <Text style={s.denken}>{DENKEN[denken]}</Text> : undefined}
             keyboardDismissMode="interactive"
           />
@@ -301,6 +336,13 @@ export default function Chat() {
               <Ionicons name="arrow-down" size={20} color={C.weiss} />
             </Pressable>
           )}
+          </View>
+        )}
+        {bearbeite !== null && (
+          <View style={s.bearbeitenLeiste}>
+            <Ionicons name="create-outline" size={16} color={C.grau} />
+            <Text style={s.bearbeitenText}>Nachricht bearbeiten</Text>
+            <Pressable onPress={() => { setBearbeite(null); setText(''); }} hitSlop={10} accessibilityLabel={'Abbrechen'}><Ionicons name="close-circle" size={18} color={C.grau} /></Pressable>
           </View>
         )}
         <View style={s.eingabe}>
@@ -322,11 +364,18 @@ export default function Chat() {
           )}
         </View>
       </KeyboardAvoidingView>
+      <ChatListe offen={listeOffen} chats={chatListe} aktiv={chatAktiv} farben={{ hg: C.schwarz, text: C.weiss, grau: C.grau, linie: C.linie, flaeche: C.dunkel }} schliessen={() => setListeOffen(false)} waehlen={chatWaehlen} neu={neuerChat} loeschen={chatLoeschen} />
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
+  fehler: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#F1C4C4', backgroundColor: '#FDF3F3' },
+  fehlerText: { flex: 1, minWidth: 160, fontSize: 14, color: '#B3261E' },
+  fehlerKnopf: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: '#F1C4C4', backgroundColor: '#FFFFFF' },
+  fehlerKnopfText: { fontSize: 14, fontWeight: '600', color: '#B3261E' },
+  bearbeitenLeiste: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginTop: 6 },
+  bearbeitenText: { flex: 1, fontSize: 13, fontWeight: '600', color: C.grau },
   kopf: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.linie },
   marke: { fontWeight: '700', letterSpacing: -0.2, fontSize: 14, color: C.weiss },
   leer: { flexGrow: 1, padding: 22, justifyContent: 'center' },

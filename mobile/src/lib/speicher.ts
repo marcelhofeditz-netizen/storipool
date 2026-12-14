@@ -2,6 +2,7 @@
 // Bücher und Kapitel liegen im Konto auf dem Server (Frankfurt) und werden nur bei Bedarf geladen.
 import { Directory, File, Paths } from 'expo-file-system';
 import type { ChatMessage } from './types';
+import { chatSpeicher } from './chats';
 
 const ordner = () => {
   const d = new Directory(Paths.document, 'selfpublishbot');
@@ -9,17 +10,10 @@ const ordner = () => {
   return d;
 };
 
-export function ladeVerlauf(): ChatMessage[] {
-  try {
-    const f = new File(ordner(), 'chat.json');
-    return f.exists ? (JSON.parse(f.textSync()) as ChatMessage[]) : [];
-  } catch { return []; }
-}
-export function speichereVerlauf(m: ChatMessage[]) {
-  const f = new File(ordner(), 'chat.json');
-  if (!f.exists) f.create();
-  f.write(JSON.stringify(m));
-}
+// Mehrere Chats (Marcel 13.12.2026): ladeVerlauf/speichereVerlauf arbeiten mit dem aktiven Chat, Liste über chats
+export const chats = chatSpeicher(ordner);
+export const ladeVerlauf = (): ChatMessage[] => chats.lade();
+export const speichereVerlauf = (m: ChatMessage[]) => chats.speichere(m);
 export async function allesLoeschen() {
   try { ordner().delete(); } catch { /* leer */ }
 }

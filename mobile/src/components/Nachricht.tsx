@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import Markdown from 'react-native-markdown-display';
@@ -122,11 +122,20 @@ function Aktionen({ text, onNeu }: { text: string; onNeu?: () => void }) {
   );
 }
 
-export const Nachricht = memo(function Nachricht({ m, onNeu }: { m: ChatMessage; onNeu?: () => void }) {
+export const Nachricht = memo(function Nachricht({ m, onNeu, onBearbeiten }: { m: ChatMessage; onNeu?: () => void; onBearbeiten?: () => void }) {
   if (m.role === 'user') {
     if (m.content.every((b) => b.type === 'tool_result')) return null;
     const text = m.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n');
-    return <View style={s.nutzerZeile}><View style={s.nutzer}><Text style={s.nutzerText}>{text}</Text></View></View>;
+    // Lange drücken wie bei Claude: Bearbeiten (Antwort wird neu erzeugt) oder Kopieren
+    const menue = () => {
+      void Haptics.selectionAsync();
+      Alert.alert(text.split('\n')[0].slice(0, 60), undefined, [
+        ...(onBearbeiten ? [{ text: 'Bearbeiten', onPress: onBearbeiten }] : []),
+        { text: 'Kopieren', onPress: () => { void Clipboard.setStringAsync(text.replace(/\n📎[^\n]*$/, '')); } },
+        { text: 'Abbrechen', style: 'cancel' as const },
+      ]);
+    };
+    return <View style={s.nutzerZeile}><Pressable onLongPress={menue} delayLongPress={350} style={s.nutzer}><Text style={s.nutzerText}>{text}</Text></Pressable></View>;
   }
   const text = m.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n\n').trim();
   return (

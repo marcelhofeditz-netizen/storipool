@@ -8,62 +8,143 @@
   if (!root) return;
   var APP = root.getAttribute('data-modus') === 'app';
   var KEY = 'selfpublishbot-chat-v1';
+  var KEY_E = 'selfpublishbot-ergebnisse-v1';
   var TTL = (APP ? 30 : 7) * 24 * 60 * 60 * 1000;
-  var GRUEN = '#0a0a0a';
+  var GRUEN = '#E05BD0';
   var BEGRUESSUNG = 'Willkommen in der Bibliothek! Ich bin dein Selfpublishbot. Erzähl mir von deinem Buch – gern per Spracheingabe, ganz wie es dir einfällt. Worum soll es gehen?';
   var CHIPS = ['Ich will meine Lebensgeschichte aufschreiben', 'Ich habe eine Idee für einen Roman', 'Hilf mir mit einem Buchtitel', 'Was kostet ein Hörbuch?'];
+  var MAX_B64 = 3000000, MAX_CSV = 19000;
 
+
+  // Look wie Claude (Marcel 13.12.2026): hell und flach, Antworten als Text über die volle Breite, nur die eigene
+  // Nachricht in einer hellen Blase, eine runde Eingabezeile. In der Web-App folgt die Farbe dem Gerät (hell/dunkel).
+  var TXT = 'var(--ct)', GRAU = 'var(--cg)', LINIE = 'var(--cl)', FLAECHE = 'var(--cf)', HG = 'var(--cb)';
   var css = '' +
-    '.spc{width:100%;max-width:' + (APP ? 'none' : '640px') + ';margin-top:' + (APP ? '0' : '8px') + ';background:#fff;border:1px solid #e5e5e5;color:#0a0a0a;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;text-align:left;display:flex;flex-direction:column;' + (APP ? 'flex:1;height:100%;border:0;' : '') + '}' +
-    '.spc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #e5e5e5}' +
-    '.spc-title{margin:0;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}' +
-    '.spc-status{font-size:11px;letter-spacing:.08em;color:#8a8a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.spc-status b{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:' + GRUEN + ';vertical-align:middle}' +
-    '.spc-beta{padding:10px 18px;border-bottom:1px solid #e5e5e5;font-size:12px;line-height:1.45;color:#555;background:#f7f7f7}.spc-beta b{display:inline-block;margin-right:8px;padding:2px 6px;border:1px solid ' + GRUEN + ';font-size:10px;letter-spacing:.16em;color:' + GRUEN + '}' +
-    '.spc-log{display:flex;flex-direction:column;gap:18px;padding:16px 18px;overflow-y:auto;' + (APP ? 'flex:1;' : 'max-height:460px;min-height:220px;') + '}' +
-    '.spc-m{max-width:88%;padding:11px 14px;font-size:15px;line-height:1.5;word-wrap:break-word}.spc-m p{margin:0 0 8px}.spc-m p:last-child{margin:0}.spc-m ul{margin:4px 0 8px;padding-left:18px}' +
-    '.spc-m table{border-collapse:collapse;margin:6px 0;font-size:14px;width:100%}.spc-m td,.spc-m th{border-bottom:1px solid #eeeeee;padding:4px 6px;text-align:left}.spc-m td:last-child,.spc-m th:last-child{text-align:right}' +
-    '.spc-m a{color:' + GRUEN + ';text-decoration:underline}' +
-    '.spc-u{align-self:flex-end;max-width:85%;background:#f2f2f7;color:#0a0a0a;border-radius:18px;white-space:pre-wrap}' +
-    '.spc-a{align-self:stretch;max-width:100%!important;background:transparent;border:0;padding:0!important}' +
-    '.spc-f{align-self:center;font-size:13px;color:#c62828;background:none;padding:2px}' +
-    '.spc-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 12px}' +
-    '.spc-chip{border:1px solid #e5e5e5;background:#fff;color:#555;font-size:13px;padding:8px 12px;cursor:pointer;border-radius:0}.spc-chip:hover{border-color:' + GRUEN + ';color:#0a0a0a}' +
-    '.spc-in{display:flex;flex-direction:column;gap:8px;padding:12px 18px;border-top:1px solid #e5e5e5}' +
-    '.spc-zeile{position:relative;display:flex;width:100%}' +
-    '.spc-in textarea{flex:1;width:100%;box-sizing:border-box;min-height:52px;max-height:180px;resize:none;background:#fff;color:#0a0a0a;border:1px solid #0a0a0a;border-radius:14px;padding:13px 58px 13px 14px;font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif}' +
-    '.spc-mic{position:absolute;right:6px;bottom:6px;width:42px;height:42px;border-radius:50%;border:0;background:' + GRUEN + ';color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}.spc-mic.an{animation:spcpuls 1.2s infinite}.spc-mic:disabled{opacity:.4}' +
-    '@keyframes spcpuls{0%{box-shadow:0 0 0 0 rgba(224,91,208,.55)}70%{box-shadow:0 0 0 12px rgba(224,91,208,0)}100%{box-shadow:0 0 0 0 rgba(224,91,208,0)}}' +
-    '.spc-aktionen{display:flex;align-items:center;gap:8px;width:100%}.spc-aktionen .spc-luecke{flex:1}' +
-    '.spc-hinweis{font-size:12px;color:#8a8a8a;min-height:0}' +
-    '.spc-in textarea:focus{outline:none;border-color:' + GRUEN + '}' +
-    '.spc-send{flex:none;height:44px;padding:0 18px;border:1px solid ' + GRUEN + ';background:' + GRUEN + ';color:#fff;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.spc-send:disabled{opacity:.4;cursor:default}' +
-    '.spc-btn{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;margin:6px 6px 0 0;border:1px solid ' + GRUEN + ';color:' + GRUEN + ';font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}' +
-    '.spc-foto{flex:none;height:44px;padding:0 12px;border:1px solid #e5e5e5;background:#fff;color:#555;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.spc-foto:hover{border-color:' + GRUEN + ';color:#0a0a0a}.spc-foto:disabled{opacity:.4}' +
-    '.spc-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:0 18px 14px;font-size:11px;line-height:1.45;color:#8a8a8a}' +
-    '.spc-foot a,.spc-foot button{color:#8a8a8a;background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}' +
-    '.spc-typing{align-self:flex-start;display:flex;gap:5px;padding:6px 0;background:transparent}.spc-typing i{width:6px;height:6px;border-radius:50%;background:' + GRUEN + ';animation:spcb 1s infinite}.spc-typing i:nth-child(2){animation-delay:.15s}.spc-typing i:nth-child(3){animation-delay:.3s}' +
-    '@keyframes spcb{0%,80%,100%{opacity:.25}40%{opacity:1}}';
-  css += '.spc-m ol{margin:4px 0 10px;padding-left:22px}.spc-m li{margin:3px 0}.spc-m h4{margin:12px 0 6px;font-size:16px;font-weight:700;letter-spacing:0;text-transform:none}.spc-m h4:first-child{margin-top:0}.spc-m code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f2f2f7;padding:1px 5px;border-radius:5px}.spc-m pre{margin:8px 0;padding:12px;background:#f2f2f7;border-radius:10px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.spc-m .tab{overflow-x:auto;margin:8px 0}.spc-m .tab table{min-width:100%;width:auto;margin:0;font-variant-numeric:tabular-nums}.spc-m .tab th{font-weight:600;white-space:nowrap;padding:7px 10px;border-bottom:2px solid #e5e5ea;text-align:left!important}.spc-m .tab td{padding:7px 10px;vertical-align:top;text-align:left!important;white-space:normal!important}.spc-m .tab td.z,.spc-m .tab th.z{text-align:right!important;white-space:nowrap!important}.spc-a{font-size:16px;line-height:1.6}.spc-st{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:#6e6e73}.spc-st i{width:12px;height:12px;border:2px solid #e5e5ea;border-top-color:#0a0a0a;border-radius:50%;animation:spcdreh .8s linear infinite}.spc-akt{display:flex;gap:2px;margin-top:6px;margin-left:-6px}.spc-akt button{display:inline-flex;align-items:center;height:30px;padding:0 7px;border:0;border-radius:8px;background:transparent;color:#6e6e73;cursor:pointer}.spc-akt button:hover{background:#f2f2f7;color:#0a0a0a}.spc-akt button.an{color:#0a0a0a}.spc-akt svg{width:16px;height:16px}.spc-wrap{position:relative;display:flex;flex-direction:column}.spc-runter{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:36px;height:36px;border-radius:50%;border:1px solid #e5e5ea;background:#fff;color:#0a0a0a;box-shadow:0 2px 8px #0000002e;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0}.spc-runter.an{display:inline-flex}.spc-runter svg{width:18px;height:18px}@keyframes spcdreh{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spc-st i{animation:none}}';
-  // Ältere Seiten färben die Antworten noch mit !important als Blase – hier setzt sich der Claude-Look durch
-  css += '.spc.spc2 .spc-a,.spc.spc2 .spc-typing{background:transparent!important;border-radius:0!important;padding:0!important}';
-  css += '.spc-log>*{flex-shrink:0}'; // lange Verläufe: Nachrichten nie zusammenstauchen
+    '.fbc{--ct:#1d1d1f;--cg:#6e6e73;--cl:#e5e5ea;--cf:#f2f2f7;--cb:#fff;--cs:#0000001f}' +
+    '@media (prefers-color-scheme:dark){.fbc.dunkel{--ct:#ececec;--cg:#a1a1a6;--cl:#3a3a3c;--cf:#2c2c2e;--cb:#1c1c1e;--cs:#00000080;color-scheme:dark}}' +
+    '.fbc{position:relative;width:100%;margin-top:' + (APP ? '0' : '8px') + ';background:' + HG + ';border:1px solid ' + LINIE + ';border-radius:' + (APP ? '0' : '18px') + ';color:' + TXT + ';font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;text-align:left;display:flex;flex-direction:column;overflow:hidden;' + (APP ? 'flex:1;height:100%;border:0;' : '') + '}' +
+    '.fbc-head{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;border-bottom:1px solid ' + LINIE + '}' +
+    '.fbc-title{margin:0;flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.fbc-status{font-size:12px;color:' + GRAU + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}' +
+    '.fbc-status b{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:' + GRUEN + ';vertical-align:middle}' +
+    '.fbc-ik{flex:none;width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:' + TXT + ';display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.fbc-ik:hover{background:' + FLAECHE + '}.fbc-ik svg{width:19px;height:19px}' +
+    '.fbc-beta{padding:8px 18px;border-bottom:1px solid ' + LINIE + ';font-size:12px;line-height:1.45;color:' + GRAU + '}.fbc-beta b{display:inline-block;margin-right:8px;padding:1px 6px;border-radius:6px;background:' + FLAECHE + ';font-size:10px;font-weight:700;letter-spacing:.08em;color:' + TXT + '}' +
+    '.fbc-wrap{position:relative;display:flex;flex-direction:column;' + (APP ? 'flex:1;min-height:0;' : '') + '}' +
+    '.fbc-log{display:flex;flex-direction:column;gap:18px;padding:20px 18px;overflow-y:auto;scroll-behavior:auto;' + (APP ? 'flex:1;' : 'max-height:520px;min-height:240px;') + '}.fbc-log>*{flex-shrink:0}' +
+    '.fbc-start{display:none;padding:28px 18px 8px;text-align:center}.fbc-start h2{margin:0 0 8px;font-size:26px;font-weight:600;letter-spacing:-.01em}.fbc-start p{margin:0 auto;max-width:560px;font-size:15px;line-height:1.55;color:' + GRAU + '}' +
+    '.fbc.leer .fbc-wrap{display:none}.fbc.leer .fbc-start{display:block;order:1}.fbc.leer .fbc-anh{order:2}.fbc.leer .fbc-in{order:3;margin-top:14px}.fbc.leer .fbc-chips{order:4;justify-content:center;padding-top:6px}.fbc.leer .fbc-foot{order:5}' +
+    (APP ? '.fbc.leer .fbc-start{margin-top:auto}.fbc.leer .fbc-chips{margin-bottom:auto}.fbc.leer .fbc-in{width:min(720px,calc(100% - 24px));align-self:center}' : '') +
+    '.fbc-m{font-size:16px;line-height:1.6;word-wrap:break-word;overflow-wrap:anywhere}.fbc-m p{margin:0 0 10px}.fbc-m p:last-child{margin-bottom:0}' +
+    '.fbc-m ul,.fbc-m ol{margin:4px 0 10px;padding-left:22px}.fbc-m li{margin:3px 0}.fbc-m h4{margin:14px 0 6px;font-size:16px;font-weight:700}.fbc-m h4:first-child{margin-top:0}' +
+    '.fbc-m strong{font-weight:650}.fbc-m code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:' + FLAECHE + ';padding:1px 5px;border-radius:5px}' +
+    '.fbc-code{position:relative;margin:8px 0}.fbc-m pre{margin:0;padding:12px;padding-right:44px;background:' + FLAECHE + ';border-radius:10px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}' +
+    '.fbc-code .fbc-kop{position:absolute;top:6px;right:6px}' +
+    '.fbc-kop{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:' + GRAU + ';font:12px Inter,-apple-system,sans-serif;cursor:pointer}.fbc-kop:hover{background:' + LINIE + ';color:' + TXT + '}.fbc-kop svg{width:14px;height:14px}' +
+    '.fbc-m .tab{margin:8px 0;border:1px solid ' + LINIE + ';border-radius:12px;overflow:hidden}.fbc-tabkopf{display:flex;justify-content:flex-end;gap:2px;padding:3px 4px;background:' + FLAECHE + ';border-bottom:1px solid ' + LINIE + '}.fbc-tabin{overflow-x:auto}' +
+    '.fbc-m table{border-collapse:collapse;font-size:14.5px;min-width:100%;font-variant-numeric:tabular-nums}.fbc-m th{font-weight:600;text-align:left;border-bottom:2px solid ' + LINIE + ';padding:7px 10px;white-space:nowrap}.fbc-m td{border-bottom:1px solid ' + LINIE + ';padding:7px 10px;text-align:left;vertical-align:top}.fbc-m tr:last-child td{border-bottom:0}.fbc-m td.z,.fbc-m th.z{text-align:right;white-space:nowrap}' +
+    '.fbc-m a{color:' + TXT + ';text-decoration:underline;text-decoration-color:' + GRUEN + ';text-underline-offset:2px}' +
+    '.fbc-quellen{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fbc-quelle{display:inline-flex;flex-direction:column;max-width:220px;padding:6px 10px;border:1px solid ' + LINIE + ';border-radius:10px;text-decoration:none!important;color:' + TXT + ';font-size:12px;line-height:1.3}.fbc-quelle:hover{background:' + FLAECHE + '}.fbc-quelle b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fbc-quelle span{color:' + GRAU + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.fbc-uz{align-self:flex-end;max-width:85%;display:flex;flex-direction:column;align-items:flex-end}' +
+    '.fbc-u{background:' + FLAECHE + ';padding:10px 14px;border-radius:18px;white-space:pre-wrap}' +
+    '.fbc-uakt{display:flex;gap:2px;margin-top:2px;opacity:0;transition:opacity .15s}.fbc-uz:hover .fbc-uakt,.fbc-uz:focus-within .fbc-uakt{opacity:1}@media (hover:none){.fbc-uakt{opacity:1}}' +
+    '.fbc-edit{align-self:stretch;max-width:100%;border:1px solid ' + LINIE + ';border-radius:18px;padding:8px;background:' + FLAECHE + '}.fbc-edit textarea{width:100%;box-sizing:border-box;min-height:60px;resize:vertical;border:0;background:transparent;color:' + TXT + ';font:16px/1.5 Inter,-apple-system,sans-serif;padding:6px}.fbc-edit textarea:focus{outline:none}.fbc-edit div{display:flex;justify-content:flex-end;gap:8px}' +
+    '.fbc-a{align-self:stretch;max-width:100%}' +
+    '.fbc-f{align-self:stretch;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;border:1px solid #f1c4c4;border-radius:12px;background:#fdf3f3;font-size:14px;color:#b3261e}' +
+    '@media (prefers-color-scheme:dark){.fbc.dunkel .fbc-f{background:#3a1d1d;border-color:#6b2b2b;color:#ffb4ab}}' +
+    '.fbc-st{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:' + GRAU + '}.fbc-st i{width:12px;height:12px;border:2px solid ' + LINIE + ';border-top-color:' + GRUEN + ';border-radius:50%;animation:fbcd .8s linear infinite}' +
+    '.fbc-akt,.fbc-uakt{display:flex;gap:2px;margin-left:-6px}.fbc-akt{margin-top:6px}.fbc-akt button,.fbc-uakt button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 7px;border:0;border-radius:8px;background:transparent;color:' + GRAU + ';font:13px Inter,-apple-system,sans-serif;cursor:pointer}.fbc-akt button:hover,.fbc-uakt button:hover{background:' + FLAECHE + ';color:' + TXT + '}.fbc-akt button.an{color:' + TXT + '}.fbc-akt svg,.fbc-uakt svg{width:16px;height:16px}' +
+    '.fbc-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 12px}' +
+    '.fbc-chip{border:1px solid ' + LINIE + ';background:' + HG + ';color:' + TXT + ';font-size:14px;padding:8px 13px;cursor:pointer;border-radius:999px}.fbc-chip:hover{background:' + FLAECHE + '}' +
+    '.fbc-runter{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:36px;height:36px;border-radius:50%;border:1px solid ' + LINIE + ';background:' + HG + ';color:' + TXT + ';box-shadow:0 2px 8px var(--cs);cursor:pointer;display:none;align-items:center;justify-content:center;padding:0}.fbc-runter.an{display:inline-flex}.fbc-runter svg{width:18px;height:18px}' +
+    '.fbc-anh{display:flex;gap:8px;padding:0 14px}.fbc-anhk{position:relative;display:flex;align-items:center;gap:8px;max-width:260px;padding:6px 30px 6px 6px;border:1px solid ' + LINIE + ';border-radius:12px;background:' + HG + ';font-size:13px}.fbc-anhk img{width:40px;height:40px;object-fit:cover;border-radius:8px}.fbc-anhk i{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;background:' + FLAECHE + ';font-style:normal;font-size:11px;font-weight:700}.fbc-anhk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fbc-anhk button{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;background:' + FLAECHE + ';color:' + TXT + ';cursor:pointer;padding:0;font-size:14px;line-height:1}' +
+    '.fbc-in{display:flex;align-items:flex-end;gap:6px;margin:4px 12px 10px;padding:6px;border:1px solid ' + LINIE + ';border-radius:24px;background:' + HG + ';box-shadow:0 1px 6px var(--cs)}' +
+    '.fbc.zieh .fbc-in{border-color:' + GRUEN + ';box-shadow:0 0 0 3px ' + GRUEN + '33}' +
+    '.fbc-in textarea{flex:1;min-height:40px;max-height:160px;resize:none;background:transparent;color:' + TXT + ';border:0;padding:9px 6px;font:16px/1.4 Inter,-apple-system,sans-serif}.fbc-in textarea:focus{outline:none}' +
+    '.fbc-att,.fbc-mic,.fbc-send{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:' + TXT + ';display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-size:22px}.fbc-att:hover,.fbc-mic:hover{background:' + FLAECHE + '}' +
+    '.fbc-send{background:' + TXT + ';color:' + HG + '}.fbc-send:disabled{opacity:.3;cursor:default}.fbc-send svg{width:18px;height:18px}' +
+    '.fbc-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin:8px 6px 0 0;border:1px solid ' + LINIE + ';border-radius:999px;background:' + HG + ';color:' + TXT + ';font:600 14px/1 Inter,-apple-system,sans-serif;text-decoration:none;cursor:pointer}.fbc-btn:hover{background:' + FLAECHE + '}.fbc-btn.voll{background:' + TXT + ';color:' + HG + ';border-color:' + TXT + '}' +
+    '.fbc-f .fbc-btn{margin:0;min-height:32px}' +
+    '.fbc-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:0 18px 12px;font-size:11px;line-height:1.45;color:' + GRAU + '}' +
+    '.fbc-foot a,.fbc-foot button{color:' + GRAU + ';background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}' +
+    '.fbc-typing{align-self:flex-start;display:flex;gap:5px;padding:6px 0}.fbc-typing i{width:7px;height:7px;border-radius:50%;background:' + GRAU + ';animation:fbcb 1s infinite}.fbc-typing i:nth-child(2){animation-delay:.15s}.fbc-typing i:nth-child(3){animation-delay:.3s}' +
+    '.fbc-erg{margin-top:12px;padding:14px;border:1px solid ' + LINIE + ';border-radius:14px;background:' + HG + '}.fbc-erg h4{margin:0 0 4px;font-size:15px}.fbc-erg .ok{color:' + TXT + ';font-weight:600;font-size:13px;margin-bottom:6px}' +
+    '.fbc-kz{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}.fbc-kz div{font-size:12px;color:' + GRAU + '}.fbc-kz b{display:block;font-size:17px;color:' + TXT + ';font-variant-numeric:tabular-nums}' +
+    // Chats: Liste schiebt sich über den Chat (wie die Seitenleiste bei Claude)
+    '.fbc-seite{position:absolute;inset:0;z-index:5;display:none}.fbc-seite.an{display:block}.fbc-seite .bg{position:absolute;inset:0;background:#0000002e}' +
+    '.fbc-seite .pan{position:absolute;top:0;bottom:0;left:0;width:min(320px,86%);background:' + HG + ';border-right:1px solid ' + LINIE + ';display:flex;flex-direction:column;box-shadow:4px 0 24px var(--cs)}' +
+    '.fbc-seite .kopf{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 16px;border-bottom:1px solid ' + LINIE + ';font-weight:600;font-size:14px}' +
+    '.fbc-seite .neu{margin:10px 12px 6px;display:flex;align-items:center;gap:8px;justify-content:center;height:40px;border:1px solid ' + LINIE + ';border-radius:12px;background:' + HG + ';color:' + TXT + ';font:600 14px Inter,-apple-system,sans-serif;cursor:pointer}.fbc-seite .neu:hover{background:' + FLAECHE + '}.fbc-seite .neu svg{width:17px;height:17px}' +
+    '.fbc-seite .lst{flex:1;overflow-y:auto;padding:4px 8px 12px}.fbc-seite .grp{padding:10px 8px 4px;font-size:11px;font-weight:600;color:' + GRAU + '}' +
+    '.fbc-seite .ein{display:flex;align-items:center;gap:4px;border-radius:10px}.fbc-seite .ein:hover,.fbc-seite .ein.an{background:' + FLAECHE + '}.fbc-seite .ein button{border:0;background:transparent;color:' + TXT + ';cursor:pointer}.fbc-seite .ein .t{flex:1;min-width:0;text-align:left;padding:9px 8px;font:14px Inter,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fbc-seite .ein .x{width:30px;height:30px;border-radius:8px;color:' + GRAU + ';opacity:0}.fbc-seite .ein:hover .x,.fbc-seite .ein.an .x{opacity:1}@media (hover:none){.fbc-seite .ein .x{opacity:1}}.fbc-seite .ein .x svg{width:15px;height:15px}' +
+    '.fbc-seite .leer{padding:16px;color:' + GRAU + ';font-size:13px}' +
+    '.fbc-mic .w{display:none;gap:3px;align-items:center;height:20px}.fbc-mic .w i{width:3px;height:6px;border-radius:2px;background:currentColor;animation:fbcw .9s ease-in-out infinite}.fbc-mic .w i:nth-child(2){animation-delay:.15s}.fbc-mic .w i:nth-child(3){animation-delay:.3s}.fbc-mic .w i:nth-child(4){animation-delay:.45s}' +
+    '.fbc-mic.an{background:' + TXT + ';color:' + HG + '}.fbc-mic.an svg{display:none}.fbc-mic.an .w{display:inline-flex}' +
+    '@keyframes fbcw{0%,100%{height:5px}50%{height:18px}}@keyframes fbcd{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.fbc-mic .w i,.fbc-st i{animation:none;height:12px}}' +
+    '@keyframes fbcb{0%,80%,100%{opacity:.25}40%{opacity:1}}' +
+    // Ältere Seiten überschreiben den Chat noch mit !important (Blasen, eckige Knöpfe) – hier setzt sich der neue Look durch
+    '.fbc.fbc2{background:' + HG + '!important;color:' + TXT + '!important;border-color:' + LINIE + '!important;border-radius:' + (APP ? '0' : '18px') + '!important}' +
+    '.fbc.fbc2 .fbc-head,.fbc.fbc2 .fbc-beta,.fbc.fbc2 .fbc-foot{border-color:' + LINIE + '!important}' +
+    '.fbc.fbc2 .fbc-title{letter-spacing:0!important;text-transform:none!important}' +
+    '.fbc.fbc2 .fbc-a{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;color:' + TXT + '!important}' +
+    '.fbc.fbc2 .fbc-typing{background:transparent!important;border:0!important;padding:6px 0!important}' +
+    '.fbc.fbc2 .fbc-u{background:' + FLAECHE + '!important;color:' + TXT + '!important;border-radius:18px!important;max-width:100%!important}' +
+    '.fbc.fbc2 .fbc-in{border-color:' + LINIE + '!important;background:' + HG + '!important}' +
+    '.fbc.fbc2 .fbc-in textarea,.fbc.fbc2 .fbc-edit textarea{background:transparent!important;border:0!important;border-radius:0!important;color:' + TXT + '!important}' +
+    '.fbc.fbc2 .fbc-att,.fbc.fbc2 .fbc-mic{border:0!important;border-radius:50%!important;color:' + TXT + '!important;background:transparent}' +
+    '.fbc.fbc2 .fbc-send{border:0!important;border-radius:50%!important;background:' + TXT + '!important;color:' + HG + '!important;font-size:22px!important}' +
+    '.fbc.fbc2 .fbc-btn{border-radius:999px!important;border:1px solid ' + LINIE + '!important;color:' + TXT + '!important;letter-spacing:0!important;text-transform:none!important}.fbc.fbc2 .fbc-btn.voll{color:' + HG + '!important;background:' + TXT + '!important}' +
+    '.fbc.fbc2 .fbc-chip{border-color:' + LINIE + '!important;background:' + HG + '!important;color:' + TXT + '!important}' +
+    '.fbc.fbc2 .fbc-erg{background:' + HG + '!important;border-color:' + LINIE + '!important}.fbc.fbc2 .fbc-erg h4,.fbc.fbc2 .fbc-kz b{color:' + TXT + '!important}' +
+    '.fbc.fbc2 .fbc-status,.fbc.fbc2 .fbc-foot,.fbc.fbc2 .fbc-foot a,.fbc.fbc2 .fbc-foot button{color:' + GRAU + '!important}' +
+    '.fbc.fbc2 .fbc-beta{background:transparent!important;color:' + GRAU + '!important}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  var state = { verlauf: [], anzeige: [], angemeldet: false, email: null, aktiv: true, busy: false, live: null, ctrl: null };
+  // ---------- Zustand: mehrere Chats, nur in diesem Browser (Marcel 13.12.2026) ----------
+  var MAX_CHATS = 25;
+  var state = { chats: [], chatId: null, verlauf: [], anzeige: [], angemeldet: false, email: null, aktiv: true, busy: false, live: null, ctrl: null, anhang: null, bearbeiten: -1, nochmal: null };
+  function neueId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function titelVon(anzeige) {
+    var u = anzeige.filter(function (m) { return m.rolle === 'u'; })[0];
+    var t = u ? String(u.text).replace(/\n📎[^\n]*$/, '').replace(/\s+/g, ' ').trim() : '';
+    return (t || 'Neuer Chat').slice(0, 60);
+  }
   function laden() {
-    try {
-      var s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && s.ts && Date.now() - s.ts < TTL && Array.isArray(s.verlauf) && Array.isArray(s.anzeige)) { state.verlauf = s.verlauf; state.anzeige = s.anzeige; }
-      else localStorage.removeItem(KEY);
-    } catch (e) { /* privat-modus */ }
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* privat-modus */ }
+    var jetzt = Date.now();
+    if (s && Array.isArray(s.chats)) state.chats = s.chats.filter(function (c) { return c && c.id && jetzt - (c.ts || 0) < TTL && Array.isArray(c.verlauf) && Array.isArray(c.anzeige); });
+    else if (s && s.ts && jetzt - s.ts < TTL && Array.isArray(s.verlauf) && Array.isArray(s.anzeige) && s.anzeige.length) {
+      // bisheriges Format (ein Chat) übernehmen
+      state.chats = [{ id: neueId(), ts: s.ts, titel: titelVon(s.anzeige), verlauf: s.verlauf, anzeige: s.anzeige }];
+      s.aktiv = state.chats[0].id; // bisherigen Chat gleich wieder zeigen
+    }
+    var aktiv = s && s.aktiv && state.chats.filter(function (c) { return c.id === s.aktiv; })[0];
+    if (aktiv) chatLaden(aktiv); else { state.chatId = neueId(); state.verlauf = []; state.anzeige = []; }
+  }
+  function chatLaden(c) { state.chatId = c.id; state.verlauf = c.verlauf.slice(); state.anzeige = c.anzeige.slice(); state.bearbeiten = -1; state.nochmal = null; }
+  function schreiben() {
+    var daten = { ts: Date.now(), aktiv: state.chatId, chats: state.chats };
+    for (var versuch = 0; versuch < 5; versuch++) {
+      try { localStorage.setItem(KEY, JSON.stringify(daten)); return; } catch (e) {
+        if (state.chats.length <= 1) return;
+        state.chats = state.chats.slice(0, -1); daten.chats = state.chats; // Speicher voll: ältesten Chat weglassen
+      }
+    }
   }
   function speichern() {
-    var anzeige = state.anzeige.filter(function (m) { return !m.live || m.text; }).map(function (m) { return m.live ? { rolle: m.rolle, text: m.text } : m; });
-    try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), verlauf: state.verlauf.map(ohneAnhang), anzeige: anzeige })); } catch (e) { /* voll */ }
+    var anzeige = state.anzeige.filter(function (m) { return (!m.live || m.text) && m.rolle !== 'f'; }).map(function (m) { if (!m.live) return m; return { rolle: m.rolle, text: m.text }; });
+    var andere = state.chats.filter(function (c) { return c.id !== state.chatId; });
+    if (anzeige.length) {
+      var alt = state.chats.filter(function (c) { return c.id === state.chatId; })[0];
+      andere.unshift({ id: state.chatId, ts: Date.now(), titel: (alt && alt.titel) || titelVon(anzeige), verlauf: state.verlauf.map(ohneAnhang), anzeige: anzeige });
+    }
+    state.chats = andere.sort(function (a, b) { return b.ts - a.ts; }).slice(0, MAX_CHATS);
+    schreiben();
+    if (seite.classList.contains('an')) listeZeichnen();
   }
 
   // ---------- Markdown (klein, sicher) ----------
+  var KOPIE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   function esc(s) { return s.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function inline(s) {
     s = esc(s);
@@ -84,19 +165,19 @@
       if (/^\s*```/.test(l)) {
         var code = []; i++;
         while (i < lines.length && !/^\s*```/.test(lines[i])) { code.push(lines[i]); i++; }
-        i++; out.push('<pre>' + esc(code.join('\n')) + '</pre>'); continue;
+        i++; out.push('<div class="fbc-code"><button type="button" class="fbc-kop" data-kop="code" aria-label="Code kopieren" title="Kopieren">' + KOPIE + '</button><pre>' + esc(code.join('\n')) + '</pre></div>'); continue;
       }
       if (RE_TAB.test(l)) {
         var rows = [];
         while (i < lines.length && RE_TAB.test(lines[i])) { rows.push(lines[i]); i++; }
-        var html = '<div class="tab"><table>';
+        var html = '<div class="tab"><div class="fbc-tabkopf"><button type="button" class="fbc-kop" data-kop="tab" title="Tabelle kopieren (für Excel)">' + KOPIE + 'Kopieren</button><button type="button" class="fbc-kop" data-kop="csv" title="Als CSV herunterladen">CSV</button></div><div class="fbc-tabin"><table>';
         rows.forEach(function (r, ri) {
           if (/^\s*\|[\s:|-]+\|\s*$/.test(r)) return;
           var cells = r.trim().replace(/^\||\|$/g, '').split('|');
           var tag = ri === 0 ? 'th' : 'td';
           html += '<tr>' + cells.map(function (c) { var z = ri > 0 && istZahl(c) ? ' class="z"' : ''; return '<' + tag + z + '>' + inline(c.trim()) + '</' + tag + '>'; }).join('') + '</tr>';
         });
-        out.push(html + '</table></div>'); continue;
+        out.push(html + '</table></div></div>'); continue;
       }
       if (RE_H.test(l)) { out.push('<h4>' + inline(l.replace(RE_H, '')) + '</h4>'); i++; continue; }
       if (RE_UL.test(l)) {
@@ -116,73 +197,95 @@
     }
     return out.join('');
   }
+  // Quellen wie bei Claude: externe Links der Antwort als kleine Karten (ohne fremde Anfragen, nur Domain und Titel)
+  function quellen(text) {
+    var gesehen = {}, out = [], re = /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|(?:^|[\s(])(https:\/\/[^\s<)]+)/g, m;
+    while ((m = re.exec(text)) && out.length < 6) {
+      var url = (m[2] || m[3] || '').replace(/[.,;:!?]+$/, ''), titel = m[1] || '';
+      var host; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { continue; }
+      if (host === location.hostname.replace(/^www\./, '') || gesehen[url]) continue;
+      gesehen[url] = 1; out.push({ url: url, host: host, titel: titel });
+    }
+    return out;
+  }
 
-
+  var HALLO = (function () { var h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
+  var IK = {
+    liste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    neuchat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    zu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    muell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+  };
   root.innerHTML = '' +
-    '<div class="spc spc2" role="region" aria-label="Selfpublishbot KI-Chat">' +
-      '<div class="spc-head"><p class="spc-title">Dein Buch im KI-Chat</p><span class="spc-status" aria-live="polite"><b></b>Ohne Anmeldung</span></div>' +
-      '<div class="spc-beta"><b>BETA</b>Ohne Anmeldung kannst du deine Idee besprechen. Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an – die Rechte bleiben bei dir.</div>' +
-      '<div class="spc-wrap"><div class="spc-log" aria-live="polite"></div><button class="spc-runter" type="button" aria-label="Zum Ende des Chats" title="Zum Ende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button></div>' +
-      '<div class="spc-chips"></div>' +
-      '<form class="spc-in"><div class="spc-zeile"><textarea rows="2" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an den Selfpublishbot" maxlength="8000"></textarea><button class="spc-mic" type="button" title="Sprechen" aria-label="Sprechen statt tippen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><div class="spc-hinweis" hidden></div><div class="spc-aktionen"><button class="spc-foto" type="button" title="Eigene Fotos hinzufügen" aria-label="Eigene Fotos hinzufügen">Fotos</button><input class="spc-datei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><button class="spc-foto spc-text" type="button" title="Text hochladen (Word, PDF, TXT)" aria-label="Text hochladen">Text</button><input class="spc-textdatei" type="file" accept=".docx,.pdf,.txt,.md" hidden><span class="spc-luecke"></span><button class="spc-send" type="submit">Senden</button></div></form>' +
-      '<div class="spc-foot"><span>KI-Assistent. Ohne Anmeldung gehen Nachrichten nur zur Beantwortung an unseren KI-Dienstleister – wir speichern nichts. <a href="/datenschutz.html">Datenschutz</a></span><span><a class="spc-login" href="/login?next=/app">Anmelden</a> · <button type="button" class="spc-clear">Chat löschen</button></span></div>' +
+    '<div class="fbc fbc2" role="region" aria-label="Selfpublishbot KI-Chat">' +
+      '<div class="fbc-head"><button type="button" class="fbc-ik fbc-chats" aria-label="Deine Chats" title="Deine Chats">' + IK.liste + '</button><p class="fbc-title">Dein Buch im KI-Chat</p><span class="fbc-status" aria-live="polite"><b></b>Ohne Anmeldung</span><button type="button" class="fbc-ik fbc-neu" aria-label="Neuer Chat" title="Neuer Chat">' + IK.neuchat + '</button></div>' +
+      '<div class="fbc-beta"><b>BETA</b>Ohne Anmeldung kannst du deine Idee besprechen. Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an – die Rechte bleiben bei dir.</div>' +
+      '<div class="fbc-start"><h2></h2><p></p></div>' +
+      '<div class="fbc-wrap"><div class="fbc-log" aria-live="polite"></div><button class="fbc-runter" type="button" aria-label="Zum Ende des Chats" title="Zum Ende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button></div>' +
+      '<div class="fbc-chips"></div>' +
+      '<div class="fbc-anh"></div>' +
+      '<form class="fbc-in"><button class="fbc-att" type="button" title="Text hochladen (Word, PDF, TXT) oder Foto" aria-label="Text oder Foto hochladen">+</button><button class="fbc-att fbc-fotos" type="button" title="Eigene Fotos hinzufügen (Momente für dein Buch)" aria-label="Eigene Fotos hinzufügen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></button><input class="fbc-fotodatei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><input class="fbc-file" type="file" accept=".pdf,.csv,.txt,.xlsx,.xlsm,.docx,image/jpeg,image/png,image/webp" hidden><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an Selfpublishbot" maxlength="8000"></textarea><button class="fbc-mic" type="button" title="Sprechen statt tippen" aria-label="Sprechen statt tippen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><path d="M12 17.5V21"/></svg><span class="w"><i></i><i></i><i></i><i></i></span></button><button class="fbc-send" type="submit" aria-label="Senden" title="Senden"></button></form>' +
+      '<div class="fbc-foot"><span>KI-Assistent, keine Rechtsberatung. Ohne Anmeldung gehen Nachrichten nur zur Beantwortung an unseren KI-Dienstleister – wir speichern nichts. Deine Chats bleiben in diesem Browser. <a href="/datenschutz.html">Datenschutz</a></span><span><a class="fbc-login" href="/login?next=/app">Anmelden</a> · <button type="button" class="fbc-clear">Chat löschen</button></span></div>' +
+      '<div class="fbc-seite" aria-hidden="true"><div class="bg"></div><div class="pan" role="dialog" aria-label="Deine Chats"><div class="kopf">Deine Chats<button type="button" class="fbc-ik zu" aria-label="Schließen">' + IK.zu + '</button></div><button type="button" class="neu">' + IK.neuchat + 'Neuer Chat</button><div class="lst"></div></div></div>' +
     '</div>';
-  var log = root.querySelector('.spc-log'), chips = root.querySelector('.spc-chips'), form = root.querySelector('.spc-in');
-  var ta = root.querySelector('textarea'), send = root.querySelector('.spc-send'), status = root.querySelector('.spc-status');
-  var runter = root.querySelector('.spc-runter');
-  log.addEventListener('scroll', function () { pfeil(); }, { passive: true });
-  runter.addEventListener('click', function () { try { log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' }); } catch (e) { log.scrollTop = log.scrollHeight; } });
-
-  function zeichnen(nachUnten) {
-    var oben = log.scrollTop;
-    log.innerHTML = '';
-    var alle = [{ rolle: 'a', text: BEGRUESSUNG, gruss: true }].concat(state.anzeige);
-    var letzteA = -1; alle.forEach(function (m, i) { if (m.rolle === 'a' && !m.gruss) letzteA = i; });
-    alle.forEach(function (m, i) {
-      var d = document.createElement('div');
-      d.className = 'spc-m ' + (m.rolle === 'u' ? 'spc-u' : m.rolle === 'f' ? 'spc-f' : 'spc-a');
-      if (m.live) { d.setAttribute('data-live', '1'); liveInhalt(d, m); log.appendChild(d); return; }
-      if (m.rolle === 'u') d.textContent = m.text; else d.innerHTML = md(m.text);
-      (m.links || []).forEach(function (l) { var a = document.createElement('a'); a.className = 'spc-btn'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = l.label; d.appendChild(a); });
-      if (m.rolle === 'a' && !m.gruss && m.text) d.appendChild(aktionen(m, i === letzteA));
-      log.appendChild(d);
-    });
-    if (state.busy && !state.live) { var t = document.createElement('div'); t.className = 'spc-typing'; t.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(t); }
-    chips.innerHTML = '';
-    if (!state.anzeige.length) CHIPS.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'spc-chip'; b.textContent = c; b.onclick = function () { senden(c); }; chips.appendChild(b); });
-    sendKnopf();
-    log.scrollTop = nachUnten ? log.scrollHeight : oben;
-    pfeil();
-  }
-  // Während der Bot schreibt, wird „Senden“ zu „Stopp“
-  function sendKnopf() {
-    send.textContent = state.ctrl ? 'Stopp' : 'Senden';
-    send.setAttribute('aria-label', state.ctrl ? 'Antwort stoppen' : 'Senden');
-    send.disabled = (state.busy && !state.ctrl) || !state.aktiv;
-    var foto = root.querySelector('.spc-foto'); if (foto) foto.disabled = state.busy || !state.aktiv;
-  }
+  var box = root.querySelector('.fbc');
+  var log = root.querySelector('.fbc-log'), chips = root.querySelector('.fbc-chips'), form = root.querySelector('.fbc-in');
+  var ta = form.querySelector('textarea'), send = root.querySelector('.fbc-send'), status = root.querySelector('.fbc-status');
+  var runter = root.querySelector('.fbc-runter'), anhEl = root.querySelector('.fbc-anh'), seite = root.querySelector('.fbc-seite');
+  root.querySelector('.fbc-start h2').textContent = HALLO;
+  root.querySelector('.fbc-start p').textContent = BEGRUESSUNG;
   var ICON = {
     senden: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
     stopp: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>',
-    kopieren: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+    kopieren: KOPIE,
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
     neu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>',
+    bearbeiten: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     gut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H3V10z"/><path d="M7 10l4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H7"/></svg>',
     schlecht: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3h4v11z"/><path d="M17 14l-4 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.4 3H17"/></svg>'
   };
-
+  // Ergebnisse (App-Prinzip 12/2026): Karte im Chat, gespeichert im Browser für den Arbeitsbereich
+  function ergebnisseLaden() { try { return JSON.parse(localStorage.getItem(KEY_E) || '[]') || []; } catch (e) { return []; } }
+  function ergebnisseSpeichern(neu) {
+    if (!neu || !neu.length) return;
+    var alt = ergebnisseLaden(), gesehen = {}, out = [];
+    neu.slice().reverse().concat(alt).forEach(function (e) { var k = e.art + '|' + String(e.titel).toLowerCase(); if (!gesehen[k]) { gesehen[k] = 1; out.push(e); } });
+    try { localStorage.setItem(KEY_E, JSON.stringify(out.slice(0, 30))); } catch (e) { /* voll */ }
+    try { window.dispatchEvent(new CustomEvent('selfpublishbot:ergebnis', { detail: neu })); } catch (e) { /* alt */ }
+  }
+  function ergebnisKarte(e) {
+    var d = document.createElement('div'); d.className = 'fbc-erg';
+    var h = document.createElement('h4'); h.textContent = e.titel; d.appendChild(h);
+    if (e.erfolg) { var ok = document.createElement('div'); ok.className = 'ok'; ok.textContent = e.erfolg; d.appendChild(ok); }
+    if (e.kennzahlen && e.kennzahlen.length) {
+      var g = document.createElement('div'); g.className = 'fbc-kz';
+      e.kennzahlen.slice(0, 4).forEach(function (k) { var c = document.createElement('div'); var b = document.createElement('b'); b.textContent = k.wert; c.appendChild(b); c.appendChild(document.createTextNode(k.label)); g.appendChild(c); });
+      d.appendChild(g);
+    }
+    var an = document.createElement(APP ? 'button' : 'a'); an.className = 'fbc-btn'; an.textContent = 'Ansehen';
+    if (APP) { an.type = 'button'; an.onclick = function () { window.dispatchEvent(new CustomEvent('selfpublishbot:ergebnis-oeffnen', { detail: e.art })); }; } else { an.href = '/app#ergebnisse'; }
+    d.appendChild(an);
+    (e.aktionen || []).forEach(function (a) {
+      var b;
+      if (a.frage) { b = document.createElement('button'); b.type = 'button'; b.onclick = function () { senden(a.frage); }; }
+      else { b = document.createElement('a'); b.href = a.url; if (/^https:/.test(a.url)) { b.target = '_blank'; b.rel = 'noopener'; } }
+      b.className = 'fbc-btn'; b.textContent = a.titel; d.appendChild(b);
+    });
+    return d;
+  }
   function knopf(icon, label, fn, an) {
     var b = document.createElement('button'); b.type = 'button'; b.innerHTML = ICON[icon]; b.title = label; b.setAttribute('aria-label', label);
     if (an) b.className = 'an';
     b.onclick = fn; return b;
   }
-  // Kleine Knöpfe unter jeder fertigen Antwort wie bei Claude: Kopieren · Neu generieren (nur die letzte) · Daumen hoch/runter
+  function kopieren(text, el, ok) {
+    var fertig = function () { if (!el) return; var alt = el.innerHTML; el.innerHTML = ok || ICON.ok; setTimeout(function () { el.innerHTML = alt; }, 1500); };
+    try { navigator.clipboard.writeText(text).then(fertig, function () { /* nicht erlaubt */ }); } catch (e) { /* alt */ }
+  }
+  // Kleine Knöpfe unter jeder fertigen Antwort: Kopieren · Neu generieren (nur die letzte) · Daumen hoch/runter
   function aktionen(m, letzte) {
-    var d = document.createElement('div'); d.className = 'spc-akt';
-    var kop = knopf('kopieren', 'Kopieren', function () {
-      var fertig = function () { kop.innerHTML = ICON.ok; setTimeout(function () { kop.innerHTML = ICON.kopieren; }, 1500); };
-      try { navigator.clipboard.writeText(m.text).then(fertig, function () { /* nicht erlaubt */ }); } catch (e) { /* alt */ }
-    });
+    var d = document.createElement('div'); d.className = 'fbc-akt';
+    var kop = knopf('kopieren', 'Kopieren', function () { kopieren(m.text, kop); });
     d.appendChild(kop);
     if (letzte && !state.busy) d.appendChild(knopf('neu', 'Neu generieren', neuGenerieren));
     ['gut', 'schlecht'].forEach(function (w) {
@@ -201,14 +304,126 @@
     if (/^\s*(#{1,6}|[-*•]|\d+[.)]|`{1,3}\w*)\s*$/.test(l) || (/^\s*\|/.test(l) && !/\|\s*$/.test(l))) z.pop();
     t = z.join('\n');
     if ((t.match(/\*\*/g) || []).length % 2) t = t.replace(/\*\*(?!.*\*\*)/, '');
+    if ((t.match(/```/g) || []).length % 2) t += '\n```';
     return t;
   }
   function liveInhalt(d, m) {
     var n = state.live && state.live.m === m ? state.live.n : m.text.length;
     d.innerHTML = md(n < m.text.length ? anzeigeText(m.text.slice(0, n)) : m.text);
-    if (m.status) { var st = document.createElement('div'); st.className = 'spc-st'; st.innerHTML = '<i></i>'; st.appendChild(document.createTextNode(m.status)); d.appendChild(st); }
-    else if (!n && state.busy) { var t = document.createElement('div'); t.className = 'spc-typing'; t.innerHTML = '<i></i><i></i><i></i>'; d.appendChild(t); }
+    if (m.status) { var st = document.createElement('div'); st.className = 'fbc-st'; st.innerHTML = '<i></i>'; st.appendChild(document.createTextNode(m.status)); d.appendChild(st); }
+    else if (!n && state.busy) { var t = document.createElement('div'); t.className = 'fbc-typing'; t.innerHTML = '<i></i><i></i><i></i>'; d.appendChild(t); }
   }
+  // Eigene Nachricht mit Stift zum Bearbeiten (wie bei Claude); im Bearbeiten-Modus ein Textfeld mit Abbrechen/Senden
+  function nutzerNachricht(m, i) {
+    if (state.bearbeiten === i) {
+      var e = document.createElement('div'); e.className = 'fbc-edit';
+      var t = document.createElement('textarea'); t.value = String(m.text).replace(/\n📎[^\n]*$/, ''); t.setAttribute('aria-label', 'Nachricht bearbeiten');
+      var leiste = document.createElement('div');
+      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'fbc-btn'; ab.textContent = 'Abbrechen'; ab.onclick = function () { state.bearbeiten = -1; zeichnen(); };
+      var los = document.createElement('button'); los.type = 'button'; los.className = 'fbc-btn voll'; los.textContent = 'Senden'; los.onclick = function () { bearbeitetSenden(i, t.value); };
+      t.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') { ev.preventDefault(); state.bearbeiten = -1; zeichnen(); ta.focus(); }
+        else if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); bearbeitetSenden(i, t.value); }
+      });
+      leiste.appendChild(ab); leiste.appendChild(los); e.appendChild(t); e.appendChild(leiste);
+      setTimeout(function () { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 0);
+      return e;
+    }
+    var z = document.createElement('div'); z.className = 'fbc-uz';
+    var b = document.createElement('div'); b.className = 'fbc-m fbc-u'; b.textContent = m.text; z.appendChild(b);
+    var a = document.createElement('div'); a.className = 'fbc-uakt';
+    var kop = knopf('kopieren', 'Kopieren', function () { kopieren(String(m.text).replace(/\n📎[^\n]*$/, ''), kop); }); a.appendChild(kop);
+    if (!state.busy) a.appendChild(knopf('bearbeiten', 'Bearbeiten', function () { state.bearbeiten = i; zeichnen(); }));
+    z.appendChild(a);
+    return z;
+  }
+  function fehlerZeile(m, letzte) {
+    var d = document.createElement('div'); d.className = 'fbc-m fbc-f'; d.setAttribute('role', 'alert');
+    var s = document.createElement('span'); s.textContent = m.text; d.appendChild(s);
+    if (letzte && m.nochmal && state.nochmal && !state.busy) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fbc-btn'; b.textContent = 'Nochmal versuchen';
+      b.onclick = nochmalVersuchen; d.appendChild(b);
+    }
+    (m.links || []).forEach(function (l) { var a = document.createElement('a'); a.className = 'fbc-btn'; a.href = l.url; a.textContent = l.label; d.appendChild(a); });
+    return d;
+  }
+  function zeichnen(nachUnten) {
+    var oben = log.scrollTop;
+    log.innerHTML = '';
+    box.classList.toggle('leer', !state.anzeige.length);
+    var letzteA = -1; state.anzeige.forEach(function (m, i) { if (m.rolle === 'a') letzteA = i; });
+    state.anzeige.forEach(function (m, i) {
+      if (m.rolle === 'u') { log.appendChild(nutzerNachricht(m, i)); return; }
+      if (m.rolle === 'f') { log.appendChild(fehlerZeile(m, i === state.anzeige.length - 1)); return; }
+      var d = document.createElement('div');
+      d.className = 'fbc-m fbc-a';
+      if (m.live) { d.setAttribute('data-live', '1'); liveInhalt(d, m); log.appendChild(d); return; }
+      d.innerHTML = md(m.text);
+      var q = quellen(m.text);
+      if (q.length) {
+        var qw = document.createElement('div'); qw.className = 'fbc-quellen';
+        q.forEach(function (x) { var a = document.createElement('a'); a.className = 'fbc-quelle'; a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; var b = document.createElement('b'); b.textContent = x.host; a.appendChild(b); if (x.titel) { var sp = document.createElement('span'); sp.textContent = x.titel; a.appendChild(sp); } qw.appendChild(a); });
+        d.appendChild(qw);
+      }
+      (m.links || []).forEach(function (l) { var a = document.createElement('a'); a.className = 'fbc-btn'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = l.label; d.appendChild(a); });
+      (m.ergebnisse || []).forEach(function (e) { d.appendChild(ergebnisKarte(e)); });
+      if (m.text) d.appendChild(aktionen(m, i === letzteA));
+      log.appendChild(d);
+    });
+    chips.innerHTML = '';
+    if (!state.anzeige.length) CHIPS.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'fbc-chip'; b.textContent = c; b.onclick = function () { senden(c); }; chips.appendChild(b); });
+    anhangZeichnen();
+    sendKnopf();
+    log.scrollTop = nachUnten ? log.scrollHeight : oben;
+    pfeil();
+  }
+  // Während der Bot schreibt, wird aus dem Pfeil ein Stopp-Knopf
+  function sendKnopf() {
+    send.innerHTML = state.busy ? ICON.stopp : ICON.senden;
+    send.setAttribute('aria-label', state.busy ? 'Stopp' : 'Senden'); send.title = state.busy ? 'Stopp (Esc)' : 'Senden';
+    send.disabled = !state.aktiv;
+  }
+  // „Nach unten“-Pfeil, sobald man hochgescrollt hat
+  function pfeil() { runter.classList.toggle('an', log.scrollHeight - log.scrollTop - log.clientHeight > 140); }
+  log.addEventListener('scroll', pfeil, { passive: true });
+  runter.addEventListener('click', function () { try { log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' }); } catch (e) { log.scrollTop = log.scrollHeight; } });
+  // Kopieren-Knöpfe an Code und Tabellen (Tabelle als Text für Excel oder als CSV-Datei)
+  function tabellenZeilen(tab) {
+    return Array.prototype.map.call(tab.querySelectorAll('tr'), function (tr) { return Array.prototype.map.call(tr.children, function (c) { return c.textContent.trim(); }); });
+  }
+  log.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-kop]') : null; if (!b) return;
+    var art = b.getAttribute('data-kop');
+    if (art === 'code') { kopieren(b.parentNode.querySelector('pre').textContent, b); return; }
+    var zeilen = tabellenZeilen(b.closest('.tab').querySelector('table'));
+    if (art === 'tab') { kopieren(zeilen.map(function (z) { return z.join('\t'); }).join('\n'), b, ICON.ok + 'Kopiert'); return; }
+    var csv = zeilen.map(function (z) { return z.map(function (c) { return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\r\n');
+    var url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    var a = document.createElement('a'); a.href = url; a.download = 'tabelle.csv'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  });
+  function linkLabel(u) {
+    if (/checkout\.stripe|billing\.stripe/.test(u)) return 'Bezahlen';
+    if (/\/preise/.test(u)) return 'Preise';
+    if (/\/login/.test(u)) return 'Anmelden';
+    return 'Öffnen';
+  }
+  // Anhänge: die der letzten 2 Nutzer-Nachrichten bleiben im Speicher (Rückfragen wie „Ok, leg an“ brauchen die
+  // Unterlage noch), ältere werden durch einen Hinweis ersetzt. Im Browser-Speicher landen nie Anhänge.
+  function istAnhang(b) { return b && (b.type === 'image' || b.type === 'document' || b.type === 'datei' || (b.type === 'text' && b.text && b.text.indexOf('Unterlage (') === 0 && b.text.length > 300)); }
+  function ohneAnhang(m) {
+    if (m.role !== 'user' || !Array.isArray(m.content) || !m.content.some(istAnhang)) return m;
+    return { role: m.role, content: m.content.map(function (b) { return istAnhang(b) ? { type: 'text', text: '[Unterlage wurde bereits gelesen]' } : b; }) };
+  }
+  function entlasten() {
+    var gesehen = 0;
+    for (var i = state.verlauf.length - 1; i >= 0; i--) {
+      var m = state.verlauf[i];
+      if (m.role !== 'user' || !Array.isArray(m.content) || m.content.every(function (b) { return b.type === 'tool_result'; })) continue;
+      if (++gesehen > 2) state.verlauf[i] = ohneAnhang(m);
+    }
+  }
+  function istFrage(v) { return v.role === 'user' && Array.isArray(v.content) && !v.content.every(function (b) { return b.type === 'tool_result'; }); }
   // Antwort ruhig Wort für Wort zeigen wie bei Claude (Marcel 13.12.2026): ca. 12 Wörter/s, während der Text vom
   // Server hereinströmt. Läuft der Strom weit voraus, holt die Anzeige zügig auf. Mitscrollen nur, bis der Anfang
   // der Antwort oben steht – dann bleibt sie stehen und man liest in Ruhe.
@@ -248,53 +463,56 @@
     if (idx >= 0 && !lv.m.text && !(lv.m.ergebnisse || []).length) state.anzeige.splice(idx, 1);
     speichern(); zeichnen();
   }
-  // „Nach unten“-Pfeil, sobald man hochgescrollt hat
-  function pfeil() { if (runter) runter.classList.toggle('an', log.scrollHeight - log.scrollTop - log.clientHeight > 140); }
-  // NDJSON-Strom lesen: ruft je Ereignis ereignis(e) auf; Rückgabe: Promise, true wenn ein 'ende'/'fehler' kam
-  function stromLesen(r, ereignis) {
-    var leser = r.body.getReader(), dec = new TextDecoder(), puffer = '', zuEnde = false;
-    var zeile = function (z) {
-      if (!z.trim()) return;
-      var e; try { e = JSON.parse(z); } catch (x) { return; }
-      if (e.t === 'ende' || e.t === 'fehler') zuEnde = true;
-      ereignis(e);
-    };
-    var lesen = function () {
-      return leser.read().then(function (x) {
-        if (x.done) { zeile(puffer); return zuEnde; }
-        puffer += dec.decode(x.value, { stream: true });
-        var teile = puffer.split('\n'); puffer = teile.pop();
-        teile.forEach(zeile);
-        return lesen();
-      });
-    };
-    return lesen();
+  // Fehler stehen im Chat (nicht als Popup) – mit „Nochmal versuchen“, wenn die Frage verloren ging
+  function fehler(text, login, frage) {
+    var links = login ? [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] : [];
+    state.nochmal = frage || null;
+    state.anzeige.push({ rolle: 'f', text: text || 'Da ist etwas schiefgelaufen.', nochmal: !!frage && !login, links: links });
   }
-  function linkLabel(u) {
-    if (/checkout\.stripe|billing\.stripe/.test(u)) return 'Bezahlen';
-    if (/\/preise/.test(u)) return 'Preise';
-    if (/\/login/.test(u)) return 'Anmelden';
-    return 'Öffnen';
-  }
-  function fehler(text, login) {
-    state.anzeige.push({ rolle: 'f', text: text || 'Da ist etwas schiefgelaufen.' });
-    if (login) state.anzeige.push({ rolle: 'a', text: 'Melde dich kurz an – dein Chat bleibt erhalten.', links: [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] });
+  function nochmalVersuchen() {
+    if (state.busy || !state.nochmal) return;
+    while (state.anzeige.length && state.anzeige[state.anzeige.length - 1].rolle === 'f') state.anzeige.pop();
+    state.verlauf.push(state.nochmal); state.nochmal = null;
+    anfragen();
   }
   function fertig(m, j) {
     (j.neu || []).forEach(function (x) { state.verlauf.push(x); });
-    var gesehen = 0;
-    for (var i = state.verlauf.length - 1; i >= 0; i--) { var vm = state.verlauf[i]; if (vm.role === 'user' && Array.isArray(vm.content) && !vm.content.every(function (b) { return b.type === 'tool_result'; }) && ++gesehen > 2) state.verlauf[i] = ohneAnhang(vm); }
+    entlasten();
     var links = (j.links || []).map(function (u) { return { url: u, label: linkLabel(u) }; });
     if (j.login_noetig) links.push({ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' });
-    m.text = j.antwort || 'Erledigt.'; m.links = links; m.status = ''; m.fertig = true;
+    var erg = Array.isArray(j.ergebnisse) ? j.ergebnisse : [];
+    m.text = j.antwort || 'Erledigt.'; m.links = links; m.ergebnisse = erg; m.status = ''; m.fertig = true;
+    ergebnisseSpeichern(erg);
   }
   function senden(text, anhang) {
     text = String(text || '').trim();
-    if (anhang && !text) text = 'Hier ist mein Text – lies ihn bitte und sag mir, wie wir damit weitermachen.';
-    if (!text || (state.busy && !state.fotos)) return;
+    if (anhang === undefined && state.anhang) anhang = state.anhang;
+    if ((!text && !anhang) || state.busy) return;
     if (state.live) liveEnde();
-    state.verlauf.push({ role: 'user', content: anhang ? [{ type: 'text', text: text }, anhang.block] : [{ type: 'text', text: text }] });
+    state.anhang = null; state.bearbeiten = -1;
+    while (state.anzeige.length && state.anzeige[state.anzeige.length - 1].rolle === 'f') state.anzeige.pop();
+    if (!text) text = 'Hier ist mein Text – lies ihn bitte und sag mir, wie wir damit weitermachen.';
+    var content = [{ type: 'text', text: text }];
+    if (anhang) content.push(anhang.block);
+    state.verlauf.push({ role: 'user', content: content });
     state.anzeige.push({ rolle: 'u', text: anhang ? text + '\n📎 ' + anhang.name : text });
+    anfragen();
+  }
+  // Eigene Nachricht bearbeiten: alles ab dieser Nachricht verwerfen, geänderte Frage neu schicken (Anhang bleibt)
+  function bearbeitetSenden(i, neuText) {
+    neuText = String(neuText || '').trim();
+    if (!neuText || state.busy) return;
+    if (state.live) liveEnde();
+    var k = state.anzeige.slice(0, i).filter(function (m) { return m.rolle === 'u'; }).length;
+    var v = -1, n = -1;
+    for (var x = 0; x < state.verlauf.length; x++) if (istFrage(state.verlauf[x]) && ++n === k) { v = x; break; }
+    var alt = v >= 0 ? state.verlauf[v] : { role: 'user', content: [] };
+    var anh = alt.content.filter(function (b) { return b.type !== 'text' || b.text.indexOf('[Unterlage') === 0; });
+    var name = (/\n📎 ([^\n]*)$/.exec(state.anzeige[i].text) || [])[1];
+    if (v >= 0) state.verlauf.length = v;
+    state.anzeige.length = i; state.bearbeiten = -1;
+    state.verlauf.push({ role: 'user', content: [{ type: 'text', text: neuText }].concat(anh) });
+    state.anzeige.push({ rolle: 'u', text: name ? neuText + '\n📎 ' + name : neuText });
     anfragen();
   }
   // Letzte Antwort neu erzeugen: Antwort aus Verlauf und Anzeige nehmen, dieselbe Frage nochmal schicken
@@ -302,36 +520,48 @@
     if (state.busy) return;
     if (state.live) liveEnde();
     for (var i = state.verlauf.length - 1; i >= 0; i--) {
-      var v = state.verlauf[i];
-      if (v.role === 'user' && Array.isArray(v.content) && !v.content.every(function (b) { return b.type === 'tool_result'; })) { state.verlauf.length = i + 1; break; }
+      if (istFrage(state.verlauf[i])) { state.verlauf.length = i + 1; break; }
     }
     while (state.anzeige.length && state.anzeige[state.anzeige.length - 1].rolle !== 'u') state.anzeige.pop();
     anfragen();
   }
   function stoppen() { if (state.ctrl) state.ctrl.abort(); }
   function anfragen() {
-    state.busy = true; state.fotos = false;
+    state.busy = true;
+    var m = liveStart(); zeichnen(true); speichern();
     var ctrl = null; try { ctrl = new AbortController(); } catch (e) { /* alt */ }
     state.ctrl = ctrl;
-    var m = liveStart(); zeichnen(true); speichern();
-    var verwerfen = function () { state.verlauf.pop(); var i = state.anzeige.indexOf(m); if (i >= 0) state.anzeige.splice(i, 1); m.fertig = true; m.text = ''; };
+    var ende = function () { state.busy = false; state.ctrl = null; sendKnopf(); };
+    var verwerfen = function () { var f = state.verlauf.pop(); var i = state.anzeige.indexOf(m); if (i >= 0) state.anzeige.splice(i, 1); m.fertig = true; m.text = ''; return f; };
     fetch('/api/web/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ messages: state.verlauf, stream: true }), signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) {
         var typ = r.headers.get('content-type') || '';
         if (typ.indexOf('ndjson') < 0 || !r.body || !r.body.getReader) {
-          return r.json().then(function (j) { if (!r.ok) { verwerfen(); fehler(j.error, j.login_noetig); } else fertig(m, j); });
+          return r.json().then(function (j) {
+            if (!r.ok) { var f = verwerfen(); fehler(j.error, j.login_noetig, r.status >= 500 || r.status === 429 ? f : null); } else fertig(m, j);
+          });
         }
-        var ergebnis = null;
-        return stromLesen(r, function (e) {
+        // Strom lesen: eine JSON-Zeile je Ereignis
+        var leser = r.body.getReader(), dec = new TextDecoder(), puffer = '', zuEnde = false;
+        var zeileVerarbeiten = function (z) {
+          if (!z.trim()) return;
+          var e; try { e = JSON.parse(z); } catch (x) { return; }
           if (e.t === 'text') { m.text += e.x; m.status = ''; }
-          else if (e.t === 'runde') { m.text = ''; if (state.live) state.live.n = 0; }
+          else if (e.t === 'runde') { m.text = ''; state.live.n = 0; }
           else if (e.t === 'werkzeug') m.status = (e.titel || 'Werkzeug') + ' …';
-          else if (e.t === 'ende' || e.t === 'fehler') ergebnis = e;
-        }).then(function (zuEnde) {
-          if (!zuEnde || !ergebnis) { verwerfen(); fehler('Die Verbindung wurde unterbrochen – bitte nochmal versuchen.'); }
-          else if (ergebnis.t === 'fehler') { verwerfen(); fehler(ergebnis.error); }
-          else fertig(m, ergebnis);
-        });
+          else if (e.t === 'ende') { zuEnde = true; fertig(m, e); }
+          else if (e.t === 'fehler') { zuEnde = true; fehler(e.error, false, verwerfen()); }
+        };
+        var lesen = function () {
+          return leser.read().then(function (x) {
+            if (x.done) { zeileVerarbeiten(puffer); if (!zuEnde) fehler('Die Verbindung wurde unterbrochen.', false, verwerfen()); return; }
+            puffer += dec.decode(x.value, { stream: true });
+            var teile = puffer.split('\n'); puffer = teile.pop();
+            teile.forEach(zeileVerarbeiten);
+            return lesen();
+          });
+        };
+        return lesen();
       })
       .catch(function (err) {
         if (err && err.name === 'AbortError') {
@@ -339,17 +569,63 @@
           var gezeigt = state.live && state.live.m === m ? m.text.slice(0, state.live.n).trim() : m.text.trim();
           m.text = gezeigt; m.status = ''; m.fertig = true;
           state.verlauf.push({ role: 'assistant', content: [{ type: 'text', text: gezeigt ? gezeigt + ' [abgebrochen]' : '[Antwort abgebrochen]' }] });
-        } else { verwerfen(); fehler('Keine Verbindung – bitte nochmal versuchen.'); }
+        } else if (!m.fertig) fehler('Keine Verbindung – bitte prüf dein Internet.', false, verwerfen());
       })
-      .then(function () { state.busy = false; state.ctrl = null; sendKnopf(); if (m.fertig && (!state.live || state.live.m !== m)) zeichnen(); speichern(); });
+      .then(function () { ende(); if (m.fertig && (!state.live || state.live.m !== m)) zeichnen(true); speichern(); });
   }
-  form.addEventListener('submit', function (e) { e.preventDefault(); if (state.busy) { stoppen(); return; } var t = ta.value; ta.value = ''; ta.style.height = 'auto'; senden(t); });
-  ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (state.busy) return; form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); } });
-  ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; });
-  root.querySelector('.spc-clear').addEventListener('click', function () { stoppen(); if (state.live) { clearInterval(state.live.t); state.live = null; } state.verlauf = []; state.anzeige = []; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } zeichnen(); });
+
+  // ---------- Anhang: „+“, Einfügen (Strg+V) oder Hineinziehen – erst als Vorschau über dem Eingabefeld ----------
+  function anhangZeichnen() {
+    anhEl.innerHTML = '';
+    var a = state.anhang; if (!a) return;
+    var k = document.createElement('div'); k.className = 'fbc-anhk';
+    if (a.vorschau) { var img = document.createElement('img'); img.src = a.vorschau; img.alt = ''; k.appendChild(img); }
+    else { var i = document.createElement('i'); i.textContent = (/\.([a-z0-9]+)$/i.exec(a.name) || [, 'DOC'])[1].toUpperCase().slice(0, 4); k.appendChild(i); }
+    var s = document.createElement('span'); s.textContent = a.name; k.appendChild(s);
+    var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Anhang entfernen'); x.textContent = '×'; x.onclick = function () { state.anhang = null; anhangZeichnen(); };
+    k.appendChild(x); anhEl.appendChild(k);
+  }
+  function dateiFehler(t) { state.anzeige.push({ rolle: 'f', text: t }); zeichnen(true); }
+  function dateiLesen(f) {
+    if (!f || state.busy) return;
+    var name = f.name || 'Unterlage';
+    if (/^image\//.test(f.type) && !/\.[a-z0-9]+$/i.test(name)) name = 'Bild.' + (f.type.split('/')[1] || 'png');
+    var istText = /\.(csv|txt)$/i.test(name) || /^text\//.test(f.type);
+    var r = new FileReader();
+    r.onerror = function () { dateiFehler('Datei konnte nicht gelesen werden.'); };
+    if (istText) {
+      r.onload = function () {
+        var t = String(r.result || '');
+        if (t.length > MAX_CSV) { t = t.slice(0, MAX_CSV); dateiFehler('Die Datei ist lang – ich werte die ersten Zeilen aus.'); }
+        state.anhang = { name: name, block: { type: 'text', text: 'Unterlage (Text) ' + name + ':\n' + t } }; anhangZeichnen(); ta.focus();
+      };
+      r.readAsText(f);
+      return;
+    }
+    var office = /\.(xlsx|xlsm)$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : /\.docx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : '';
+    var typ = office || (f.type === 'application/pdf' || /\.pdf$/i.test(name) ? 'application/pdf' : f.type);
+    if (/\.(xls|doc)$/i.test(name)) { dateiFehler('Alte Excel/Word-Dateien (.xls/.doc) bitte als .xlsx/.docx, PDF oder CSV speichern.'); return; }
+    if (!office && ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].indexOf(typ) < 0) { dateiFehler('Bitte PDF, Foto, Excel (.xlsx), Word (.docx) oder CSV hochladen.'); return; }
+    r.onload = function () {
+      var url = String(r.result || ''), b64 = url.split(',')[1] || '';
+      if (b64.length > MAX_B64) { dateiFehler('Die Datei ist zu groß (max. ca. 2 MB).'); return; }
+      var block = office ? { type: 'datei', name: name, media_type: office, data: b64 } : typ === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: typ, data: b64 } } : { type: 'image', source: { type: 'base64', media_type: typ, data: b64 } };
+      state.anhang = { name: name, block: block, vorschau: /^image\//.test(typ) ? url : '' }; anhangZeichnen(); ta.focus();
+    };
+    r.readAsDataURL(f);
+  }
+  var file = root.querySelector('.fbc-file');
+  root.querySelector('.fbc-att').addEventListener('click', function () { if (!state.busy) file.click(); });
+  file.addEventListener('change', function () { var f = file.files && file.files[0]; file.value = ''; dateiLesen(f); });
+  ta.addEventListener('paste', function (e) {
+    var dt = e.clipboardData; if (!dt || !dt.files || !dt.files.length) return;
+    e.preventDefault(); dateiLesen(dt.files[0]);
+  });
+  box.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); box.classList.add('zieh'); } });
+  box.addEventListener('dragleave', function (e) { if (!box.contains(e.relatedTarget)) box.classList.remove('zieh'); });
+  box.addEventListener('drop', function (e) { box.classList.remove('zieh'); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); dateiLesen(e.dataTransfer.files[0]); } });
 
   // ---------- Eigene Fotos → Momente (nur angemeldet; Bilder werden verkleinert, nur zur Beschreibung geschickt, nicht gespeichert) ----------
-  var fotoBtn = root.querySelector('.spc-foto'), datei = root.querySelector('.spc-datei');
   function exifDatum(buf) {
     var s = ''; var b = new Uint8Array(buf, 0, Math.min(buf.byteLength, 131072));
     for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
@@ -370,10 +646,10 @@
     }).catch(function () { return null; });
   }
   function fotosSenden(files) {
-    if (!state.angemeldet) { state.anzeige.push({ rolle: 'a', text: 'Für Fotos melde dich bitte kurz an – dein Chat bleibt erhalten.', links: [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] }); zeichnen(); return; }
+    if (!state.angemeldet) { state.anzeige.push({ rolle: 'a', text: 'Für Fotos melde dich bitte kurz an – dein Chat bleibt erhalten.', links: [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] }); zeichnen(true); return; }
     files = Array.prototype.slice.call(files, 0, 30);
     if (!files.length) return;
-    state.busy = true; state.fotos = true; state.anzeige.push({ rolle: 'u', text: files.length + ' Foto' + (files.length > 1 ? 's' : '') + ' hinzugefügt' }); zeichnen();
+    state.busy = true; state.anzeige.push({ rolle: 'u', text: files.length + ' Foto' + (files.length > 1 ? 's' : '') + ' hinzugefügt' }); zeichnen(true);
     Promise.all(files.map(verkleinern)).then(function (bilder) {
       bilder = bilder.filter(Boolean).sort(function (a, b) { return a.t - b.t; });
       var pakete = []; for (var i = 0; i < bilder.length; i += 10) pakete.push(bilder.slice(i, i + 10));
@@ -385,63 +661,110 @@
         });
       }, Promise.resolve()).then(function () { return momente; });
     }).then(function (momente) {
-      state.busy = false; state.fotos = false; state.anzeige.pop();
-      if (!momente.length) { state.anzeige.push({ rolle: 'f', text: 'Die Fotos ließen sich nicht lesen.' }); zeichnen(); return; }
+      state.busy = false; state.anzeige.pop();
+      if (!momente.length) { state.anzeige.push({ rolle: 'f', text: 'Die Fotos ließen sich nicht lesen.' }); zeichnen(true); return; }
       var zeilen = momente.map(function (m, i) { return (i + 1) + '. ' + (m.datum ? m.datum.split('-').reverse().join('.') : 'ohne Datum') + ' – ' + (m.szene || 'nicht erkennbar'); });
       senden('Ich habe ' + momente.length + ' eigene Fotos hinzugefügt. Hier sind sie als Momente (älteste zuerst, Beschreibung von der KI):\n' + zeilen.join('\n') + '\n\nBau daraus bitte einen Zeitstrahl, schlag Kapitel vor und frag mich zu den Momenten.');
-    }).catch(function (e) { state.busy = false; state.fotos = false; state.anzeige.pop(); state.anzeige.push({ rolle: 'f', text: (e && e.message) || 'Fotos konnten nicht verarbeitet werden.' }); zeichnen(); });
+    }).catch(function (e) { state.busy = false; state.anzeige.pop(); state.anzeige.push({ rolle: 'f', text: (e && e.message) || 'Fotos konnten nicht verarbeitet werden.' }); zeichnen(true); });
   }
-  fotoBtn.addEventListener('click', function () { datei.click(); });
-  // Eigener Text (Word, PDF, TXT) direkt in den Chat – der Server macht aus Word/TXT Text, PDF liest die KI; nichts wird gespeichert
-  function istAnhang(b) { return b && (b.type === 'document' || b.type === 'datei' || (b.type === 'text' && b.text && b.text.indexOf('Unterlage (') === 0 && b.text.length > 300)); }
-  function ohneAnhang(m) {
-    if (m.role !== 'user' || !Array.isArray(m.content) || !m.content.some(istAnhang)) return m;
-    return { role: m.role, content: m.content.map(function (b) { return istAnhang(b) ? { type: 'text', text: '[Text wurde bereits gelesen]' } : b; }) };
-  }
-  var textBtn = root.querySelector('.spc-text'), textDatei = root.querySelector('.spc-textdatei');
-  textBtn.addEventListener('click', function () { if (!state.busy) textDatei.click(); });
-  textDatei.addEventListener('change', function () {
-    var f = textDatei.files && textDatei.files[0]; textDatei.value = '';
-    if (!f) return;
-    if (/\.doc$/i.test(f.name)) { state.anzeige.push({ rolle: 'f', text: 'Alte Word-Dateien (.doc) bitte als .docx oder PDF speichern.' }); zeichnen(); return; }
-    var typ = /\.docx$/i.test(f.name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : /\.pdf$/i.test(f.name) ? 'application/pdf' : /\.(txt|md)$/i.test(f.name) ? 'text/plain' : '';
-    if (!typ) { state.anzeige.push({ rolle: 'f', text: 'Bitte Word (.docx), PDF oder TXT hochladen.' }); zeichnen(); return; }
-    var r = new FileReader();
-    r.onerror = function () { state.anzeige.push({ rolle: 'f', text: 'Die Datei konnte nicht gelesen werden.' }); zeichnen(); };
-    r.onload = function () {
-      var b64 = String(r.result || '').split(',')[1] || '';
-      if (!b64 || b64.length > 3000000) { state.anzeige.push({ rolle: 'f', text: 'Die Datei ist zu groß (max. ca. 2 MB) – lade sie in Teilen hoch.' }); zeichnen(); return; }
-      var block = typ === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: typ, data: b64 } } : { type: 'datei', name: f.name, media_type: typ, data: b64 };
-      senden(ta.value, { name: f.name, block: block }); ta.value = '';
-    };
-    r.readAsDataURL(f);
-  });
-  datei.addEventListener('change', function () { fotosSenden(datei.files); datei.value = ''; });
-  // ---------- Mikrofon: Diktat über die Spracherkennung des Browsers ins Textfeld ----------
-  (function () {
-    var mb = root.querySelector('.spc-mic'), hin = root.querySelector('.spc-hinweis');
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, basis = '';
-    function zeige(t) { hin.textContent = t || ''; hin.hidden = !t; }
-    mb.addEventListener('click', function () {
-      if (!SR) { zeige('Dein Browser kann hier nicht zuhören – nutze die Diktier-Taste deiner Tastatur (Mikrofon-Symbol).'); ta.focus(); return; }
-      if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
-      basis = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
-      rec.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; ta.value = basis + t; };
-      rec.onerror = function (e) { zeige(e && e.error === 'not-allowed' ? 'Bitte erlaube den Zugriff aufs Mikrofon.' : 'Das Zuhören hat nicht geklappt – versuch es noch einmal.'); };
-      rec.onend = function () { rec = null; mb.classList.remove('an'); mb.setAttribute('aria-label', 'Sprechen statt tippen'); if (!hin.textContent || /Ich höre zu/.test(hin.textContent)) zeige(ta.value.trim() ? 'Fertig? Dann auf „Senden“ tippen.' : ''); };
-      try { rec.start(); mb.classList.add('an'); mb.setAttribute('aria-label', 'Zuhören beenden'); zeige('Ich höre zu … tippe noch einmal aufs Mikrofon, wenn du fertig bist.'); } catch (_) { rec = null; }
-    });
-    form.addEventListener('submit', function () { if (rec) rec.stop(); zeige(''); });
-  })();
+  var fotoBtn = root.querySelector('.fbc-fotos'), fotoDatei = root.querySelector('.fbc-fotodatei');
+  fotoBtn.addEventListener('click', function () { if (!state.busy) fotoDatei.click(); });
+  fotoDatei.addEventListener('change', function () { fotosSenden(fotoDatei.files); fotoDatei.value = ''; });
 
+  // Mikro (Marcel 06.12.2026): Spracherkennung von Handy/Browser – kostenlos, kein fremder Dienst; Text landet im Feld, gesendet wird erst nach Prüfen
+  (function () {
+    var mic = form.querySelector('.fbc-mic'), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!mic) return;
+    if (!SR) { mic.parentNode.removeChild(mic); return; }
+    var rec = null, vorher = '';
+    function aus() { rec = null; mic.classList.remove('an'); mic.setAttribute('aria-label', 'Sprechen statt tippen'); }
+    mic.addEventListener('click', function () {
+      if (rec) { rec.stop(); return; }
+      try { rec = new SR(); } catch (e) { return; }
+      rec.lang = 'de-DE'; rec.interimResults = true; rec.continuous = true;
+      vorher = ta.value.trim();
+      rec.onresult = function (e) {
+        var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+        ta.value = (vorher ? vorher + ' ' : '') + t.trim();
+        ta.dispatchEvent(new Event('input'));
+      };
+      rec.onend = aus;
+      rec.onerror = function (e) { if (e && e.error === 'not-allowed') ta.placeholder = 'Bitte erlaube das Mikrofon im Browser.'; aus(); };
+      mic.classList.add('an'); mic.setAttribute('aria-label', 'Zuhören beenden');
+      try { rec.start(); } catch (e) { aus(); }
+    });
+    form.addEventListener('submit', function () { if (rec) rec.stop(); });
+  })();
+  form.addEventListener('submit', function (e) { e.preventDefault(); if (state.busy) { stoppen(); return; } var t = ta.value; ta.value = ''; ta.style.height = 'auto'; senden(t); });
+  ta.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (state.busy) return; form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); }
+    else if (e.key === 'Escape' && state.busy) { e.preventDefault(); stoppen(); }
+    else if (e.key === 'ArrowUp' && !ta.value && !state.busy) {
+      // Pfeil nach oben im leeren Feld: letzte eigene Nachricht bearbeiten (wie bei Claude)
+      for (var i = state.anzeige.length - 1; i >= 0; i--) if (state.anzeige[i].rolle === 'u') { e.preventDefault(); state.bearbeiten = i; zeichnen(); break; }
+    }
+  });
+  ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; });
+  root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.busy && e.target !== ta) stoppen(); });
+
+  // ---------- Chats: Liste, neuer Chat, wechseln, löschen ----------
+  function gruppe(ts) {
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    var d = (h.getTime() - ts) / 864e5;
+    return ts >= h.getTime() ? 'Heute' : d < 1 ? 'Gestern' : d < 7 ? 'Letzte 7 Tage' : 'Älter';
+  }
+  function listeZeichnen() {
+    var lst = seite.querySelector('.lst'); lst.innerHTML = '';
+    if (!state.chats.length) { var l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Noch keine Chats. Deine Gespräche bleiben nur in diesem Browser.'; lst.appendChild(l); return; }
+    var letzte = '';
+    state.chats.forEach(function (c) {
+      var g = gruppe(c.ts);
+      if (g !== letzte) { var h = document.createElement('div'); h.className = 'grp'; h.textContent = g; lst.appendChild(h); letzte = g; }
+      var e = document.createElement('div'); e.className = 'ein' + (c.id === state.chatId ? ' an' : '');
+      var t = document.createElement('button'); t.type = 'button'; t.className = 't'; t.textContent = c.titel || 'Chat'; t.title = c.titel || '';
+      t.onclick = function () { chatWechseln(c.id); };
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.innerHTML = IK.muell; x.setAttribute('aria-label', 'Chat löschen'); x.title = 'Löschen';
+      x.onclick = function () { if (confirm('Diesen Chat löschen?')) chatLoeschen(c.id); };
+      e.appendChild(t); e.appendChild(x); lst.appendChild(e);
+    });
+  }
+  function seiteAuf(an) { seite.classList.toggle('an', an); seite.setAttribute('aria-hidden', an ? 'false' : 'true'); if (an) listeZeichnen(); }
+  function vorWechsel() { stoppen(); if (state.live) { clearInterval(state.live.t); state.live.m.fertig = true; state.live = null; } state.busy = false; speichern(); }
+  function neuerChat() { vorWechsel(); state.chatId = neueId(); state.verlauf = []; state.anzeige = []; state.anhang = null; state.bearbeiten = -1; state.nochmal = null; schreiben(); seiteAuf(false); zeichnen(true); ta.focus(); }
+  function chatWechseln(id) {
+    var c = state.chats.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    if (id !== state.chatId) { vorWechsel(); chatLaden(c); schreiben(); }
+    seiteAuf(false); zeichnen(true);
+  }
+  function chatLoeschen(id) {
+    if (id === state.chatId) { vorWechsel(); state.chats = state.chats.filter(function (c) { return c.id !== id; }); state.chatId = neueId(); state.verlauf = []; state.anzeige = []; }
+    else state.chats = state.chats.filter(function (c) { return c.id !== id; });
+    schreiben(); listeZeichnen(); zeichnen(true);
+  }
+  root.querySelector('.fbc-chats').addEventListener('click', function () { seiteAuf(!seite.classList.contains('an')); });
+  root.querySelector('.fbc-neu').addEventListener('click', neuerChat);
+  seite.querySelector('.neu').addEventListener('click', neuerChat);
+  seite.querySelector('.zu').addEventListener('click', function () { seiteAuf(false); });
+  seite.querySelector('.bg').addEventListener('click', function () { seiteAuf(false); });
+  seite.addEventListener('keydown', function (e) { if (e.key === 'Escape') seiteAuf(false); });
+  root.querySelector('.fbc-clear').addEventListener('click', function () { if (state.anzeige.length && confirm('Diesen Chat löschen?')) chatLoeschen(state.chatId); });
   window.addEventListener('selfpublishbot:frage', function (e) { if (e.detail) senden(String(e.detail)); });
+  // Vorausgefüllte Frage aus einem Link (#frage=…, z. B. von einem anderen Bot): nur ins Eingabefeld, senden tut der Nutzer selbst.
+  try {
+    var hf = /(?:^#|&)frage=([^&]*)/.exec(location.hash || '');
+    if (hf) {
+      ta.value = decodeURIComponent(hf[1].replace(/\+/g, ' ')).slice(0, 1000);
+      ta.dispatchEvent(new Event('input'));
+      history.replaceState(null, '', location.pathname + location.search);
+      root.scrollIntoView({ behavior: 'smooth', block: 'start' }); ta.focus();
+    }
+  } catch (e) { /* ungültiger Link – einfach leer lassen */ }
 
   laden(); zeichnen(true);
   fetch('/api/web/chat', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
     state.aktiv = j.aktiv !== false; state.angemeldet = !!j.angemeldet; state.email = j.email || null;
     status.innerHTML = '<b></b>' + (state.angemeldet ? 'Angemeldet' + (state.email ? ' · ' + esc(state.email) : '') : 'Ohne Anmeldung');
-    if (state.angemeldet) { var l = root.querySelector('.spc-login'); if (l) { l.textContent = 'Konto'; l.href = '/app#konto'; } }
+    if (state.angemeldet) { var l = root.querySelector('.fbc-login'); if (l) { l.textContent = 'Konto'; l.href = '/app#konto'; } }
     if (!state.aktiv) { state.anzeige.push({ rolle: 'f', text: 'Der Chat ist gerade nicht verfügbar.' }); }
     zeichnen();
   }).catch(function () { /* offline */ });
