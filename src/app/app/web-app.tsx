@@ -107,6 +107,9 @@ export default function WebApp({ email }: { email: string | null }) {
     location.href = '/?geloescht=1';
   }
   const frage = (t: string) => { wechseln('chat'); setTimeout(() => window.dispatchEvent(new CustomEvent('selfpublishbot:frage', { detail: t })), 300); };
+  // Übergabe von einem Geschwister-Bot (/weiter) – nur im Browser, nie gespeichert
+  useEffect(() => { let f: string | null = null; try { f = sessionStorage.getItem('selfpublishbot-frage'); if (f) sessionStorage.removeItem('selfpublishbot-frage'); } catch { /* egal */ } if (f) { const t = f; setTimeout(() => frage(t), 1200); } // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const url = konto?.connector.url ?? MCP;
 
   return (

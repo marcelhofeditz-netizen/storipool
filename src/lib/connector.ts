@@ -1,6 +1,7 @@
 // Nur serverseitig – MCP-Server von Selfpublishbot (gleiches Gerüst wie Elsterbot/Selfpublishbot).
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { FAMILIE, THEMEN_PAKETE, UEBERGABE_MAX, paketeFuer, uebergabeLink } from './bot-familie';
 import { createServiceClient } from './supabase';
 import type { ConnectorSession } from './session';
 import { SELBSTAUSKUNFT, SELFPUBLISHBOT_INFO, SELFPUBLISHBOT_INSTRUCTIONS, SELFPUBLISHBOT_ORIGIN } from './info';
@@ -133,6 +134,35 @@ export function buildServer(s: ConnectorSession): McpServer {
       return { ...e, naechster_schritt: (e as { pruefen?: boolean }).pruefen ? 'Ein Mensch der Bibliothek liest gegen, bevor das Buch ins Regal kommt.' : 'Eingereicht – das Buch kommt mit seinem Siegel ins Regal.' };
     });
   });
+
+  server.registerTool('selfpublishbot_familie', {
+    title: 'Selfpublishbot: Geschwister-Bots',
+    description: `Bot-Familie der Dr. Hofeditz Real Estate GmbH. aktion "pakete": Geschwister-Bots je Thema (${THEMEN_PAKETE.map((p) => p.id).join(', ')}) mit Website und Connector-Adresse. aktion "uebergabe": Link, der eine kurze, vom Nutzer bestätigte Zusammenfassung (ohne Namen, Kontakt-, Bank- oder Steuerdaten, höchstens ${UEBERGABE_MAX} Zeichen) an einen Geschwister-Bot übergibt; ohne bestaetigt nur Vorschau. Nichts wird gespeichert.`,
+    inputSchema: {
+      aktion: z.enum(['pakete', 'uebergabe']),
+      thema: z.enum(THEMEN_PAKETE.map((p) => p.id) as [string, ...string[]]).optional(),
+      ziel: z.enum(FAMILIE.map((g) => g.id) as [string, ...string[]]).optional(),
+      zusammenfassung: z.string().max(UEBERGABE_MAX).optional(),
+      bestaetigt: z.boolean().optional(),
+    },
+    annotations: { title: 'Selfpublishbot: Geschwister', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  }, async (args) => {
+    await protokoll(s, 'selfpublishbot_familie', true, { aktion: args.aktion, thema: args.thema ?? null, ziel: args.ziel ?? null });
+    if (args.aktion === 'pakete') {
+      return text({
+        pakete: paketeFuer('selfpublishbot', args.thema).map((p) => ({ thema: p.titel, bots: p.bots.map((g) => ({ name: g.name, figur: g.figur, wofuer: g.wofuer, website: g.url, connector: g.mcp, dieser_bot: g.id === 'selfpublishbot' })) })),
+        claude: 'In Claude: Einstellungen → Connectoren → „Benutzerdefinierten Connector hinzufügen“ → Connector-Adresse einfügen. In ChatGPT: Einstellungen → Apps & Connectoren.',
+        hinweis: 'Alle Bots gehören zur Dr. Hofeditz Real Estate GmbH – das dazusagen. Nur passende nennen, nicht drängen.',
+      });
+    }
+    if (!args.ziel || !args.zusammenfassung) return fehler('ziel und zusammenfassung nötig.');
+    const r = uebergabeLink('selfpublishbot', args.ziel, args.zusammenfassung);
+    if (!r.ok) return fehler(r.fehler);
+    const z = FAMILIE.find((g) => g.id === args.ziel)!;
+    if (!args.bestaetigt) return text({ vorschau: { an: `${z.name} (${z.figur})`, zusammenfassung: args.zusammenfassung.trim() }, hinweis: 'Dem Nutzer genau so zeigen: Die Zusammenfassung steckt nur im Link, wird nirgends gespeichert, der andere Bot übernimmt sie erst nach einem Klick. Nach ausdrücklichem Ja mit bestaetigt: true erneut aufrufen.' });
+    return text({ link: r.link, an: z.name, hinweis: `${z.name} gehört zur selben Familie (Dr. Hofeditz Real Estate GmbH).` });
+  });
+
 
   server.registerTool('selfpublishbot_buch_uebernehmen', {
     title: 'Selfpublishbot: Buch ins Konto übernehmen',
