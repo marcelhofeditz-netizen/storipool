@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase';
 import { pruefeVerlauf } from '@/lib/app-chat';
 import { chatFehlerText, chatLauf, kiAktiv } from '@/lib/chat-lauf';
+import { streamAntwort } from '@/lib/chat-antwort';
+import { willStream } from '@/lib/chat-stream';
 import { clientIp, rateLimit, requestOrigin } from '@/lib/http';
 import type { ConnectorSession } from '@/lib/session';
 import { WEB_ANON_MAX_NACHRICHTEN, anonymSperre, anonymWerkzeug, webOriginErlaubt, webSystem, zaehleNutzerNachrichten } from '@/lib/web-chat';
@@ -62,12 +64,17 @@ export async function POST(req: Request) {
     ? { userId: u.id, email: u.email, clientKind: 'web', tokenId: 'web' }
     : { userId: '', email: null, clientKind: 'web', tokenId: 'web-anon' };
 
-  try {
+  const lauf = async (onEreignis?: Parameters<typeof chatLauf>[0]['onEreignis'], signal?: AbortSignal) => {
     const r = await chatLauf({
       session, messages: v.messages, system: webSystem(!!u), model: model(!!u), maxTokens: u ? 4096 : 2048,
       ...(u ? {} : { werkzeugFilter: anonymWerkzeug, aufrufSperre: (name: string) => anonymSperre(name) }),
+      onEreignis, signal,
     });
-    return json(200, { neu: r.neu, antwort: r.antwort, links: r.links, login_noetig: !u && r.gesperrt });
+    return { neu: r.neu, antwort: r.antwort, links: r.links, login_noetig: !u && r.gesperrt };
+  };
+  if (willStream(body)) return streamAntwort(req, lauf, chatFehlerText, 'web-chat');
+  try {
+    return json(200, await lauf());
   } catch (e) {
     console.error('[web-chat] Fehler', { angemeldet: !!u, error: e instanceof Error ? e.message : String(e) });
     return json(502, { error: chatFehlerText(e) });

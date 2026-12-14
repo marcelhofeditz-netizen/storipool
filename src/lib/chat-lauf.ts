@@ -10,6 +10,7 @@ import {
   APP_MAX_TOOL_RUNDEN, alsClaudeTools, anhaengeEntlasten, linksAusText, toolErgebnisText,
   type Block, type ChatMessage, type ClaudeTool, type ToolResultBlock, type ToolUseBlock,
 } from './app-chat';
+import { SERVER_WERKZEUG, StreamSammler, werkzeugTitel, type ChatEreignis } from './chat-stream';
 import { dateienAufbereiten } from './datei-text';
 
 export interface ChatLaufOptionen {
@@ -22,6 +23,10 @@ export interface ChatLaufOptionen {
   werkzeugFilter?: (name: string) => boolean;
   /** Prüfung je Aufruf; liefert einen Text, wenn der Aufruf nicht ausgeführt werden darf */
   aufrufSperre?: (name: string, input: Record<string, unknown>) => string | null;
+  /** Streaming wie bei Claude: Textstücke und Werkzeug-Status sofort weitergeben (sonst eine Antwort am Ende) */
+  onEreignis?: (e: ChatEreignis) => void;
+  /** Stopp-Knopf: bricht den Lauf ab */
+  signal?: AbortSignal;
 }
 
 export interface ChatLaufErgebnis { neu: ChatMessage[]; antwort: string; links: string[]; gesperrt: boolean }
@@ -32,19 +37,36 @@ export function kiAktiv(): boolean {
   return !!(process.env.ANTHROPIC_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL);
 }
 
-async function claude(model: string, maxTokens: number, system: string, messages: ChatMessage[], tools: ClaudeTool[]) {
+async function claude(model: string, maxTokens: number, system: string, messages: ChatMessage[], tools: ClaudeTool[],
+  ereignis?: (e: ChatEreignis) => void, signal?: AbortSignal): Promise<{ content: Block[]; stop_reason: string }> {
   const direkt = !!process.env.ANTHROPIC_API_KEY;
   const key = direkt ? process.env.ANTHROPIC_API_KEY! : (process.env.AI_GATEWAY_API_KEY || await getVercelOidcToken());
   const res = await fetch(direkt ? 'https://api.anthropic.com/v1/messages' : 'https://ai-gateway.vercel.sh/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ...(direkt ? {} : { authorization: `Bearer ${key}` }) },
-    body: JSON.stringify({ model: direkt ? model : GATEWAY_MODEL(), max_tokens: maxTokens, system, ...(tools.length ? { tools } : {}), messages }),
+    body: JSON.stringify({ model: direkt ? model : GATEWAY_MODEL(), max_tokens: maxTokens, system, ...(tools.length ? { tools } : {}), messages, ...(ereignis ? { stream: true } : {}) }),
+    signal,
   });
   if (!res.ok) {
     console.error('[chat] Claude-Fehler', { status: res.status });
     throw new Error(res.status === 429 || res.status === 529 ? 'ueberlastet' : 'claude');
   }
-  return (await res.json()) as { content: Block[]; stop_reason: string };
+  if (!ereignis || !res.body) return (await res.json()) as { content: Block[]; stop_reason: string };
+  // Stream lesen: Text sofort weitergeben, Werkzeugaufrufe am Ende zusammensetzen
+  const sammler = new StreamSammler((x) => ereignis({ t: 'text', x }), (name) => ereignis({ t: 'werkzeug', name, titel: SERVER_WERKZEUG[name] ?? name }));
+  const leser = res.body.getReader();
+  const dec = new TextDecoder();
+  for (;;) {
+    const { done, value } = await leser.read();
+    if (done) break;
+    sammler.schreiben(dec.decode(value, { stream: true }));
+  }
+  sammler.schreiben(dec.decode() + '\n\n');
+  if (sammler.fehler) {
+    console.error('[chat] Claude-Stream-Fehler', { typ: sammler.fehler });
+    throw new Error(sammler.fehler === 'overloaded_error' || sammler.fehler === 'rate_limit_error' ? 'ueberlastet' : 'claude');
+  }
+  return sammler.ergebnis();
 }
 
 export async function chatLauf(o: ChatLaufOptionen): Promise<ChatLaufErgebnis> {
@@ -55,12 +77,16 @@ export async function chatLauf(o: ChatLaufOptionen): Promise<ChatLaufErgebnis> {
   try {
     await server.connect(serverT);
     await mcp.connect(clientT);
-    const alle = alsClaudeTools((await mcp.listTools()).tools as never);
+    const roh = (await mcp.listTools()).tools as { name: string; title?: unknown; annotations?: unknown }[];
+    const titel = new Map(roh.map((t) => [t.name, werkzeugTitel(t)]));
+    const alle = alsClaudeTools(roh as never);
     const tools = o.werkzeugFilter ? alle.filter((t) => o.werkzeugFilter!(t.name)) : alle;
     const verlauf = anhaengeEntlasten(await dateienAufbereiten(o.messages));
     const neu: ChatMessage[] = [];
     for (let runde = 0; runde < APP_MAX_TOOL_RUNDEN; runde++) {
-      const r = await claude(o.model, o.maxTokens, o.system, [...verlauf, ...neu], tools);
+      if (o.signal?.aborted) throw new Error('abgebrochen');
+      if (runde > 0) o.onEreignis?.({ t: 'runde' });
+      const r = await claude(o.model, o.maxTokens, o.system, [...verlauf, ...neu], tools, o.onEreignis, o.signal);
       const gefiltert = r.content.filter((b) => b.type === 'text' || b.type === 'tool_use');
       const content: Block[] = gefiltert.length ? gefiltert : [{ type: 'text', text: 'Erledigt.' }];
       neu.push({ role: 'assistant', content });
@@ -76,6 +102,8 @@ export async function chatLauf(o: ChatLaufOptionen): Promise<ChatLaufErgebnis> {
           results.push({ type: 'tool_result', tool_use_id: u.id, content: sperre, is_error: true });
           continue;
         }
+        if (o.signal?.aborted) throw new Error('abgebrochen');
+        o.onEreignis?.({ t: 'werkzeug', name: u.name, titel: titel.get(u.name) ?? u.name });
         try {
           const t = toolErgebnisText((await mcp.callTool({ name: u.name, arguments: u.input })) as never);
           results.push({ type: 'tool_result', tool_use_id: u.id, content: t.text, ...(t.isError ? { is_error: true } : {}) });

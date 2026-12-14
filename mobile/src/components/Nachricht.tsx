@@ -1,10 +1,13 @@
-import { memo, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import Markdown from 'react-native-markdown-display';
 import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import type { ChatMessage } from '../lib/types';
 import { C } from '../lib/theme';
+import { bewerten } from '../lib/api';
 
 const WERKZEUG: Record<string, string> = {
   selfpublishbot_info: 'In der Bibliothek nachgeschlagen',
@@ -40,48 +43,100 @@ const oeffnen = (url: string) => {
   return false;
 };
 
-// Antwort ruhig Wort für Wort „tippen“ wie bei Claude (Marcel 13.12.2026): ca. 12 Wörter/s, gleichmäßig;
-// erst sehr lange Antworten (> ~40 s) werden schneller.
+// Antwort ruhig Wort für Wort zeigen wie bei Claude (Marcel 13.12.2026): ca. 12 Wörter/s, während der Text vom
+// Server hereinströmt. Läuft der Strom weit voraus, holt die Anzeige zügig auf.
 const TIPP_TAKT = 85;
-const TIPP_MAX_MS = 40000;
-function useTippen(text: string, aktiv: boolean) {
-  const [n, setN] = useState(aktiv ? 0 : text.length);
+/** Keine halben Markdown-Zeichen zeigen (z. B. „###“ vor der Überschrift, halbe Tabellenzeile, offenes **) */
+function anzeigeText(t: string): string {
+  const z = t.split('\n');
+  const l = z[z.length - 1];
+  if (/^\s*(#{1,6}|[-*•]|\d+[.)]|`{1,3}\w*)\s*$/.test(l) || (/^\s*\|/.test(l) && !/\|\s*$/.test(l))) z.pop();
+  let out = z.join('\n');
+  if (((out.match(/\*\*/g) ?? []).length) % 2) out = out.replace(/\*\*(?!.*\*\*)/s, '');
+  return out;
+}
+function useStromTippen(text: string, fertig: boolean, onFertig: () => void, gezeigt?: MutableRefObject<number>) {
+  const [n, setN] = useState(0);
+  const stand = useRef({ text, fertig, onFertig });
+  stand.current = { text, fertig, onFertig };
   useEffect(() => {
-    if (!aktiv) { setN(text.length); return; }
-    setN(0);
-    const woerter = text.split(/\s+/).length;
-    const proTakt = Math.max(1, Math.ceil(woerter / (TIPP_MAX_MS / TIPP_TAKT)));
     const t = setInterval(() => setN((x) => {
-      if (x >= text.length) { clearInterval(t); return x; }
+      const { text: tx, fertig: f } = stand.current;
+      if (x > tx.length) x = 0; // neue Runde nach Werkzeugen: Text wurde ersetzt
       let n2 = x;
-      for (let i = 0; i < proTakt && n2 < text.length; i++) {
-        const naechstes = text.slice(n2 + 1).search(/\s/);
-        n2 = naechstes < 0 ? text.length : n2 + 1 + naechstes;
+      if (n2 < tx.length) {
+        const rest = tx.slice(n2).split(/\s+/).length;
+        const pro = rest > 40 ? Math.ceil(rest / 40) : 1;
+        for (let i = 0; i < pro && n2 < tx.length; i++) {
+          const naechstes = tx.slice(n2 + 1).search(/\s/);
+          n2 = naechstes < 0 ? (f ? tx.length : n2) : n2 + 1 + naechstes;
+        }
       }
+      if (f && n2 >= tx.length) setTimeout(() => stand.current.onFertig(), 0);
       return n2;
     }), TIPP_TAKT);
     return () => clearInterval(t);
-  }, [text, aktiv]);
-  return text.slice(0, n);
+  }, []);
+  const m = Math.min(n, text.length);
+  if (gezeigt) gezeigt.current = m;
+  return m < text.length ? anzeigeText(text.slice(0, m)) : text;
 }
 
-function BotText({ text, tippen }: { text: string; tippen: boolean }) {
-  return <Markdown style={md} onLinkPress={oeffnen}>{useTippen(text, tippen)}</Markdown>;
+/** Antwort, die gerade entsteht (Streaming) – mit Statuszeile, solange ein Werkzeug läuft */
+export function LiveAntwort({ text, status, fertig, onFertig, gezeigt }: { text: string; status: string; fertig: boolean; onFertig: () => void; gezeigt?: MutableRefObject<number> }) {
+  const sicht = useStromTippen(text, fertig, onFertig, gezeigt);
+  return (
+    <View style={s.bot}>
+        {sicht ? <Markdown style={md} onLinkPress={oeffnen}>{sicht}</Markdown> : null}
+        {status ? (
+          <View style={s.status}><ActivityIndicator size="small" color={C.grau} /><Text style={s.statusText}>{status}</Text></View>
+        ) : !sicht ? <Text style={s.denken}>…</Text> : null}
+    </View>
+  );
 }
 
-export const Nachricht = memo(function Nachricht({ m, tippen = false }: { m: ChatMessage; tippen?: boolean }) {
+/** Kleine Knöpfe unter einer fertigen Antwort: Kopieren · Neu generieren (nur die letzte) · Daumen */
+function Aktionen({ text, onNeu }: { text: string; onNeu?: () => void }) {
+  const [kopiert, setKopiert] = useState(false);
+  const [bewertung, setBewertung] = useState<'gut' | 'schlecht' | null>(null);
+  const kopieren = () => {
+    void Clipboard.setStringAsync(text).then(() => { setKopiert(true); void Haptics.selectionAsync(); setTimeout(() => setKopiert(false), 1500); });
+  };
+  const daumen = (w: 'gut' | 'schlecht') => { if (bewertung) return; setBewertung(w); bewerten(w); void Haptics.selectionAsync(); };
+  return (
+    <View style={s.akt}>
+      <Pressable onPress={kopieren} hitSlop={8} style={s.aktKnopf} accessibilityLabel={'Kopieren'}>
+        <Ionicons name={kopiert ? 'checkmark' : 'copy-outline'} size={17} color={C.grau} />
+      </Pressable>
+      {onNeu && (
+        <Pressable onPress={onNeu} hitSlop={8} style={s.aktKnopf} accessibilityLabel={'Neu generieren'}>
+          <Ionicons name="refresh" size={17} color={C.grau} />
+        </Pressable>
+      )}
+      {(['gut', 'schlecht'] as const).filter((w) => !bewertung || bewertung === w).map((w) => (
+        <Pressable key={w} onPress={() => daumen(w)} hitSlop={8} style={s.aktKnopf} accessibilityLabel={w === 'gut' ? 'Gute Antwort' : 'Schlechte Antwort'}>
+          <Ionicons name={w === 'gut' ? (bewertung ? 'thumbs-up' : 'thumbs-up-outline') : (bewertung ? 'thumbs-down' : 'thumbs-down-outline')} size={17} color={bewertung ? C.weiss : C.grau} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export const Nachricht = memo(function Nachricht({ m, onNeu }: { m: ChatMessage; onNeu?: () => void }) {
   if (m.role === 'user') {
     if (m.content.every((b) => b.type === 'tool_result')) return null;
     const text = m.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n');
     return <View style={s.nutzerZeile}><View style={s.nutzer}><Text style={s.nutzerText}>{text}</Text></View></View>;
   }
+  const text = m.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n\n').trim();
   return (
     <View style={s.bot}>
       {m.content.map((b, i) => {
         if (b.type === 'tool_use') return <View key={i} style={s.tool}><Ionicons name="checkmark-circle" size={15} color={C.gold} /><Text style={s.toolText}>{WERKZEUG[b.name] ?? 'Werkzeug'}</Text></View>;
-        if (b.type === 'text' && b.text.trim()) return <BotText key={i} text={b.text} tippen={tippen} />;
+        if (b.type === 'text' && b.text.trim()) return <Markdown key={i} style={md} onLinkPress={oeffnen}>{b.text}</Markdown>;
         return null;
       })}
+      {text ? <Aktionen text={text} onNeu={onNeu} /> : null}
     </View>
   );
 });
@@ -93,4 +148,9 @@ const s = StyleSheet.create({
   bot: { marginVertical: 8, paddingRight: 12 },
   tool: { borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: C.linie, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6 },
   toolText: { fontSize: 12, fontWeight: '700', color: C.weiss },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  statusText: { fontSize: 15, color: C.grau },
+  denken: { fontSize: 20, color: C.grau, letterSpacing: 2 },
+  akt: { flexDirection: 'row', gap: 4, marginTop: 4, marginLeft: -6 },
+  aktKnopf: { width: 32, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 });
