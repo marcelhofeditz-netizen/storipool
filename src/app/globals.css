@@ -365,3 +365,10 @@ body:has(.fbapp) .brand{color:#1D1D1F!important}
 .fbgd-liste{margin-top:12px}.fbgd-liste ul{list-style:none;padding:0;margin:8px 0 12px;display:flex;flex-direction:column;gap:6px}
 .fbgd-liste li{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid #8884;border-radius:10px;padding:8px 10px 8px 12px;font-size:14px}
 .fbgd-liste li button{border:0;background:transparent;font-size:20px;line-height:1;color:inherit;opacity:.6;cursor:pointer;width:28px;height:28px}
+
+/* Dunkelmodus der Web-App (Marcel 13.12.2026, „wie Claude“): helles Design einfach umkehren, Bilder/Videos zurückdrehen.
+   Filter auf dem Wurzelelement erzeugt keinen neuen Bezug für position:fixed. */
+@media (prefers-color-scheme:dark){
+  html:has(.fbapp){filter:invert(1) hue-rotate(180deg);background:#fff}
+  html:has(.fbapp) img,html:has(.fbapp) video,html:has(.fbapp) canvas,html:has(.fbapp) iframe,html:has(.fbapp) picture,html:has(.fbapp) [style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
+}
