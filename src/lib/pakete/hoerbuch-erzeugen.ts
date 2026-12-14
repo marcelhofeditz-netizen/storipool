@@ -185,3 +185,26 @@ export async function hoerprobeLaden(db: SupabaseClient, probeToken: string): Pr
   const { data: blob } = await db.storage.from(HB_BUCKET).download(pfad);
   return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Dateien von Hörbuch-Aufträgen löschen, die es nicht mehr gibt (Buch gelöscht → Auftrag per Cascade weg). Stündlich, höchstens max Ordner je Lauf. */
+export async function verwaisteHoerbuecherLoeschen(db: SupabaseClient, max = 20): Promise<number> {
+  const { data: ordner } = await db.storage.from(HB_BUCKET).list('', { limit: 1000 });
+  const ids = ((ordner ?? []) as { name: string }[]).map((o) => o.name).filter((n) => UUID.test(n));
+  if (!ids.length) return 0;
+  const { data: da, error } = await db.from('spb_hoerbuch_auftraege').select('id').in('id', ids);
+  if (error) return 0; // im Zweifel nichts löschen
+  const bekannt = new Set(((da ?? []) as { id: string }[]).map((x) => x.id));
+  let geloescht = 0;
+  for (const id of ids.filter((i) => !bekannt.has(i)).slice(0, max)) {
+    const pfade: string[] = [];
+    for (const unter of [id, `${id}/teile`]) {
+      const { data: l } = await db.storage.from(HB_BUCKET).list(unter, { limit: 1000 });
+      for (const f of (l ?? []) as { name: string; id: string | null }[]) if (f.id) pfade.push(`${unter}/${f.name}`);
+    }
+    for (let i = 0; i < pfade.length; i += 100) await db.storage.from(HB_BUCKET).remove(pfade.slice(i, i + 100));
+    if (pfade.length) geloescht++;
+  }
+  return geloescht;
+}
