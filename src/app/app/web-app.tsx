@@ -8,7 +8,7 @@ type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
 interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; updated_at: string }
 interface Stand { kapitel: { nr: number; titel: string | null; woerter: number }[]; woerter_gesamt: number; rohtexte: number; siegel_name: string | null }
 interface Angebot {
-  aktiv: boolean; normseiten: number; ki_lektorat: string; sprachen: Record<string, string>;
+  aktiv: boolean; normseiten: number; ki_lektorat: string; sprachen: Record<string, string>; stimmen?: { id: string; name: string; beschreibung: string }[];
   pakete: { produkt: string; name: string; beschreibung: string; preis: string | null; angerechnet: string | null; gebucht: boolean }[];
   lektorat: { produkt: string; name: string; beschreibung: string; je_seite: string; preis: string | null }[];
   bestellt: { produkt: string; status: string; preis: string; datum: string }[];
@@ -45,6 +45,7 @@ export default function WebApp({ email }: { email: string | null }) {
   const [kits, setKits] = useState<Record<string, Kit | null>>({});
   const [kitLaeuft, setKitLaeuft] = useState('');
   const [sprache, setSprache] = useState('en');
+  const [stimme, setStimme] = useState('Charon');
   const [preisE, setPreisE] = useState(6.99);
   const [preisP, setPreisP] = useState(14.99);
   const [fehler, setFehler] = useState('');
@@ -94,7 +95,7 @@ export default function WebApp({ email }: { email: string | null }) {
   async function kaufen(buchId: string, produkt: string) {
     setKauft(produkt); setFehler('');
     try {
-      const r = await fetch('/api/web/pakete', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ buch_id: buchId, produkt, sprache }) });
+      const r = await fetch('/api/web/pakete', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ buch_id: buchId, produkt, sprache, stimme }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error); location.href = j.bezahlen;
     } catch (e) { setFehler(e instanceof Error ? e.message : 'Fehler'); setKauft(''); }
   }
@@ -154,6 +155,17 @@ export default function WebApp({ email }: { email: string | null }) {
                     {angebote[b.id]?.aktiv && (() => { const a = angebote[b.id]; return (
                       <div style={{ marginTop: 18 }} id={`veroeffentlichen-${b.id}`}>
                         <h2>Veröffentlichen</h2>
+                        {a.stimmen && a.pakete.some((p) => !p.gebucht && (p.produkt === 'hoerbuch' || p.produkt === 'komplett')) && (
+                          <div style={{ margin: '4px 0 12px' }}>
+                            <p style={{ marginBottom: 6 }}>Stimme fürs Hörbuch – vorher reinhören:</p>
+                            {a.stimmen.map((st) => (
+                              <label key={st.id} className="fbzeile" style={{ cursor: 'pointer' }}>
+                                <div><input type="radio" name={`stimme-${b.id}`} checked={stimme === st.id} onChange={() => setStimme(st.id)} style={{ marginRight: 8 }} />{st.name}<small>{st.beschreibung}</small></div>
+                                <div className="n"><audio controls preload="none" src={`/api/hoerbuch/stimmprobe?stimme=${st.id}`} style={{ height: 32, maxWidth: 180 }} /></div>
+                              </label>
+                            ))}
+                          </div>
+                        )}
                         {a.pakete.map((p) => (
                           <div className="fbzeile" key={p.produkt}>
                             <div>{p.name}<small>{p.beschreibung}{p.angerechnet ? ` · ${p.angerechnet} angerechnet` : ''}</small></div>

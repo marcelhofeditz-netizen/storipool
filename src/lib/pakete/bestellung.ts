@@ -5,6 +5,7 @@ import { SELFPUBLISHBOT_ORIGIN } from '../info';
 import { mailSenden } from '../mail';
 import { stripe } from '../druck/zahlung';
 import { euro } from '../druck/preis';
+import { STIMMEN, istStimme } from './stimmen';
 import { LEKTORAT, PAKETE, SPRACHEN, istLektorat, istPaket, lektoratCent, normseiten, paketCent, paketeAktiv, type Paket, type Produkt } from './preis';
 
 /** Empfänger der Bestell-Benachrichtigungen (Marcel). */
@@ -42,6 +43,7 @@ export async function angebot(db: SupabaseClient, userId: string, buchId: string
       return { produkt: p, name: PAKETE[p].name, beschreibung: PAKETE[p].beschreibung, preis: pr ? euro(pr.cent) : null, angerechnet: pr?.angerechnet ? euro(pr.angerechnet) : null, gebucht: !pr };
     }),
     sprachen: SPRACHEN,
+    stimmen: STIMMEN,
     lektorat: (Object.keys(LEKTORAT) as (keyof typeof LEKTORAT)[]).map((l) => ({
       produkt: l, name: LEKTORAT[l].name, beschreibung: LEKTORAT[l].beschreibung, je_seite: euro(LEKTORAT[l].cent_je_seite),
       preis: seiten ? euro(lektoratCent(l, Math.min(seiten, 1000))) : null,
@@ -52,7 +54,7 @@ export async function angebot(db: SupabaseClient, userId: string, buchId: string
 }
 
 /** Stripe-Checkout anlegen. Bezahlt wird im Browser (nie In-App). */
-export async function bestellen(db: SupabaseClient, userId: string, buchId: string, produkt: string, email: string | null, sprache?: string) {
+export async function bestellen(db: SupabaseClient, userId: string, buchId: string, produkt: string, email: string | null, sprache?: string, stimme?: string) {
   if (!paketeAktiv()) throw new Error('Buchen ist bald möglich – wir schalten es gerade frei.');
   const buch = await eigenesBuch(db, userId, buchId);
   const z = await bestellungen(db, userId, buch.id);
@@ -60,6 +62,7 @@ export async function bestellen(db: SupabaseClient, userId: string, buchId: stri
   if (istPaket(produkt)) {
     const pr = paketCent(produkt, bezahlt(z).map((x) => x.produkt).filter(istPaket));
     if (!pr) throw new Error('Dieses Paket (oder ein größeres) ist für das Buch schon gebucht.');
+    if ((produkt === 'hoerbuch' || produkt === 'komplett') && stimme && !istStimme(stimme)) throw new Error('Unbekannte Stimme.');
     ({ cent, angerechnet } = pr); name = `Paket ${PAKETE[produkt].name}`; beschreibung = PAKETE[produkt].beschreibung + (angerechnet ? ` – ${euro(angerechnet)} aus deinem bisherigen Paket angerechnet` : '');
   } else if (istLektorat(produkt)) {
     if (produkt === 'uebersetzung' && (!sprache || !SPRACHEN[sprache])) throw new Error('Bitte eine Zielsprache wählen.');
@@ -69,7 +72,7 @@ export async function bestellen(db: SupabaseClient, userId: string, buchId: stri
     name = `${LEKTORAT[produkt].name}${produkt === 'uebersetzung' ? ` ins ${SPRACHEN[sprache!]}` : ''} (${seiten} Normseiten)`; beschreibung = LEKTORAT[produkt].beschreibung;
   } else throw new Error('Unbekanntes Produkt');
 
-  const { data: row, error } = await db.from('spb_bestellungen').insert({ user_id: userId, buch_id: buch.id, produkt, normseiten: seiten, preis_cent: cent, angerechnet_cent: angerechnet, email, sprache: produkt === 'uebersetzung' ? sprache : null }).select('id').single();
+  const { data: row, error } = await db.from('spb_bestellungen').insert({ user_id: userId, buch_id: buch.id, produkt, normseiten: seiten, preis_cent: cent, angerechnet_cent: angerechnet, email, sprache: produkt === 'uebersetzung' ? sprache : null, stimme: (produkt === 'hoerbuch' || produkt === 'komplett') && stimme ? stimme : null }).select('id').single();
   if (error || !row) throw new Error('Bestellung konnte nicht angelegt werden');
   const id = (row as { id: string }).id;
   const s = await stripe<{ id: string; url: string }>('checkout/sessions', {
@@ -97,15 +100,15 @@ export async function abschliessen(db: SupabaseClient, sessionId: string): Promi
   // 100-%-Gutschein: Stripe meldet no_payment_required
   if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return { status: 'nicht_bezahlt' };
   const { data: neu } = await db.from('spb_bestellungen').update({ status: 'bezahlt', email: s.customer_details?.email ?? undefined, updated_at: new Date().toISOString() })
-    .eq('id', id).eq('stripe_session', sessionId).eq('status', 'offen').select('produkt, preis_cent, normseiten, buch_id, email, sprache, user_id').maybeSingle();
+    .eq('id', id).eq('stripe_session', sessionId).eq('status', 'offen').select('produkt, preis_cent, normseiten, buch_id, email, sprache, user_id, stimme').maybeSingle();
   if (neu) {
-    const b = neu as { produkt: Produkt; preis_cent: number; normseiten: number | null; buch_id: string; email: string | null; sprache: string | null; user_id: string };
+    const b = neu as { produkt: Produkt; preis_cent: number; normseiten: number | null; buch_id: string; email: string | null; sprache: string | null; user_id: string; stimme: string | null };
     // Hörbuch (Paket Hörbuch/Komplett) automatisch erzeugen – Worker /api/hoerbuch/erzeugen
     let hoerbuch = '';
     if (b.produkt === 'hoerbuch' || b.produkt === 'komplett') {
       try {
         const { auftragAnlegen } = await import('./hoerbuch-erzeugen');
-        await auftragAnlegen(db, { id, user_id: b.user_id, buch_id: b.buch_id, produkt: b.produkt, email: b.email });
+        await auftragAnlegen(db, { id, user_id: b.user_id, buch_id: b.buch_id, produkt: b.produkt, email: b.email, stimme: b.stimme });
         hoerbuch = '\n- Hörbuch: wird automatisch erzeugt (Mail an Kunde und dich, sobald fertig); danach Hörprobe im Regal und ggf. Verteilung an Plattformen';
       } catch (e) {
         hoerbuch = `\n- Hörbuch: automatischer Start fehlgeschlagen (${e instanceof Error ? e.message.slice(0, 120) : 'Fehler'}) – bitte von Hand anstoßen`;
