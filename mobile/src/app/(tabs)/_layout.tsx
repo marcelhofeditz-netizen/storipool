@@ -7,10 +7,11 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: C.gold,
-        tabBarInactiveTintColor: '#B0B0B0',
-        tabBarStyle: { borderTopColor: C.linie, backgroundColor: C.schwarz },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        // Reiter in der Akzentfarbe der Figur, ruhig und flach (Marcel 13.12.2026)
+        tabBarActiveTintColor: C.gruen,
+        tabBarInactiveTintColor: C.grau,
+        tabBarStyle: { borderTopColor: C.linie, backgroundColor: C.schwarz, borderTopWidth: 1, paddingTop: 4 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', letterSpacing: 0 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Erzählen', tabBarIcon: ({ color, size }) => <Ionicons name="mic-outline" color={color as string} size={size} /> }} />

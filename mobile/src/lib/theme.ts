@@ -11,5 +11,6 @@ export const C = {
   fehler: '#D70015',
 };
 export const SERIF = undefined as unknown as string; // Systemschrift (Helvetica/Roboto) statt Serif
-export const eyebrow = { fontSize: 11, letterSpacing: 3, textTransform: 'uppercase' as const, color: C.grau, fontWeight: '600' as const };
+// Keine Uppercase-Überschriften mehr (Design 12/2026)
+export const eyebrow = { fontSize: 13, letterSpacing: 0, color: C.grau, fontWeight: '600' as const };
 export const titel = { fontSize: 32, fontWeight: '800' as const, color: C.weiss, letterSpacing: -0.5 };

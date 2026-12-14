@@ -372,3 +372,30 @@ body:has(.fbapp) .brand{color:#1D1D1F!important}
   html:has(.fbapp){filter:invert(1) hue-rotate(180deg);background:#fff}
   html:has(.fbapp) img,html:has(.fbapp) video,html:has(.fbapp) canvas,html:has(.fbapp) iframe,html:has(.fbapp) picture,html:has(.fbapp) [style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
 }
+
+/* Kopf & Reiter der Web-App (Marcel 13.12.2026, wie die Bot-Vorlage; Dunkelmodus über den Invert-Filter oben): Figur + Name links, Konto rund rechts, Reiter als Pillen in der Akzentfarbe */
+body:has(.fbapp) .top{display:none!important}
+.fbapp{--akzent:#E05BD0;--kh:134px}
+.fboben{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #E5E5EA}
+.fbkopfzeile{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 16px}
+.fbmarke{display:flex;align-items:center;gap:10px;text-decoration:none;color:#1D1D1F;min-width:0}
+.fbmarke img{width:32px;height:32px;flex:none}
+.fbmarke span{font:700 17px/1 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbkonto-knopf{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#F2F2F7;color:#1D1D1F;font:600 14px/1 Inter,-apple-system,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:box-shadow .15s}
+.fbkonto-knopf:hover{background:#E5E5EA}
+.fbkonto-knopf.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--akzent)}
+.fbapp .fbnav{position:static!important;display:flex;gap:6px;padding:0 12px 10px!important;border:0!important;background:transparent!important;overflow-x:auto;scrollbar-width:none}
+.fbapp .fbnav button{flex:none!important;padding:8px 15px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:#6E6E73!important;font:600 14px/1.1 Inter,-apple-system,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;cursor:pointer;transition:background .15s,color .15s}
+.fbapp .fbnav button:hover{background:#F2F2F7!important;color:#1D1D1F!important}
+.fbapp .fbnav button.on{background:var(--akzent)!important;color:#fff!important}
+.fbapp.akzent-hell .fbnav button.on{color:#1D1D1F!important}
+.fbapp .fbchat{height:calc(100vh - var(--kh));height:calc(100dvh - var(--kh))!important;min-height:0!important}
+.fbapp .fbsplit .fbchat{top:var(--kh)!important}
+.fbapp .fbc-head{padding:4px 8px!important}.fbapp .fbc-title{visibility:hidden}
+/* Bot-Icon neben Antworten: Abstand gewinnt gegen das randlose Antwortlayout des Chats (Icon lag auf dem ersten Wort) */
+.fbc.fbc2 .fbc-m.fbc-a,.fbapp .fbc .fbc-m.fbc-a{padding-left:38px!important}
+/* Startbildschirm: Figur über der Begrüßung (falls web-chat.js sie noch nicht selbst zeigt) */
+.fbapp .fbc-start:not(:has(.fbc-fig))::before{content:"";display:block;width:88px;height:88px;margin:0 auto 12px;background:url(/assets/figur.svg) center/contain no-repeat}
+.fbapp .fbc-start h2{font-size:28px!important;font-weight:650!important;letter-spacing:-.02em!important;color:inherit!important;margin:0 0 10px!important;text-transform:none!important}
+.fbc-a::before{background-image:url(/assets/figur.svg)!important;background-size:86%!important}
+@media (min-width:761px){.fbkopfzeile{padding:0 20px}.fbapp .fbnav{padding:0 20px 10px!important}}

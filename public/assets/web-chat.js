@@ -31,6 +31,7 @@
     '.fbc-beta{padding:8px 18px;border-bottom:1px solid ' + LINIE + ';font-size:12px;line-height:1.45;color:' + GRAU + '}.fbc-beta b{display:inline-block;margin-right:8px;padding:1px 6px;border-radius:6px;background:' + FLAECHE + ';font-size:10px;font-weight:700;letter-spacing:.08em;color:' + TXT + '}' +
     '.fbc-wrap{position:relative;display:flex;flex-direction:column;' + (APP ? 'flex:1;min-height:0;' : '') + '}' +
     '.fbc-log{display:flex;flex-direction:column;gap:18px;padding:20px 18px;overflow-y:auto;scroll-behavior:auto;' + (APP ? 'flex:1;' : 'max-height:520px;min-height:240px;') + '}.fbc-log>*{flex-shrink:0}' +
+    '.fbc-fig{display:block;width:88px;height:88px;margin:0 auto 12px}' +
     '.fbc-start{display:none;padding:28px 18px 8px;text-align:center}.fbc-start h2{margin:0 0 8px;font-size:26px;font-weight:600;letter-spacing:-.01em}.fbc-start p{margin:0 auto;max-width:560px;font-size:15px;line-height:1.55;color:' + GRAU + '}' +
     '.fbc.leer .fbc-wrap{display:none}.fbc.leer .fbc-start{display:block;order:1}.fbc.leer .fbc-anh{order:2}.fbc.leer .fbc-in{order:3;margin-top:14px}.fbc.leer .fbc-chips{order:4;justify-content:center;padding-top:6px}.fbc.leer .fbc-foot{order:5}' +
     (APP ? '.fbc.leer .fbc-start{margin-top:auto}.fbc.leer .fbc-chips{margin-bottom:auto}.fbc.leer .fbc-in{width:min(720px,calc(100% - 24px));align-self:center}' : '') +
@@ -233,7 +234,7 @@
       '<div class="fbc-head"><button type="button" class="fbc-ik fbc-chats" aria-label="Deine Chats" title="Deine Chats">' + IK.liste + '</button><p class="fbc-title">Dein Buch im KI-Chat</p><span class="fbc-status" aria-live="polite"><b></b>Ohne Anmeldung</span><button type="button" class="fbc-ik fbc-teilen" aria-label="Chat teilen oder als PDF" title="Teilen oder als PDF">' + IK.teilen + '</button><button type="button" class="fbc-ik fbc-neu" aria-label="Neuer Chat" title="Neuer Chat">' + IK.neuchat + '</button></div>' +
       '<div class="fbc-menu" role="menu"><button type="button" class="m-text" role="menuitem">' + IK.teilen + 'Als Text teilen oder kopieren</button><button type="button" class="m-pdf" role="menuitem">' + IK.pdf + 'Als PDF speichern oder drucken</button></div>' +
       '<div class="fbc-beta"><b>BETA</b>Ohne Anmeldung kannst du deine Idee besprechen. Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an – die Rechte bleiben bei dir.</div>' +
-      '<div class="fbc-start"><h2></h2><p></p></div>' +
+      '<div class="fbc-start"><img class="fbc-fig" src="/assets/figur.svg" alt="" width="88" height="88"><h2></h2><p></p></div>' +
       '<div class="fbc-wrap"><div class="fbc-log" aria-live="polite"></div><button class="fbc-runter" type="button" aria-label="Zum Ende des Chats" title="Zum Ende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button></div>' +
       '<div class="fbc-chips"></div>' +
       '<div class="fbc-anh"></div>' +

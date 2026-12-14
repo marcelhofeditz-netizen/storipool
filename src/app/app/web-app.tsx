@@ -115,11 +115,22 @@ export default function WebApp({ email }: { email: string | null }) {
 
   return (
     <div className="fbapp">
-      <nav className="fbnav">
-        {(['chat', 'werkstatt', 'buecher', 'konto'] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? 'on' : ''} onClick={() => wechseln(t)}>{{ chat: 'Schreiben', werkstatt: 'Werkstatt', buecher: 'Meine Bücher', konto: 'Konto' }[t]}</button>
-        ))}
-      </nav>
+      <div className="fboben">
+        <header className="fbkopfzeile">
+          <a href="/" className="fbmarke" aria-label="Selfpublishbot – Startseite">
+            <img src="/assets/figur.svg" alt="" width={32} height={32} />
+            <span>Selfpublishbot</span>
+          </a>
+          <button type="button" className={`fbkonto-knopf ${tab === 'konto' ? 'on' : ''}`} onClick={() => wechseln('konto')} aria-label="Konto" title="Konto">
+            {(((konto?.email ?? email) ?? '?').trim()[0] ?? '?').toUpperCase()}
+          </button>
+        </header>
+        <nav className="fbnav" aria-label="Bereiche">
+          {(['chat', 'werkstatt', 'buecher'] as Tab[]).map((t) => (
+            <button key={t} className={tab === t ? 'on' : ''} onClick={() => wechseln(t)} aria-current={tab === t ? 'page' : undefined}>{{ chat: 'Schreiben', werkstatt: 'Werkstatt', buecher: 'Meine Bücher', konto: 'Konto' }[t]}</button>
+          ))}
+        </nav>
+      </div>
       <div className="fbtab" style={{ paddingTop: 10, paddingBottom: 0 }}><p style={{ margin: 0, color: '#6E6E73', fontSize: 14 }}>{TAB_HINWEIS[tab]}</p></div>
       {meldung && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin">{meldung}</div></div>}
       {fehler && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin" style={{ borderColor: '#ff8a8a' }}>{fehler}</div></div>}
