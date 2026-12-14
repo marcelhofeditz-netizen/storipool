@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Werkstatt from './werkstatt';
 import { buchseiten, tantiemen } from '@/lib/pakete/tantiemen';
+import GedaechtnisEinstellungen from './gedaechtnis';
 import { ErzaehlPanel, LebensbuchStarten } from './erzaehl-panel';
 
 type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
@@ -239,6 +240,7 @@ export default function WebApp({ email }: { email: string | null }) {
           <div className="fbcopy"><code>{url}</code><button className="fbbtn ghost" onClick={() => navigator.clipboard?.writeText(url)}>Kopieren</button></div>
           <h2>Pakete</h2>
           <p>Schreiben ist kostenlos. E-Book, Hörbuch und gedrucktes Buch findest du auf der <a href="/preise.html" style={{ color: 'var(--g)' }}>Preisseite</a>.</p>
+          <GedaechtnisEinstellungen />
           <h2>Abmelden & Löschen</h2>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <a className="fbbtn ghost" href="/auth/logout">Abmelden</a>

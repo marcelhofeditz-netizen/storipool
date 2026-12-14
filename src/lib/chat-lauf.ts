@@ -12,6 +12,8 @@ import {
 } from './app-chat';
 import { SERVER_WERKZEUG, StreamSammler, werkzeugTitel, type ChatEreignis } from './chat-stream';
 import { dateienAufbereiten } from './datei-text';
+import { VORSCHLAG_REGEL, gedaechtnisBlock, vorschlaegeAus } from './gedaechtnis';
+import { gedaechtnisFuerKi } from './gedaechtnis-dienst';
 
 export interface ChatLaufOptionen {
   session: ConnectorSession;
@@ -29,7 +31,7 @@ export interface ChatLaufOptionen {
   signal?: AbortSignal;
 }
 
-export interface ChatLaufErgebnis { neu: ChatMessage[]; antwort: string; links: string[]; gesperrt: boolean }
+export interface ChatLaufErgebnis { neu: ChatMessage[]; antwort: string; links: string[]; gesperrt: boolean; vorschlaege: string[] }
 
 /** Direkt bei Anthropic (ANTHROPIC_API_KEY) oder über das Vercel AI Gateway (OIDC, kein eigener Schlüssel nötig) */
 export const GATEWAY_MODEL = () => process.env.SELFPUBLISHBOT_GATEWAY_MODEL || 'anthropic/claude-sonnet-4.5';
@@ -83,10 +85,13 @@ export async function chatLauf(o: ChatLaufOptionen): Promise<ChatLaufErgebnis> {
     const tools = o.werkzeugFilter ? alle.filter((t) => o.werkzeugFilter!(t.name)) : alle;
     const verlauf = anhaengeEntlasten(await dateienAufbereiten(o.messages));
     const neu: ChatMessage[] = [];
+    // Gedächtnis (nur wenn eingeschaltet) und Vorschläge nach der Antwort (Marcel 13.12.2026, wie Claude)
+    const gedaechtnisListe = await gedaechtnisFuerKi(o.session.userId);
+    const systemPlus = [gedaechtnisListe ? gedaechtnisBlock(gedaechtnisListe) : '', VORSCHLAG_REGEL].filter(Boolean).join('\n\n');
     for (let runde = 0; runde < APP_MAX_TOOL_RUNDEN; runde++) {
       if (o.signal?.aborted) throw new Error('abgebrochen');
       if (runde > 0) o.onEreignis?.({ t: 'runde' });
-      const r = await claude(o.model, o.maxTokens, o.system, [...verlauf, ...neu], tools, o.onEreignis, o.signal);
+      const r = await claude(o.model, o.maxTokens, `${o.system}\n\n${systemPlus}`, [...verlauf, ...neu], tools, o.onEreignis, o.signal);
       const gefiltert = r.content.filter((b) => b.type === 'text' || b.type === 'tool_use');
       const content: Block[] = gefiltert.length ? gefiltert : [{ type: 'text', text: 'Erledigt.' }];
       neu.push({ role: 'assistant', content });
@@ -114,9 +119,17 @@ export async function chatLauf(o: ChatLaufOptionen): Promise<ChatLaufErgebnis> {
       neu.push({ role: 'user', content: results });
     }
     const letzte = [...neu].reverse().find((m) => m.role === 'assistant');
+    // Vorschlags-Zeile aus der gespeicherten Antwort nehmen (wird als Knöpfe gezeigt)
+    let vorschlaege: string[] = [];
+    if (letzte) letzte.content = letzte.content.map((b) => {
+      if (b.type !== 'text') return b;
+      const v = vorschlaegeAus((b as { text: string }).text);
+      if (v.vorschlaege.length) vorschlaege = v.vorschlaege;
+      return { ...b, text: v.text || (b as { text: string }).text };
+    });
     const antwort = (letzte?.content ?? []).filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n\n').trim();
     if (neu.length && neu[neu.length - 1].role === 'user') neu.push({ role: 'assistant', content: [{ type: 'text', text: antwort || 'Ich brauche noch einen Moment – schreib einfach „weiter“.' }] });
-    return { neu, antwort: antwort || 'Erledigt.', links: linksAusText(antwort), gesperrt };
+    return { neu, antwort: antwort || 'Erledigt.', links: linksAusText(antwort), gesperrt, vorschlaege };
   } finally {
     void mcp.close().catch(() => undefined);
     void server.close().catch(() => undefined);

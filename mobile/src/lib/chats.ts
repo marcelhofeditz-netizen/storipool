@@ -80,5 +80,27 @@ export function chatSpeicher(ordner: () => Directory) {
     try { const f = datei(id); if (f.exists) f.delete(); } catch { /* egal */ }
     schreibe(indexDatei(), { aktiv: i.aktiv === id ? neueId() : i.aktiv, chats: i.chats.filter((c) => c.id !== id) });
   }
-  return { lade, speichere, liste, aktiv, neu, wechsle, loesche };
+  /** Chat von einem anderen Gerät übernehmen (Abgleich) – ohne den aktiven zu wechseln */
+  function uebernehmen(c: { id: string; titel: string; ts: number; verlauf: ChatMessage[] }) {
+    if (!/^[a-z0-9]{6,40}$/i.test(c.id) || !Array.isArray(c.verlauf)) return;
+    const i = index();
+    schreibe(datei(c.id), c.verlauf);
+    const chats = [{ id: c.id, titel: c.titel || chatTitel(c.verlauf), ts: c.ts }, ...i.chats.filter((x) => x.id !== c.id)].sort((a, b) => b.ts - a.ts).slice(0, MAX_CHATS);
+    schreibe(indexDatei(), { aktiv: i.aktiv, chats });
+  }
+  /** Suche in Titel und Text aller Chats; liefert je Treffer einen kurzen Ausschnitt */
+  function suche(q: string): Record<string, string> {
+    const n = q.trim().toLowerCase(); const out: Record<string, string> = {};
+    if (!n) return out;
+    for (const c of index().chats) {
+      if (c.titel.toLowerCase().includes(n)) { out[c.id] = ''; continue; }
+      for (const m of lade(c.id)) {
+        const t = m.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join(' ');
+        const p = t.toLowerCase().indexOf(n);
+        if (p >= 0) { out[c.id] = `…${t.slice(Math.max(0, p - 20), p + 60).replace(/\s+/g, ' ')}…`; break; }
+      }
+    }
+    return out;
+  }
+  return { lade, speichere, liste, aktiv, neu, wechsle, loesche, uebernehmen, suche };
 }

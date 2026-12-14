@@ -14,6 +14,7 @@ import { buchAnlegen, buchStand, buchUebernehmen, eigenesBuch, herkunftPruefen, 
 import { partnerbereichRegistrieren } from './partnerbereich-werkzeug';
 import { freigeben as verlageFreigeben, standAutor as verlageStand, zurueckziehen as verlageZurueck } from './verlage-dienst';
 import { verlageEinwilligungText } from './verlage';
+import { eintraegeLaden, merken, optionenLaden, vergessen } from './gedaechtnis-dienst';
 import { einladen as erzaehlEinladen, kapitelBauen as erzaehlKapitel, uebersicht as erzaehlUebersicht } from './erzaehlen-dienst';
 
 /**
@@ -306,5 +307,35 @@ export function buildServer(s: ConnectorSession): McpServer {
   }));
 
   if (s.email) partnerbereichRegistrieren(server, s, { text, fehler, protokoll: (tool, ok, args) => protokoll(s, tool, ok, args) });
+  if (s.userId) {
+    // Gedächtnis (Marcel 13.12.2026): nur wenn der Nutzer es im Konto eingeschaltet hat; Protokoll ohne Inhalte
+    server.registerTool('selfpublishbot_gedaechtnis', {
+      title: `Selfpublishbot: Gedächtnis`,
+      description: `Eckdaten, die sich der Selfpublishbot über den Nutzer merkt (nur wenn er das Gedächtnis im Konto eingeschaltet hat). Aktionen: liste, merken (text: kurz in seinen Worten; ersetzt: id eines alten Eintrags), vergessen (id). Nie Gesundheits-, Ausweis-, Steuer- oder Kontodaten, nie etwas über Dritte. Einsehen und löschen: https://www.selfpublishbot.de/app#konto.`,
+      inputSchema: {
+        aktion: z.enum(['liste', 'merken', 'vergessen']),
+        text: z.string().max(300).optional(),
+        id: z.string().uuid().optional(),
+        ersetzt: z.string().uuid().optional(),
+      },
+      annotations: { title: `Selfpublishbot: Gedächtnis`, readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    }, async (args) => {
+      const o = await optionenLaden(s.userId);
+      if (!o.gedaechtnis) return text({ an: false, hinweis: `Das Gedächtnis ist aus. Der Nutzer kann es unter https://www.selfpublishbot.de/app#konto selbst einschalten.` });
+      if (args.aktion === 'merken') {
+        const r = await merken(s.userId, args.text, args.ersetzt);
+        await protokoll(s, 'selfpublishbot_gedaechtnis', r.ok, { aktion: 'merken' });
+        return r.ok ? text({ gemerkt: true, id: r.eintrag.id }) : fehler(r.grund);
+      }
+      if (args.aktion === 'vergessen') {
+        if (!args.id) return fehler('id fehlt (vorher aktion liste).');
+        await vergessen(s.userId, args.id);
+        await protokoll(s, 'selfpublishbot_gedaechtnis', true, { aktion: 'vergessen' });
+        return text({ vergessen: true });
+      }
+      return text({ an: true, eintraege: await eintraegeLaden(s.userId) });
+    });
+  }
+
   return server;
 }

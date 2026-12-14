@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ChatMessage } from '../lib/types';
 import { C } from '../lib/theme';
 import { bewerten } from '../lib/api';
+import { ohneMarker, vorlesen } from '../lib/extras';
 
 const WERKZEUG: Record<string, string> = {
   selfpublishbot_info: 'In der Bibliothek nachgeschlagen',
@@ -37,6 +38,23 @@ const md = StyleSheet.create({
   heading3: { fontSize: 16, fontWeight: '800', marginTop: 6 },
   hr: { backgroundColor: C.linie },
 });
+
+// Code-Blöcke mit eigenem Kopieren-Knopf (wie bei Claude)
+function CodeBlock({ code }: { code: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <View style={s.code}>
+      <Text style={s.codeText} selectable>{code.replace(/\n$/, '')}</Text>
+      <Pressable onPress={() => { void Clipboard.setStringAsync(code.replace(/\n$/, '')).then(() => { setOk(true); void Haptics.selectionAsync(); setTimeout(() => setOk(false), 1500); }); }} hitSlop={8} style={s.codeKnopf} accessibilityLabel="Kopieren">
+        <Ionicons name={ok ? 'checkmark' : 'copy-outline'} size={15} color={C.grau} />
+      </Pressable>
+    </View>
+  );
+}
+const regeln = {
+  fence: (node: { key: string; content: string }) => <CodeBlock key={node.key} code={node.content} />,
+  code_block: (node: { key: string; content: string }) => <CodeBlock key={node.key} code={node.content} />,
+};
 
 const oeffnen = (url: string) => {
   void WebBrowser.openBrowserAsync(url, { controlsColor: C.gold, presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
@@ -84,10 +102,10 @@ function useStromTippen(text: string, fertig: boolean, onFertig: () => void, gez
 
 /** Antwort, die gerade entsteht (Streaming) – mit Statuszeile, solange ein Werkzeug läuft */
 export function LiveAntwort({ text, status, fertig, onFertig, gezeigt }: { text: string; status: string; fertig: boolean; onFertig: () => void; gezeigt?: MutableRefObject<number> }) {
-  const sicht = useStromTippen(text, fertig, onFertig, gezeigt);
+  const sicht = useStromTippen(ohneMarker(text), fertig, onFertig, gezeigt);
   return (
     <View style={s.bot}>
-        {sicht ? <Markdown style={md} onLinkPress={oeffnen}>{sicht}</Markdown> : null}
+        {sicht ? <Markdown style={md} rules={regeln} onLinkPress={oeffnen}>{sicht}</Markdown> : null}
         {status ? (
           <View style={s.status}><ActivityIndicator size="small" color={C.grau} /><Text style={s.statusText}>{status}</Text></View>
         ) : !sicht ? <Text style={s.denken}>…</Text> : null}
@@ -107,6 +125,9 @@ function Aktionen({ text, onNeu }: { text: string; onNeu?: () => void }) {
     <View style={s.akt}>
       <Pressable onPress={kopieren} hitSlop={8} style={s.aktKnopf} accessibilityLabel={'Kopieren'}>
         <Ionicons name={kopiert ? 'checkmark' : 'copy-outline'} size={17} color={C.grau} />
+      </Pressable>
+      <Pressable onPress={() => vorlesen(text)} hitSlop={8} style={s.aktKnopf} accessibilityLabel="Vorlesen">
+        <Ionicons name="volume-medium-outline" size={17} color={C.grau} />
       </Pressable>
       {onNeu && (
         <Pressable onPress={onNeu} hitSlop={8} style={s.aktKnopf} accessibilityLabel={'Neu generieren'}>
@@ -142,7 +163,7 @@ export const Nachricht = memo(function Nachricht({ m, onNeu, onBearbeiten }: { m
     <View style={s.bot}>
       {m.content.map((b, i) => {
         if (b.type === 'tool_use') return <View key={i} style={s.tool}><Ionicons name="checkmark-circle" size={15} color={C.gold} /><Text style={s.toolText}>{WERKZEUG[b.name] ?? 'Werkzeug'}</Text></View>;
-        if (b.type === 'text' && b.text.trim()) return <Markdown key={i} style={md} onLinkPress={oeffnen}>{b.text}</Markdown>;
+        if (b.type === 'text' && b.text.trim()) return <Markdown key={i} style={md} rules={regeln} onLinkPress={oeffnen}>{ohneMarker(b.text)}</Markdown>;
         return null;
       })}
       {text ? <Aktionen text={text} onNeu={onNeu} /> : null}
@@ -162,4 +183,7 @@ const s = StyleSheet.create({
   denken: { fontSize: 20, color: C.grau, letterSpacing: 2 },
   akt: { flexDirection: 'row', gap: 4, marginTop: 4, marginLeft: -6 },
   aktKnopf: { width: 32, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  code: { borderRadius: 10, backgroundColor: C.dunkel, padding: 12, paddingRight: 40, marginVertical: 6 },
+  codeText: { fontFamily: 'Menlo', fontSize: 13, color: C.weiss },
+  codeKnopf: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 });
