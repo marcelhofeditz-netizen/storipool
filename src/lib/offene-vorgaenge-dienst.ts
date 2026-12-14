@@ -60,11 +60,11 @@ export async function offeneVorgaengeBearbeiten(jetzt = new Date()): Promise<num
   return n;
 }
 
-async function abgemeldet(userId: string): Promise<boolean> {
+export async function abgemeldet(userId: string): Promise<boolean> {
   const { data } = await createServiceClient().from('spb_mail_abmeldung').select('abgemeldet_at').eq('user_id', userId).maybeSingle();
   return Boolean(data?.abgemeldet_at);
 }
-async function abmeldeUrl(userId: string): Promise<string | null> {
+export async function abmeldeUrl(userId: string): Promise<string | null> {
   const db = createServiceClient();
   await db.from('spb_mail_abmeldung').upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true });
   const { data } = await db.from('spb_mail_abmeldung').select('token').eq('user_id', userId).maybeSingle();

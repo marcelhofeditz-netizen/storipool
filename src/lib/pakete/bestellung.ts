@@ -97,11 +97,22 @@ export async function abschliessen(db: SupabaseClient, sessionId: string): Promi
   // 100-%-Gutschein: Stripe meldet no_payment_required
   if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return { status: 'nicht_bezahlt' };
   const { data: neu } = await db.from('spb_bestellungen').update({ status: 'bezahlt', email: s.customer_details?.email ?? undefined, updated_at: new Date().toISOString() })
-    .eq('id', id).eq('stripe_session', sessionId).eq('status', 'offen').select('produkt, preis_cent, normseiten, buch_id, email, sprache').maybeSingle();
+    .eq('id', id).eq('stripe_session', sessionId).eq('status', 'offen').select('produkt, preis_cent, normseiten, buch_id, email, sprache, user_id').maybeSingle();
   if (neu) {
-    const b = neu as { produkt: Produkt; preis_cent: number; normseiten: number | null; buch_id: string; email: string | null; sprache: string | null };
+    const b = neu as { produkt: Produkt; preis_cent: number; normseiten: number | null; buch_id: string; email: string | null; sprache: string | null; user_id: string };
+    // Hörbuch (Paket Hörbuch/Komplett) automatisch erzeugen – Worker /api/hoerbuch/erzeugen
+    let hoerbuch = '';
+    if (b.produkt === 'hoerbuch' || b.produkt === 'komplett') {
+      try {
+        const { auftragAnlegen } = await import('./hoerbuch-erzeugen');
+        await auftragAnlegen(db, { id, user_id: b.user_id, buch_id: b.buch_id, produkt: b.produkt, email: b.email });
+        hoerbuch = '\n- Hörbuch: wird automatisch erzeugt (Mail an Kunde und dich, sobald fertig); danach Hörprobe im Regal und ggf. Verteilung an Plattformen';
+      } catch (e) {
+        hoerbuch = `\n- Hörbuch: automatischer Start fehlgeschlagen (${e instanceof Error ? e.message.slice(0, 120) : 'Fehler'}) – bitte von Hand anstoßen`;
+      }
+    }
     const name = istPaket(b.produkt) ? `Paket ${PAKETE[b.produkt].name}` : `${LEKTORAT[b.produkt as keyof typeof LEKTORAT].name}${b.sprache ? ` ins ${SPRACHEN[b.sprache] ?? b.sprache}` : ''} (${b.normseiten} Normseiten)`;
-    const todo = istPaket(b.produkt) ? `\n\nTo-do Veröffentlichung:\n- ISBN zuteilen und beim VLB melden\n- Pflichtexemplar an die DNB (E-Book über das Ablieferungsverfahren; Druckausgabe 2 Exemplare)\n- KI-Angabe je Store (z. B. KDP-Fragen zu KI-Inhalten) passend zum Herkunftssiegel\n- Listung Kindle, Apple Books, Tolino${b.produkt !== 'ebook' ? '\n- Hörbuch erzeugen, Kapitelmarken, Verteilung an Plattformen mit KI-Stimmen' : ''}${b.produkt === 'komplett' ? '\n- Druckvorlage, Print on Demand, Hardcover an Autor:in, menschliche Durchsicht' : ''}` : b.produkt === 'uebersetzung' ? '\n\nTo-do: KI-Übersetzung erzeugen, gegenlesen lassen, eigene ISBN für die Ausgabe.' : '\n\nTo-do: an Partner-Lektor:in geben.';
+    const todo = istPaket(b.produkt) ? `\n\nTo-do Veröffentlichung:\n- ISBN zuteilen und beim VLB melden\n- Pflichtexemplar an die DNB (E-Book über das Ablieferungsverfahren; Druckausgabe 2 Exemplare)\n- KI-Angabe je Store (z. B. KDP-Fragen zu KI-Inhalten) passend zum Herkunftssiegel\n- Listung Kindle, Apple Books, Tolino${hoerbuch}${b.produkt === 'komplett' ? '\n- Druckvorlage, Print on Demand, Hardcover an Autor:in, menschliche Durchsicht' : ''}` : b.produkt === 'uebersetzung' ? '\n\nTo-do: KI-Übersetzung erzeugen, gegenlesen lassen, eigene ISBN für die Ausgabe.' : '\n\nTo-do: an Partner-Lektor:in geben.';
     try {
       await mailSenden({ an: [BESTELL_MAIL], von: 'Selfpublishbot <login@offmarketpool.de>', betreff: `Selfpublishbot: neue Bestellung – ${name}`,
         text: `Neue bezahlte Bestellung im Selfpublishbot.\n\nProdukt: ${name}\nBetrag: ${euro(b.preis_cent)}\nKunde: ${b.email ?? 'unbekannt'}\nBuch-ID: ${b.buch_id}\nBestellung: ${id}\n\nStatus in spb_bestellungen auf „in_arbeit“ bzw. „erledigt“ setzen.${todo}` });

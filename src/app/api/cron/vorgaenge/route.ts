@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { createServiceClient } from '@/lib/supabase';
 import { offeneVorgaengeBearbeiten, vorgaengeAbmelden } from '@/lib/offene-vorgaenge-dienst';
+import { erzaehlErinnerungen } from '@/lib/erzaehlen-dienst';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,9 @@ export async function POST(req: Request) {
   const ist = req.headers.get('x-job-key') ?? '';
   const a = Buffer.from(String(soll ?? '')); const b = Buffer.from(ist);
   if (!soll || a.length !== b.length || !timingSafeEqual(a, b)) return json(401, { error: 'nicht berechtigt' });
-  return json(200, { erinnert: await offeneVorgaengeBearbeiten() });
+  const erinnert = await offeneVorgaengeBearbeiten();
+  const erzaehlen = await erzaehlErinnerungen(createServiceClient()).catch(() => -1);
+  return json(200, { erinnert, erzaehlen });
 }
 
 const seite = (titel: string, text: string) => new Response(
