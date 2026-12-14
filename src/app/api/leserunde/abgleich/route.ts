@@ -7,7 +7,12 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-type Kap = { nr: number; titel: string; text: string; audio_start: number | null; audio_genau: boolean | null };
+type Kap = { nr: number; titel: string; text: string; audio_start: number | null; audio_genau: boolean | null; audio_abgleich: { versuche?: number } | null };
+
+/** Kostenbremse (Marcel 13.12.2026): höchstens so viele Sekunden Audio je Aufruf transkribieren (Whisper ≈ 0,006 $/Min.) */
+const MAX_SEK_JE_AUFRUF = 900;
+/** Ein Kapitel, das nach so vielen abgebrochenen Läufen nicht gefunden ist, bekommt die Schätzung – nie endlos neu suchen. */
+const MAX_VERSUCHE = 2;
 
 /**
  * Sucht für jedes Kapitel den Beginn im durchgehenden Hörbuch (Transkript eines Ausschnitts um die Schätzung).
@@ -44,10 +49,12 @@ export async function GET(req: Request) {
   const budget = Math.min(Number(u.searchParams.get('budget') ?? 240), 270) * 1000;
   const fenster = Number(u.searchParams.get('fenster') ?? 150);
   const t0 = Date.now();
-  const { data: ks } = await db.from('spb_lr_kapitel').select('nr,titel,text,audio_start,audio_genau').eq('runde_id', runde.id).order('nr');
+  const { data: ks } = await db.from('spb_lr_kapitel').select('nr,titel,text,audio_start,audio_genau,audio_abgleich').eq('runde_id', runde.id).order('nr');
   const kap = (ks ?? []) as Kap[];
   const w = kap.map((k) => woerter(k.titel).length + woerter(k.text).length);
   const log: unknown[] = [];
+  let transkribiert = 0;
+  const maxSek = Math.min(Number(u.searchParams.get('max_sek') ?? MAX_SEK_JE_AUFRUF), 1800);
 
   for (let i = 0; i < kap.length; i++) {
     const k = kap[i];
@@ -75,8 +82,9 @@ export async function GET(req: Request) {
       let ergebnis: { start: number; score: number; art: string; segment: string | null; fenster: number[] } | null = null;
       let besterScore = 0;
       for (const [a, d, art] of versuche) {
-        if (Date.now() - t0 > budget + 20000) break;
+        if (Date.now() - t0 > budget + 20000 || transkribiert + d > maxSek) break;
         const { mp3, offset } = await clip(a, d);
+        transkribiert += d;
         const { segmente } = await transkribiere(mp3);
         const f = art === 'text' ? findeStart(segmente, k.titel, k.text) : findeTitel(segmente, k.titel);
         besterScore = Math.max(besterScore, f?.score ?? 0);
@@ -86,12 +94,19 @@ export async function GET(req: Request) {
           break;
         }
       }
-      if (!ergebnis && Date.now() - t0 > budget + 20000) break; // nächster Aufruf versucht es erneut
+      const abgebrochen = !ergebnis && (Date.now() - t0 > budget + 20000 || transkribiert >= maxSek);
+      const anzahl = (k.audio_abgleich?.versuche ?? 0) + 1;
+      if (abgebrochen && anzahl < MAX_VERSUCHE) {
+        // Versuch zählen, nächster Aufruf macht einmal weiter – danach gilt die Schätzung
+        await db.from('spb_lr_kapitel').update({ audio_abgleich: { ...(k.audio_abgleich ?? {}), versuche: anzahl } }).eq('runde_id', runde.id).eq('nr', k.nr);
+        log.push({ nr: k.nr, abgebrochen: true, versuche: anzahl });
+        break;
+      }
       const ok = !!ergebnis;
       const start = ergebnis?.start ?? Math.round(est);
       await db.from('spb_lr_kapitel').update({
         audio_start: start, audio_genau: ok,
-        audio_abgleich: { schaetzung: Math.round(est), score: ergebnis?.score ?? besterScore, art: ergebnis?.art ?? 'schaetzung', segment: ergebnis?.segment ?? null, fenster: ergebnis?.fenster ?? null },
+        audio_abgleich: { versuche: anzahl, schaetzung: Math.round(est), score: ergebnis?.score ?? besterScore, art: ergebnis?.art ?? 'schaetzung', segment: ergebnis?.segment ?? null, fenster: ergebnis?.fenster ?? null },
       }).eq('runde_id', runde.id).eq('nr', k.nr);
       kap[i].audio_start = start; kap[i].audio_genau = ok;
       log.push({ nr: k.nr, est: Math.round(est), start, ok, art: ergebnis?.art });
@@ -101,5 +116,5 @@ export async function GET(req: Request) {
     }
   }
   const offen = kap.filter((k) => k.audio_genau === null).length;
-  return Response.json({ offen, log, sek: Math.round((Date.now() - t0) / 1000) });
+  return Response.json({ offen, log, sek: Math.round((Date.now() - t0) / 1000), audio_sek: transkribiert });
 }
