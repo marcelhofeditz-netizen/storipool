@@ -39,3 +39,9 @@ Preise/Abos nur hinter Feature Flag, nichts öffentlich ohne Marcels Ok.
 - **Sofort-Release** nur bei kritischen Fehlern (Absturz, Login kaputt, falsche Zahlen, Daten betroffen) – betroffener Bot einzeln.
 
 - **Stimmenwahl Hörbuch (Marcel 13.12.2026):** Vor dem Kauf von Hörbuch/Komplett wählt der Kunde in der Web-App eine von sechs Stimmen (`src/lib/pakete/stimmen.ts`, Gemini-TTS-IDs mit deutschen Namen) und hört je Stimme eine kurze Probe (`/api/hoerbuch/stimmprobe?stimme=…`, einmal erzeugt, dann aus dem Bucket `hoerbuecher-autoren/stimmproben/`). Gespeichert in `spb_bestellungen.stimme` → `spb_hoerbuch_auftraege.stimme` (Migration 0111); nur Stimmen aus der Liste, sonst Standard Charon („Karl“). Dateien gelöschter Bücher räumt der stündliche `/api/cron/vorgaenge` weg (`verwaisteHoerbuecherLoeschen`, max. 20 Ordner je Lauf).
+
+## Chat wie Claude (Marcel 13.12.2026)
+- **Streaming:** `/api/app/chat` und `/api/web/chat` antworten mit `stream: true` im Body als NDJSON (`src/lib/chat-stream.ts`, `src/lib/chat-antwort.ts`): `text` (Textstück), `werkzeug` (Statuszeile „… läuft“), `runde` (neue Antwortrunde nach Werkzeugen), am Ende `ende` mit denselben Feldern wie die JSON-Antwort bzw. `fehler`. Ohne `stream` bleibt es JSON. Stopp-Knopf bricht den Lauf ab (`signal`).
+- **Anzeige:** ruhig Wort für Wort (ca. 12 Wörter/s, holt bei Rückstand auf), keine halben Markdown-Zeichen, Mitscrollen nur bis der Anfang der Antwort oben steht, „Nach unten“-Pfeil. Antworten ohne Blase über die volle Breite, nur die eigene Nachricht in einer Blase.
+- **Unter jeder Antwort:** Kopieren · Neu generieren (nur die letzte) · Daumen hoch/runter (`POST /api/feedback`, speichert nichts außer einer Log-Zeile mit Bewertung und Quelle).
+- **Markdown:** Tabellen mit rechtsbündigen Zahlen, Überschriften, nummerierte Listen, Code. Neue Chat-Oberflächen (Website, Web-App, App) bekommen alles davon.

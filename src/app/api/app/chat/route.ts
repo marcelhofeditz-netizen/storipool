@@ -1,6 +1,8 @@
 import { authenticate } from '@/lib/session';
 import { APP_SYSTEM, pruefeVerlauf } from '@/lib/app-chat';
 import { chatFehlerText, chatLauf, kiAktiv } from '@/lib/chat-lauf';
+import { streamAntwort } from '@/lib/chat-antwort';
+import { willStream } from '@/lib/chat-stream';
 import { rateLimit } from '@/lib/http';
 
 export const runtime = 'nodejs';
@@ -28,9 +30,13 @@ export async function POST(req: Request) {
   const v = pruefeVerlauf((body as { messages?: unknown } | null)?.messages);
   if (!v.ok) return json(400, { error: v.error });
 
+  const lauf = async (onEreignis?: Parameters<typeof chatLauf>[0]['onEreignis'], signal?: AbortSignal) => {
+    const r = await chatLauf({ session: { ...auth.session, clientKind: 'app' }, messages: v.messages, system: APP_SYSTEM, model: MODEL(), maxTokens: 4096, onEreignis, signal });
+    return { neu: r.neu, antwort: r.antwort, links: r.links };
+  };
+  if (willStream(body)) return streamAntwort(req, lauf, chatFehlerText, 'app-chat');
   try {
-    const r = await chatLauf({ session: { ...auth.session, clientKind: 'app' }, messages: v.messages, system: APP_SYSTEM, model: MODEL(), maxTokens: 4096 });
-    return json(200, { neu: r.neu, antwort: r.antwort, links: r.links });
+    return json(200, await lauf());
   } catch (e) {
     console.error('[app-chat] Fehler', { user: auth.session.userId, error: e instanceof Error ? e.message : String(e) });
     return json(502, { error: chatFehlerText(e) });

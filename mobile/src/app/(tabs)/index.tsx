@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,9 +8,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { chat, fotos, konto, ApiError, type FotoMoment } from '../../lib/api';
+import { chatStream, fotos, konto, Abbruch, ApiError, type FotoMoment } from '../../lib/api';
 import { ladeVerlauf, speichereVerlauf } from '../../lib/speicher';
-import { Nachricht } from '../../components/Nachricht';
+import { LiveAntwort, Nachricht } from '../../components/Nachricht';
 import { Logo } from '../../components/Logo';
 import { Bernd } from '../../components/Bernd';
 import * as SecureStore from 'expo-secure-store';
@@ -41,7 +42,14 @@ export default function Chat() {
   const rahmen = useRef('');
   const [laedt, setLaedt] = useState(false);
   const [denken, setDenken] = useState(0);
-  const [frisch, setFrisch] = useState<ChatMessage | null>(null);
+  // Antwort, die gerade hereinströmt (Streaming wie bei Claude, Marcel 13.12.2026)
+  const [live, setLive] = useState<{ text: string; status: string; fertig: ChatMessage[] | null } | null>(null);
+  const gezeigt = useRef(0);
+  const ctrl = useRef<AbortController | null>(null);
+  // Mitscrollen nur, bis der Anfang der Antwort oben steht; danach in Ruhe lesen. Pfeil zurück ans Ende.
+  const folgen = useRef(false);
+  const scroll = useRef({ y: 0, hoehe: 0, inhalt: 0, liveY: 0 });
+  const [runter, setRunter] = useState(false);
   const liste = useRef<FlatList<ChatMessage>>(null);
   const params = useLocalSearchParams<{ frage?: string }>();
 
@@ -67,26 +75,86 @@ export default function Chat() {
     return () => clearInterval(t);
   }, [laedt]);
 
+  const anfragen = useCallback(async (mitNeu: ChatMessage[], vorher: ChatMessage[], rueckgaengig: () => void) => {
+    setLaedt(true);
+    setVerlauf(mitNeu);
+    setLive({ text: '', status: '', fertig: null });
+    gezeigt.current = 0;
+    folgen.current = true;
+    setTimeout(() => liste.current?.scrollToEnd({ animated: true }), 80);
+    const c = new AbortController(); ctrl.current = c;
+    try {
+      const r = await chatStream(mitNeu, (e) => {
+        setLive((l) => {
+          if (!l) return l;
+          if (e.t === 'text') return { ...l, text: l.text + e.x, status: '' };
+          if (e.t === 'runde') return { ...l, text: '' };
+          return { ...l, status: `${e.titel} …` };
+        });
+      }, c.signal);
+      const fertig = [...mitNeu, ...r.neu];
+      speichereVerlauf(fertig);
+      // Die Live-Anzeige tippt bis zum Ende weiter und übergibt dann an den Verlauf (onLiveFertig)
+      setLive({ text: r.antwort || '', status: '', fertig });
+      void kiHinweisRef.current(fertig);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e) {
+      if (e instanceof Abbruch) {
+        // Stopp: Gezeigtes behalten (sonst stünden im Verlauf zwei Fragen hintereinander)
+        setLive((l) => {
+          const t = (l?.text ?? '').slice(0, gezeigt.current).trim();
+          const fertig: ChatMessage[] = [...mitNeu, { role: 'assistant', content: [{ type: 'text', text: t ? `${t} [abgebrochen]` : '[Antwort abgebrochen]' }] }];
+          setVerlauf(fertig); speichereVerlauf(fertig);
+          return null;
+        });
+      } else {
+        setLive(null); setVerlauf(vorher); rueckgaengig();
+        Alert.alert('Selfpublishbot', e instanceof ApiError ? e.message : 'Da ist etwas schiefgelaufen.');
+      }
+    } finally { setLaedt(false); ctrl.current = null; }
+  }, []);
+
+  const onLiveFertig = useCallback(() => {
+    setLive((l) => {
+      if (l?.fertig) setVerlauf(l.fertig);
+      return l?.fertig ? null : l;
+    });
+  }, []);
+
   const senden = useCallback(async (eingabe?: string) => {
     const t = (eingabe ?? text).trim();
     if (!t || laedt) return;
-    setText(''); setLaedt(true); setFrisch(null);
+    setText('');
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const vorher = verlauf;
+    // Läuft die vorige Antwort noch beim Tippen, gilt ihr fertiger Verlauf
+    const vorher = live?.fertig ?? verlauf;
+    if (live?.fertig) setLive(null);
     const mitNeu: ChatMessage[] = [...vorher, { role: 'user', content: [{ type: 'text', text: t }] }];
-    setVerlauf(mitNeu);
-    try {
-      const r = await chat(mitNeu);
-      const fertig = [...mitNeu, ...r.neu];
-      setFrisch([...r.neu].reverse().find((x) => x.role === 'assistant') ?? null);
-      setVerlauf(fertig); speichereVerlauf(fertig);
-      void kiHinweis(fertig);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (e) {
-      setVerlauf(vorher); setText(t);
-      Alert.alert('Selfpublishbot', e instanceof ApiError ? e.message : 'Da ist etwas schiefgelaufen.');
-    } finally { setLaedt(false); }
-  }, [text, verlauf, laedt]);
+    await anfragen(mitNeu, vorher, () => setText(t));
+  }, [text, verlauf, laedt, live, anfragen]);
+
+  // Letzte Antwort neu erzeugen: alles nach der letzten eigenen Nachricht weg, dieselbe Frage nochmal
+  const neuGenerieren = useCallback(() => {
+    if (laedt) return;
+    const i = verlauf.map((m) => m.role === 'user' && !m.content.every((b) => b.type === 'tool_result')).lastIndexOf(true);
+    if (i < 0) return;
+    void Haptics.selectionAsync();
+    void anfragen(verlauf.slice(0, i + 1), verlauf, () => undefined);
+  }, [verlauf, laedt, anfragen]);
+
+  const stoppen = () => { ctrl.current?.abort(); void Haptics.selectionAsync(); };
+
+  const beimScrollen = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    scroll.current = { ...scroll.current, y: contentOffset.y, inhalt: contentSize.height, hoehe: layoutMeasurement.height };
+    setRunter(contentSize.height - contentOffset.y - layoutMeasurement.height > 150);
+  };
+  const inhaltGeaendert = (_: number, h: number) => {
+    scroll.current.inhalt = h;
+    if (!folgen.current || !live) return;
+    const ziel = Math.min(h - scroll.current.hoehe, scroll.current.liveY - 8);
+    if (ziel > scroll.current.y) liste.current?.scrollToOffset({ offset: ziel, animated: false });
+  };
 
 
   // Einmaliger Hinweis: Wer viel erzählt, arbeitet mit Claude/ChatGPT bequemer weiter
@@ -100,6 +168,8 @@ export default function Chat() {
       { text: 'Zeig mir wie', onPress: () => router.push('/konto') },
     ]);
   };
+  const kiHinweisRef = useRef(kiHinweis);
+  kiHinweisRef.current = kiHinweis;
 
   // Start-Assistent abschließen: Quelle, Art und Länge als erste Nachricht
   const starten = (laenge: [string, string]) => {
@@ -142,13 +212,6 @@ export default function Chat() {
       Alert.alert('Fotos', e instanceof ApiError ? e.message : 'Die Fotos konnten nicht verarbeitet werden.');
     }
   };
-  // Neue Antwort: Anfang oben stehen lassen und in Ruhe lesen, statt beim Tippen ans Ende zu springen (Marcel 13.12.2026)
-  useEffect(() => {
-    if (!frisch) return;
-    const i = verlauf.filter((m) => !(m.role === 'user' && m.content.every((b) => b.type === 'tool_result'))).indexOf(frisch);
-    if (i >= 0) setTimeout(() => liste.current?.scrollToIndex({ index: i, viewPosition: 0, viewOffset: 8, animated: true }), 60);
-  }, [frisch]);
-
   // Frage aus den Tabs Meine Bücher/Regal
   const erledigt = useRef<string | null>(null);
   useEffect(() => {
@@ -157,9 +220,10 @@ export default function Chat() {
 
   const neuerChat = () => Alert.alert('Neuer Chat', 'Den bisherigen Verlauf auf diesem Gerät löschen?', [
     { text: 'Abbrechen', style: 'cancel' },
-    { text: 'Löschen', style: 'destructive', onPress: () => { setVerlauf([]); speichereVerlauf([]); } },
+    { text: 'Löschen', style: 'destructive', onPress: () => { ctrl.current?.abort(); setLive(null); setVerlauf([]); speichereVerlauf([]); } },
   ]);
   const sichtbar = verlauf.filter((m) => !(m.role === 'user' && m.content.every((b) => b.type === 'tool_result')));
+  const letzteAntwort = [...sichtbar].reverse().find((m) => m.role === 'assistant');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.schwarz }} edges={['top']}>
@@ -168,7 +232,7 @@ export default function Chat() {
         {verlauf.length > 0 && <Pressable onPress={neuerChat} hitSlop={12} accessibilityLabel="Neuer Chat"><Ionicons name="create-outline" size={24} color={C.weiss} /></Pressable>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {sichtbar.length === 0 ? (
+        {sichtbar.length === 0 && !live ? (
           <ScrollView contentContainerStyle={s.leer} keyboardShouldPersistTaps="handled">
             <Bernd breite={240} style={{ alignSelf: 'center', marginBottom: 6 }} />
             {schritt === 0 && (<>
@@ -216,15 +280,28 @@ export default function Chat() {
             )}
           </ScrollView>
         ) : (
+          <View style={{ flex: 1 }}>
           <FlatList
             ref={liste} data={sichtbar} keyExtractor={(_, i) => String(i)}
-            renderItem={({ item }) => <Nachricht m={item} tippen={item === frisch} />}
+            renderItem={({ item }) => <Nachricht m={item} onNeu={item === letzteAntwort && !laedt && !live ? neuGenerieren : undefined} />}
             contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
-            onContentSizeChange={() => { if (!frisch) liste.current?.scrollToEnd({ animated: true }); }}
-            onScrollToIndexFailed={() => liste.current?.scrollToEnd({ animated: true })}
-            ListFooterComponent={laedt ? <Text style={s.denken}>{DENKEN[denken]}</Text> : undefined}
+            onScroll={beimScrollen} scrollEventThrottle={64}
+            onScrollBeginDrag={() => { folgen.current = false; }}
+            onContentSizeChange={inhaltGeaendert}
+            onLayout={(e) => { scroll.current.hoehe = e.nativeEvent.layout.height; }}
+            ListFooterComponent={live ? (
+              <View onLayout={(e) => { scroll.current.liveY = e.nativeEvent.layout.y; }}>
+                <LiveAntwort text={live.text} status={live.status || (live.text ? '' : DENKEN[denken])} fertig={!!live.fertig} onFertig={onLiveFertig} gezeigt={gezeigt} />
+              </View>
+            ) : laedt ? <Text style={s.denken}>{DENKEN[denken]}</Text> : undefined}
             keyboardDismissMode="interactive"
           />
+          {runter && (
+            <Pressable style={s.runter} onPress={() => { folgen.current = false; liste.current?.scrollToEnd({ animated: true }); }} accessibilityRole="button" accessibilityLabel="Nach unten">
+              <Ionicons name="arrow-down" size={20} color={C.weiss} />
+            </Pressable>
+          )}
+          </View>
         )}
         <View style={s.eingabe}>
           <TextInput style={s.feld} value={text} onChangeText={setText} placeholder="Es war einmal …" placeholderTextColor="#7A7A7A" multiline maxLength={4000} editable={!laedt} />
@@ -234,9 +311,15 @@ export default function Chat() {
           <Pressable onPress={() => void diktieren()} disabled={laedt} style={[s.rund, hoert && s.hoert]} accessibilityLabel={hoert ? 'Diktat beenden' : 'Nachricht diktieren'}>
             <Ionicons name={hoert ? 'stop' : 'mic-outline'} size={24} color={hoert ? '#FFFFFF' : C.weiss} />
           </Pressable>
-          <Pressable onPress={() => { if (hoert) ExpoSpeechRecognitionModule.stop(); void senden(); }} disabled={laedt || !text.trim()} style={[s.rund, s.senden, (laedt || !text.trim()) && { opacity: 0.35 }]} accessibilityLabel="Senden">
-            <Ionicons name="arrow-up" size={22} color={C.schwarz} />
-          </Pressable>
+          {live && laedt ? (
+            <Pressable onPress={stoppen} style={[s.rund, s.senden]} accessibilityLabel="Stopp">
+              <Ionicons name="stop" size={18} color={C.schwarz} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => { if (hoert) ExpoSpeechRecognitionModule.stop(); void senden(); }} disabled={laedt || !text.trim()} style={[s.rund, s.senden, (laedt || !text.trim()) && { opacity: 0.35 }]} accessibilityLabel="Senden">
+              <Ionicons name="arrow-up" size={22} color={C.schwarz} />
+            </Pressable>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -261,6 +344,7 @@ const s = StyleSheet.create({
   kiTippTitel: { fontSize: 13, color: C.grau },
   kiTippText: { fontSize: 14, color: C.grau, marginTop: 4, lineHeight: 19 },
   denken: { color: C.grau, fontStyle: 'italic', marginVertical: 10 },
+  runter: { position: 'absolute', alignSelf: 'center', bottom: 10, width: 38, height: 38, borderRadius: 19, backgroundColor: C.schwarz, borderWidth: 1, borderColor: C.linie, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   eingabe: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderColor: C.linie },
   feld: { borderRadius: 22, flex: 1, minHeight: 44, maxHeight: 140, borderWidth: 1, borderColor: C.linie, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: C.weiss },
   rund: { borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
