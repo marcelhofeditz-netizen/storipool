@@ -27,3 +27,19 @@ describe('Hörbuch-Plan', () => {
     expect(kapitelDatei('Omas Geschichte: Früher & heute', 4)).toBe('Omas_Geschichte_Fruher_heute_04.mp3');
   });
 });
+
+import { hoerprobeSchneiden, katalogHoerprobe } from '@/lib/pakete/hoerbuch-plan';
+
+describe('Hörprobe', () => {
+  it('schneidet ab dem Frame (ohne Xing) auf die Sekunden nach Bitrate', () => {
+    const mp3 = new Uint8Array(2_000_000);
+    const p = hoerprobeSchneiden(mp3, { start: 10, kbps: 64, laenge: 200, xing: true }, 180);
+    expect(p.length).toBe(64_000 / 8 * 180);
+    expect(p.byteOffset).toBe(210);
+    expect(hoerprobeSchneiden(new Uint8Array(1000), null, 180).length).toBe(1000);
+  });
+  it('Katalog-Eintrag mit Kapiteltitel oder „Der Anfang“', () => {
+    expect(katalogHoerprobe('https://x', 'Kindheit in Hameln')).toEqual({ url: 'https://x', titel: 'Kindheit in Hameln', laenge: 'ca. 3 Min.' });
+    expect(katalogHoerprobe('https://x', null).titel).toBe('Der Anfang');
+  });
+});

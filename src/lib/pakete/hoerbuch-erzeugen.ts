@@ -8,7 +8,8 @@ import { mailSenden } from '../mail';
 import { BOT } from '../partner-config';
 import { sprich, verbinde } from '../leserunde/tts';
 import { BESTELL_MAIL } from './bestellung';
-import { HOERBUCH_ANWEISUNG, kapitelDatei, mitHoerbuch, planeTeile } from './hoerbuch-plan';
+import { HOERBUCH_ANWEISUNG, hoerprobeSchneiden, kapitelDatei, katalogHoerprobe, mitHoerbuch, planeTeile } from './hoerbuch-plan';
+import { ersterFrame } from '../mp3-probe';
 
 export const HB_BUCKET = 'hoerbuecher-autoren';
 
@@ -95,12 +96,30 @@ export async function arbeiten(db: SupabaseClient, n = 8, zeitBudgetMs = 230_000
 }
 
 export const downloadLink = (auftragId: string, token: string) => `${SELFPUBLISHBOT_ORIGIN}/api/hoerbuch/meins?a=${auftragId}&t=${token}`;
+export const hoerprobeLink = (probeToken: string) => `${SELFPUBLISHBOT_ORIGIN}/api/hoerbuch/hoerprobe?p=${probeToken}`;
+
+/** Hörprobe (ca. 3 Min. vom Anfang des ersten Kapitels) erzeugen und ablegen. Liefert den Link oder null. */
+async function hoerprobeErzeugen(db: SupabaseClient, auftragId: string, probeToken: string): Promise<{ link: string; kapitelTitel: string | null } | null> {
+  const { data: k } = await db.from('spb_hoerbuch_kapitel').select('titel, pfad').eq('auftrag_id', auftragId).not('pfad', 'is', null).order('nr').limit(1).maybeSingle();
+  const kap = k as { titel: string | null; pfad: string } | null;
+  if (!kap) return null;
+  const { data: blob } = await db.storage.from(HB_BUCKET).download(kap.pfad);
+  if (!blob) return null;
+  const mp3 = new Uint8Array(await blob.arrayBuffer());
+  const probe = hoerprobeSchneiden(mp3, ersterFrame(mp3));
+  const pfad = `${auftragId}/hoerprobe.mp3`;
+  const { error } = await db.storage.from(HB_BUCKET).upload(pfad, probe.slice(), { contentType: 'audio/mpeg', upsert: true });
+  if (error) return null;
+  await db.from('spb_hoerbuch_auftraege').update({ hoerprobe_pfad: pfad }).eq('id', auftragId);
+  return { link: hoerprobeLink(probeToken), kapitelTitel: kap.titel };
+}
 
 async function fertigMelden(db: SupabaseClient, auftragId: string) {
   const { data } = await db.from('spb_hoerbuch_auftraege').update({ status: 'fertig', fertig_at: new Date().toISOString() })
-    .eq('id', auftragId).eq('status', 'laeuft').select('bestellung_id, buch_id, email, download_token').maybeSingle();
+    .eq('id', auftragId).eq('status', 'laeuft').select('bestellung_id, buch_id, email, download_token, probe_token').maybeSingle();
   if (!data) return;
-  const a = data as { bestellung_id: string; buch_id: string; email: string | null; download_token: string };
+  const a = data as { bestellung_id: string; buch_id: string; email: string | null; download_token: string; probe_token: string };
+  const probe = await hoerprobeErzeugen(db, auftragId, a.probe_token).catch(() => null);
   const { data: best } = await db.from('spb_bestellungen').select('produkt').eq('id', a.bestellung_id).maybeSingle();
   // Paket Hörbuch ist damit geliefert; bei Komplett fehlen noch E-Book und Druck
   if ((best as { produkt?: string } | null)?.produkt === 'hoerbuch') {
@@ -112,13 +131,13 @@ async function fertigMelden(db: SupabaseClient, auftragId: string) {
   if (a.email) {
     try {
       await mailSenden({ an: [a.email], von: BOT.mailVon, betreff: `Dein Hörbuch „${titel.slice(0, 60)}“ ist fertig`,
-        text: `Hallo,\n\ndein Hörbuch ist fertig gesprochen. Hier kannst du alle Kapitel als MP3 anhören und herunterladen – jederzeit wieder, die Download-Links werden bei jedem Öffnen neu erzeugt:\n\n${link}\n\nGesprochen mit einer KI-Stimme. Wenn dir etwas auffällt (Aussprache, ein Name, eine Stelle), antworte einfach auf diese Mail.\n\nViel Freude beim Hören!\nSelfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg` });
+        text: `Hallo,\n\ndein Hörbuch ist fertig gesprochen. Hier kannst du alle Kapitel als MP3 anhören und herunterladen – jederzeit wieder, die Download-Links werden bei jedem Öffnen neu erzeugt:\n\n${link}\n\n${probe ? `Zum Teilen mit Familie und Freunden (z. B. per WhatsApp) gibt es eine Hörprobe – die ersten Minuten, ohne den Rest des Buchs:\n${probe.link}\n\n` : ''}Gesprochen mit einer KI-Stimme. Wenn dir etwas auffällt (Aussprache, ein Name, eine Stelle), antworte einfach auf diese Mail.\n\nViel Freude beim Hören!\nSelfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg` });
       await db.from('spb_hoerbuch_auftraege').update({ mail_at: new Date().toISOString() }).eq('id', auftragId);
     } catch { /* Link steht im Auftrag; Marcel bekommt ihn unten auch */ }
   }
   try {
     await mailSenden({ an: [BESTELL_MAIL], von: BOT.mailVon, betreff: `Selfpublishbot: Hörbuch fertig – „${titel.slice(0, 60)}“`,
-      text: `Das Hörbuch wurde automatisch erzeugt.\n\nBuch: ${titel}\nKunde: ${a.email ?? 'unbekannt'}\nBestellung: ${a.bestellung_id}\nDownload: ${link}\n\nOffen (manuell): Hörprobe im Regal, ggf. Verteilung an Plattformen.` });
+      text: `Das Hörbuch wurde automatisch erzeugt.\n\nBuch: ${titel}\nKunde: ${a.email ?? 'unbekannt'}\nBestellung: ${a.bestellung_id}\nDownload: ${link}\n${probe ? `Hörprobe: ${probe.link}\n\nFürs Regal (nur mit Zustimmung des Autors) in public/regal/katalog.json als \"hoerprobe\":\n${JSON.stringify(katalogHoerprobe(probe.link, probe.kapitelTitel), null, 1)}\n` : '\nHörprobe konnte nicht erzeugt werden.\n'}\nOffen (manuell): Aufnahme ins Regal nach Zustimmung des Autors, ggf. Verteilung an Plattformen.` });
   } catch { /* Komfort */ }
 }
 
@@ -135,8 +154,8 @@ async function fehlerMelden(db: SupabaseClient, auftragId: string, grund: string
 /** Download-Seite: Kapitel mit frischen signierten Links (1 h). */
 export async function downloadSeite(db: SupabaseClient, auftragId: string, token: string) {
   if (!/^[0-9a-f-]{36}$/.test(auftragId) || !/^[0-9a-f]{48}$/.test(token)) return null;
-  const { data } = await db.from('spb_hoerbuch_auftraege').select('id, buch_id, status, download_token, teile_anzahl').eq('id', auftragId).maybeSingle();
-  const a = data as { id: string; buch_id: string; status: string; download_token: string; teile_anzahl: number } | null;
+  const { data } = await db.from('spb_hoerbuch_auftraege').select('id, buch_id, status, download_token, teile_anzahl, hoerprobe_pfad, probe_token').eq('id', auftragId).maybeSingle();
+  const a = data as { id: string; buch_id: string; status: string; download_token: string; teile_anzahl: number; hoerprobe_pfad: string | null; probe_token: string } | null;
   if (!a || a.download_token !== token) return null;
   const { data: buch } = await db.from('spb_buecher').select('titel').eq('id', a.buch_id).maybeSingle();
   const titel = (buch as { titel?: string } | null)?.titel ?? 'Dein Hörbuch';
@@ -147,5 +166,15 @@ export async function downloadSeite(db: SupabaseClient, auftragId: string, token
     const { data: s } = await db.storage.from(HB_BUCKET).createSignedUrl(k.pfad!, 3600, { download: kapitelDatei(titel, k.nr) });
     return { nr: k.nr, titel: k.titel, url: s?.signedUrl ?? null };
   }));
-  return { titel, status: a.status, kapitel: urls, gesamt: liste.length };
+  return { titel, status: a.status, kapitel: urls, gesamt: liste.length, hoerprobe: a.hoerprobe_pfad ? hoerprobeLink(a.probe_token) : null };
+}
+
+/** Öffentliche Hörprobe über den Teilen-Link (nur die ersten Minuten). */
+export async function hoerprobeLaden(db: SupabaseClient, probeToken: string): Promise<Uint8Array | null> {
+  if (!/^[0-9a-f]{32}$/.test(probeToken)) return null;
+  const { data } = await db.from('spb_hoerbuch_auftraege').select('hoerprobe_pfad').eq('probe_token', probeToken).maybeSingle();
+  const pfad = (data as { hoerprobe_pfad: string | null } | null)?.hoerprobe_pfad;
+  if (!pfad) return null;
+  const { data: blob } = await db.storage.from(HB_BUCKET).download(pfad);
+  return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
 }
