@@ -3,6 +3,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { buecher, ApiError } from '../../lib/api';
+import { MeinWeg } from '../../components/MeinWeg';
 import type { Buch } from '../../lib/types';
 import { Knopf } from '../../components/Knopf';
 import { Hinweis, Zeile } from '../../components/Liste';
@@ -27,6 +28,7 @@ export default function MeineBuecher() {
       <ScrollView contentContainerStyle={{ padding: 20 }} refreshControl={<RefreshControl refreshing={laedt} onRefresh={laden} tintColor={C.gold} />}>
         <Text style={eyebrow}>Deine Bibliothek</Text>
         <Text style={[titel, { marginTop: 4, marginBottom: 18 }]}>Meine Bücher</Text>
+        <MeinWeg hier="buecher" />
         {liste && liste.length === 0 && <Hinweis>Noch kein Buch. Erzähl dem Zauberbuch einen Satz – daraus wird dein erstes Kapitel.</Hinweis>}
         {liste?.map((b) => (
           <Pressable key={b.id} onPress={() => weiter(b)} accessibilityRole="button" accessibilityLabel={`${b.titel} weiterschreiben`}>
