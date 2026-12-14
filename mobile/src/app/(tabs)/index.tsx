@@ -11,6 +11,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { chatStream, fotos, konto, Abbruch, ApiError, type FotoMoment } from '../../lib/api';
 import { ladeVerlauf, speichereVerlauf, chats } from '../../lib/speicher';
 import { LiveAntwort, Nachricht } from '../../components/Nachricht';
+import { MeinWeg } from '../../components/MeinWeg';
 import { ChatListe } from '../../components/ChatListe';
 import { Vorschlaege } from '../../components/Vorschlaege';
 import { chatAlsText, stillsein, syncAbgleichen, syncHochladen, syncLoeschen, vorlesen } from '../../lib/extras';
@@ -307,6 +308,7 @@ export default function Chat() {
         {sichtbar.length === 0 && !live ? (
           <ScrollView contentContainerStyle={s.leer} keyboardShouldPersistTaps="handled">
             <Bernd breite={240} style={{ alignSelf: 'center', marginBottom: 6 }} />
+            {schritt === 0 && <MeinWeg hier="chat" />}
             {schritt === 0 && (<>
               <Text style={eyebrow}>{gruss} – Bernd fragt</Text>
               <Text style={[titel, { marginTop: 6 }]}>Worauf soll ich dein Buch bauen?</Text>

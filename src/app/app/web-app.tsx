@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Werkstatt from './werkstatt';
+import WegLeiste from './weg-leiste';
 import { buchseiten, tantiemen } from '@/lib/pakete/tantiemen';
 import GedaechtnisEinstellungen from './gedaechtnis';
 import { ErzaehlPanel, LebensbuchStarten } from './erzaehl-panel';
@@ -132,6 +133,7 @@ export default function WebApp({ email }: { email: string | null }) {
         </nav>
       </div>
       <div className="fbtab" style={{ paddingTop: 10, paddingBottom: 0 }}><p style={{ margin: 0, color: '#6E6E73', fontSize: 14 }}>{TAB_HINWEIS[tab]}</p></div>
+      {tab !== 'konto' && <WegLeiste akzent="#E05BD0" schluessel="spb" hier={tab} gehe={(st) => { if (st.tab) wechseln(st.tab as Tab); else if (st.frage) frage(st.frage); }} />}
       {meldung && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin">{meldung}</div></div>}
       {fehler && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin" style={{ borderColor: '#ff8a8a' }}>{fehler}</div></div>}
 

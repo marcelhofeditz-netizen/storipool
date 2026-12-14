@@ -103,3 +103,6 @@ export async function regal(): Promise<RegalBuch[]> {
   return (await r.json()) as RegalBuch[];
 }
 export const melden = (book_id: string, grund: string) => call<{ gemeldet: boolean }>('/api/web/melden', { method: 'POST', body: JSON.stringify({ book_id, grund }) });
+
+// Weg-Leiste (Marcel 14.12.2026): Ziel, Schritte und Stand vom Server
+export const wegLaden = () => call<{ weg: import('./weg').WegKonfig; arten: string[] }>('/api/weg');
