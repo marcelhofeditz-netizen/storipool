@@ -104,3 +104,41 @@ export function audioTyp(mime: string): string | null {
   if (['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-m4a', 'audio/aac'].includes(m)) return m;
   return null;
 }
+
+// ---------- Erinnerung an die Buch-Besitzerin (Marcel 13.12.2026) ----------
+// Die erzählende Person hat kein Konto und keine Mail – erinnert wird, wer das Buch angelegt hat:
+// „Oma Hilde hat seit 9 Tagen nicht erzählt – schick ihr den Link noch einmal.“
+
+export const ERZAEHL_ERINNERUNG = { ruheTage: 7, abstandTage: 14, max: 3 } as const;
+export interface ErinnerLink { name: string; rolle: Rolle; aktiv: boolean; zuletzt_at: string | null; created_at: string; erinnert: number; erinnert_at: string | null }
+
+const TAG = 86_400_000;
+
+/** Fällig, wenn ein aktiver Erzähler-Link seit 7 Tagen ruht, höchstens alle 14 Tage und höchstens 3-mal. */
+export function erzaehlErinnerungFaellig(l: ErinnerLink, jetzt: Date): boolean {
+  if (!l.aktiv || l.rolle !== 'erzaehler' || l.erinnert >= ERZAEHL_ERINNERUNG.max) return false;
+  const letzte = new Date(l.zuletzt_at ?? l.created_at).getTime();
+  if (jetzt.getTime() - letzte < ERZAEHL_ERINNERUNG.ruheTage * TAG) return false;
+  if (l.erinnert_at && jetzt.getTime() - new Date(l.erinnert_at).getTime() < ERZAEHL_ERINNERUNG.abstandTage * TAG) return false;
+  return true;
+}
+
+/** WhatsApp-Teilen-Link mit kurzer Nachricht und dem Erzähl-Link. */
+export function whatsappLink(name: string, url: string): string {
+  const text = `Hallo ${name}, magst du mir heute wieder ein bisschen aus deinem Leben erzählen? Einfach antippen und auf den großen Knopf drücken: ${url}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+/** Mail-Text an die Buch-Besitzerin – nie Inhalte aus den Erzählungen, nur Name, Stand und Links. */
+export function erzaehlErinnerungMail(e: { name: string; tage: number; antworten: number; url: string; app: string; abmelden: string }): { betreff: string; text: string } {
+  const angefangen = e.antworten > 0;
+  const betreff = angefangen ? `${e.name} hat seit ${e.tage} Tagen nicht erzählt` : `${e.name} hat noch nicht angefangen zu erzählen`;
+  const stand = angefangen
+    ? `${e.name} hat schon ${e.antworten === 1 ? 'eine Antwort' : `${e.antworten} Antworten`} erzählt – seit ${e.tage} Tagen ist es aber still.`
+    : `Der Erzähl-Link für ${e.name} wurde noch nicht genutzt.`;
+  const text = `Hallo,\n\n${stand} Oft hilft eine kleine Erinnerung oder ein Anruf: „Erzähl mir doch heute von …“.\n\n`
+    + `Link noch einmal per WhatsApp schicken:\n${whatsappLink(e.name, e.url)}\n\nOder direkt weitergeben:\n${e.url}\n\n`
+    + (angefangen ? `Aus dem, was schon erzählt ist, kannst du jederzeit Kapitel schreiben lassen:\n${e.app}\n\n` : '')
+    + `Keine Erinnerungen mehr: ${e.abmelden}\n\nSelfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg`;
+  return { betreff, text };
+}

@@ -7,9 +7,12 @@ import { eigenesBuch, kapitelLaden, kapitelSpeichern, rohtextSichern } from './b
 import { beschreiben } from './bildbeschreibung';
 import { jsonAusText, kiJson } from './werkstatt/ki';
 import { sprich } from './leserunde/tts';
+import { mailSenden } from './mail';
+import { BOT } from './partner-config';
+import { abgemeldet, abmeldeUrl } from './offene-vorgaenge-dienst';
 import { TRANSKRIPT_MODELL } from './leserunde/transkript';
 import {
-  KAPITEL_SYSTEM, begruessung, fotoFrage, interviewSystem, interviewUser, naechsteLeitfadenFrage, neuerToken, startFrage,
+  KAPITEL_SYSTEM, begruessung, erzaehlErinnerungFaellig, erzaehlErinnerungMail, fotoFrage, interviewSystem, interviewUser, naechsteLeitfadenFrage, neuerToken, startFrage,
   type Anrede, type Rolle,
 } from './erzaehlen';
 
@@ -214,4 +217,39 @@ export async function vorlesen(db: SupabaseClient, l: Link, was: 'frage' | 'begr
   const r = (reaktion ?? '').slice(0, 300).replace(/[<>]/g, '');
   const text = was === 'begruessung' ? `${z.begruessung} ${z.frage}` : `${r ? `${r} ` : ''}${z.frage}`;
   return sprich(text, BERND_ANWEISUNG, BERND_STIMME);
+}
+
+// ---------- Erinnerung an die Buch-Besitzerin (stündlicher Lauf mit den offenen Vorgängen) ----------
+
+/** Ruhende Erzähler-Links: Buch-Besitzerin bekommt eine Mail mit WhatsApp-Link. Höchstens eine Mail je Nutzerin und Lauf. */
+export async function erzaehlErinnerungen(db: SupabaseClient, jetzt = new Date()): Promise<number> {
+  const grenze = new Date(jetzt.getTime() - 7 * 86_400_000).toISOString();
+  const { data } = await db.from('spb_erzaehl_links')
+    .select('id, buch_id, user_id, token, rolle, name, aktiv, zuletzt_at, created_at, erinnert, erinnert_at')
+    .eq('aktiv', true).eq('rolle', 'erzaehler').lt('erinnert', 3).lte('created_at', grenze).limit(200);
+  type Z = Link & { erinnert: number; erinnert_at: string | null };
+  const faellig = ((data ?? []) as Z[]).filter((l) => erzaehlErinnerungFaellig(l, jetzt));
+  const gesehen = new Set<string>();
+  let n = 0;
+  for (const l of faellig) {
+    if (gesehen.has(l.user_id)) continue;
+    gesehen.add(l.user_id);
+    const { data: buch } = await db.from('spb_buecher').select('status').eq('id', l.buch_id).maybeSingle();
+    if ((buch as { status?: string } | null)?.status === 'eingereicht') continue;
+    if (await abgemeldet(l.user_id)) continue;
+    const { data: u } = await db.auth.admin.getUserById(l.user_id);
+    const email = u?.user?.email;
+    if (!email || !u.user?.email_confirmed_at) continue;
+    const aus = await abmeldeUrl(l.user_id);
+    if (!aus) continue;
+    const { count } = await db.from('spb_erzaehlungen').select('id', { count: 'exact', head: true }).eq('link_id', l.id);
+    const tage = Math.floor((jetzt.getTime() - new Date(l.zuletzt_at ?? l.created_at).getTime()) / 86_400_000);
+    // erst vormerken, dann senden (lieber eine Mail zu wenig als doppelt)
+    const { data: ok } = await db.from('spb_erzaehl_links').update({ erinnert: l.erinnert + 1, erinnert_at: jetzt.toISOString() })
+      .eq('id', l.id).eq('erinnert', l.erinnert).select('id').maybeSingle();
+    if (!ok) continue;
+    const m = erzaehlErinnerungMail({ name: l.name, tage, antworten: count ?? 0, url: erzaehlUrl(l.token), app: `${SELFPUBLISHBOT_ORIGIN}/app#buecher`, abmelden: aus });
+    try { await mailSenden({ an: [email], von: BOT.mailVon, betreff: m.betreff, text: m.text }); n++; } catch { /* nächster Lauf nicht erneut – vorgemerkt */ }
+  }
+  return n;
 }
