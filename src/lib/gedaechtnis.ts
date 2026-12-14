@@ -3,16 +3,16 @@
 // die gespeicherten Daten sofort. Reine Regeln, getestet in src/__tests__/gedaechtnis.test.ts.
 const BOT = { name: 'der Selfpublishbot', slug: 'selfpublishbot' };
 
-export const GEDAECHTNIS_VERSION = 'G1-2026-12-13';
-export const SYNC_VERSION = 'S1-2026-12-13';
+export const GEDAECHTNIS_VERSION = 'G2-2026-12-13';
+export const SYNC_VERSION = 'S2-2026-12-13';
 export const MAX_EINTRAEGE = 60;
 export const MAX_EINTRAG = 300;
 export const MAX_CHATS_SERVER = 100;
 /** ≈ 1,5 MB je Chat (Text-Verlauf; Bilder und PDFs ersetzt der Browser bzw. die App vorher durch Platzhalter) */
 export const MAX_CHAT_BYTES = 1_500_000;
 
-export const GEDAECHTNIS_TEXT = `Gedächtnis einschalten: ${BOT.name} merkt sich Eckdaten, die du im Chat nennst (z. B. wofür du den Bot nutzt oder wie du angesprochen werden willst), und nutzt sie in späteren Chats – in der App, auf der Website und in Claude/ChatGPT. Gespeichert wird nur Text, den du jederzeit im Konto einsehen und einzeln löschen kannst; Ausweis-, Steuer- und Kontonummern werden nie gespeichert. Ausschalten löscht alles sofort.`;
-export const SYNC_TEXT = `Chats auf allen Geräten: Deine Chats werden zusätzlich verschlüsselt übertragen und auf unserem Server in Frankfurt gespeichert, damit du sie auf Handy und Computer siehst. Bilder und PDFs bleiben auf dem Gerät. Ausschalten löscht die Chats auf dem Server sofort; auf deinem Gerät bleiben sie.`;
+export const GEDAECHTNIS_TEXT = `Gedächtnis einschalten: ${BOT.name} merkt sich Eckdaten, die du im Chat nennst (z. B. wofür du den Bot nutzt oder wie du angesprochen werden willst), und nutzt sie in späteren Chats – in der App, auf der Website und in Claude/ChatGPT. Gespeichert wird nur Text, den du jederzeit im Konto einsehen und einzeln löschen kannst; Ausweis-, Steuer- und Kontonummern werden nie gespeichert, Gesundheitsangaben merkt sich der Bot nicht. Die Eckdaten gehen wie deine Nachrichten an unseren KI-Dienstleister (Anthropic, USA), damit die Antwort zu dir passt. Rechtsgrundlage ist diese Einwilligung; du kannst sie jederzeit durch Ausschalten widerrufen – das löscht alles sofort.`;
+export const SYNC_TEXT = `Chats auf allen Geräten: Deine Chats werden zusätzlich verschlüsselt übertragen und auf unserem Server in Frankfurt gespeichert, damit du sie auf Handy und Computer siehst. Bilder und PDFs bleiben auf dem Gerät. Gespeichert wird alles, was im Chat steht – auch besondere Angaben, die du selbst hineinschreibst (z. B. zu Gesundheit); dafür gilt diese Einwilligung ausdrücklich. Du kannst sie jederzeit durch Ausschalten widerrufen. Ausschalten löscht die Chats auf dem Server sofort; auf deinem Gerät bleiben sie.`;
 
 export interface Eintrag { id: string; text: string; erstellt_at: string }
 
@@ -39,7 +39,7 @@ export function gedaechtnisBlock(eintraege: Pick<Eintrag, 'text'>[]): string {
   const liste = eintraege.slice(0, MAX_EINTRAEGE).map((e) => `- ${e.text}`).join('\n');
   return [
     `Gedächtnis (vom Nutzer eingeschaltet): ${liste ? `Das weißt du aus früheren Chats:\n${liste}` : 'Noch nichts gespeichert.'}`,
-    `Nutze diese Eckdaten nur, wo sie die Antwort wirklich verbessern – nicht aufzählen, nicht „ich erinnere mich“ sagen. Nennt der Nutzer etwas Dauerhaftes über sich, das später hilft (Rolle, Ziele, wie er arbeitet, Vorlieben für Antworten), speichere es kurz in seinen Worten mit ${BOT.slug}_gedaechtnis (aktion merken) – ohne Nachfrage, aber nie Gesundheits-, Ausweis-, Steuer- oder Kontodaten, nie Beträge aus Unterlagen und nie etwas über Dritte. Sagt er „vergiss das“, lösche es (aktion vergessen). Widerspricht eine neue Angabe einem Eintrag, ersetze ihn.`,
+    `Nutze diese Eckdaten nur, wo sie die Antwort wirklich verbessern – nicht aufzählen, nicht „ich erinnere mich“ sagen. Nennt der Nutzer etwas Dauerhaftes über sich, das später hilft (Rolle, Ziele, wie er arbeitet, Vorlieben für Antworten), speichere es kurz in seinen Worten mit ${BOT.slug}_gedaechtnis (aktion merken) und erwähne in einem Halbsatz, dass du es dir gemerkt hast – ohne Nachfrage, aber nie Gesundheits-, Ausweis-, Steuer- oder Kontodaten, nie Beträge aus Unterlagen und nie etwas über Dritte. Sagt er „vergiss das“, lösche es (aktion vergessen). Widerspricht eine neue Angabe einem Eintrag, ersetze ihn.`,
   ].join('\n');
 }
 
