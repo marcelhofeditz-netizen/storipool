@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   const lauf = async (onEreignis?: Parameters<typeof chatLauf>[0]['onEreignis'], signal?: AbortSignal) => {
     const r = await chatLauf({ session: { ...auth.session, clientKind: 'app' }, messages: v.messages, system: APP_SYSTEM, model: MODEL(), maxTokens: 4096, onEreignis, signal });
-    return { neu: r.neu, antwort: r.antwort, links: r.links };
+    return { neu: r.neu, antwort: r.antwort, links: r.links, vorschlaege: r.vorschlaege };
   };
   if (willStream(body)) return streamAntwort(req, lauf, chatFehlerText, 'app-chat');
   try {

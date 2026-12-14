@@ -77,6 +77,12 @@
     '.fbc-seite .lst{flex:1;overflow-y:auto;padding:4px 8px 12px}.fbc-seite .grp{padding:10px 8px 4px;font-size:11px;font-weight:600;color:' + GRAU + '}' +
     '.fbc-seite .ein{display:flex;align-items:center;gap:4px;border-radius:10px}.fbc-seite .ein:hover,.fbc-seite .ein.an{background:' + FLAECHE + '}.fbc-seite .ein button{border:0;background:transparent;color:' + TXT + ';cursor:pointer}.fbc-seite .ein .t{flex:1;min-width:0;text-align:left;padding:9px 8px;font:14px Inter,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fbc-seite .ein .x{width:30px;height:30px;border-radius:8px;color:' + GRAU + ';opacity:0}.fbc-seite .ein:hover .x,.fbc-seite .ein.an .x{opacity:1}@media (hover:none){.fbc-seite .ein .x{opacity:1}}.fbc-seite .ein .x svg{width:15px;height:15px}' +
     '.fbc-seite .leer{padding:16px;color:' + GRAU + ';font-size:13px}' +
+    '.fbc-seite .such{margin:4px 12px 6px;height:36px;border:1px solid ' + LINIE + ';border-radius:10px;padding:0 10px;font:14px Inter,-apple-system,sans-serif;background:' + HG + ';color:' + TXT + ';outline:0}.fbc-seite .such:focus{border-color:' + GRAU + '}' +
+    '.fbc-seite .ein .tr{display:block;font-size:12px;color:' + GRAU + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}' +
+    '.fbc-vor{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:12px}.fbc-vor button{border:1px solid ' + LINIE + ';background:' + HG + ';color:' + TXT + ';font:14px Inter,-apple-system,sans-serif;padding:7px 12px;border-radius:12px;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:8px}.fbc-vor button:hover{background:' + FLAECHE + '}.fbc-vor button svg{width:15px;height:15px;color:' + GRAU + ';flex:none}' +
+    '.fbc-menu{position:absolute;top:46px;right:8px;z-index:6;background:' + HG + ';border:1px solid ' + LINIE + ';border-radius:12px;box-shadow:0 8px 28px var(--cs);padding:6px;display:none;min-width:220px}.fbc-menu.an{display:block}.fbc-menu button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:transparent;color:' + TXT + ';font:14px Inter,-apple-system,sans-serif;padding:9px 10px;border-radius:8px;cursor:pointer;text-align:left}.fbc-menu button:hover{background:' + FLAECHE + '}.fbc-menu svg{width:17px;height:17px}' +
+    '.fbc-voice{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:' + TXT + ';display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.fbc-voice:hover{background:' + FLAECHE + '}.fbc-voice svg{width:20px;height:20px}.fbc-voice.an{background:' + TXT + ';color:' + HG + '}' +
+    '.fbc-sprache{display:none;align-items:center;gap:10px;justify-content:center;padding:8px 14px;font-size:14px;color:' + GRAU + '}.fbc-sprache.an{display:flex}.fbc-sprache i{width:10px;height:10px;border-radius:50%;background:' + TXT + ';animation:fbcp 1.2s ease-in-out infinite}.fbc-sprache button{border:1px solid ' + LINIE + ';background:' + HG + ';color:' + TXT + ';border-radius:999px;padding:5px 12px;font:13px Inter,-apple-system,sans-serif;cursor:pointer}@keyframes fbcp{50%{transform:scale(.55);opacity:.5}}' +
     '.fbc-mic .w{display:none;gap:3px;align-items:center;height:20px}.fbc-mic .w i{width:3px;height:6px;border-radius:2px;background:currentColor;animation:fbcw .9s ease-in-out infinite}.fbc-mic .w i:nth-child(2){animation-delay:.15s}.fbc-mic .w i:nth-child(3){animation-delay:.3s}.fbc-mic .w i:nth-child(4){animation-delay:.45s}' +
     '.fbc-mic.an{background:' + TXT + ';color:' + HG + '}.fbc-mic.an svg{display:none}.fbc-mic.an .w{display:inline-flex}' +
     '@keyframes fbcw{0%,100%{height:5px}50%{height:18px}}@keyframes fbcd{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.fbc-mic .w i,.fbc-st i{animation:none;height:12px}}' +
@@ -101,7 +107,7 @@
 
   // ---------- Zustand: mehrere Chats, nur in diesem Browser (Marcel 13.12.2026) ----------
   var MAX_CHATS = 25;
-  var state = { chats: [], chatId: null, verlauf: [], anzeige: [], angemeldet: false, email: null, aktiv: true, busy: false, live: null, ctrl: null, anhang: null, bearbeiten: -1, nochmal: null };
+  var state = { chats: [], chatId: null, verlauf: [], anzeige: [], angemeldet: false, email: null, aktiv: true, busy: false, live: null, ctrl: null, anhang: null, bearbeiten: -1, nochmal: null, sync: false, sprache: false };
   function neueId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function titelVon(anzeige) {
     var u = anzeige.filter(function (m) { return m.rolle === 'u'; })[0];
@@ -141,6 +147,7 @@
     state.chats = andere.sort(function (a, b) { return b.ts - a.ts; }).slice(0, MAX_CHATS);
     schreiben();
     if (seite.classList.contains('an')) listeZeichnen();
+    syncSpaeter(state.chatId);
   }
 
   // ---------- Markdown (klein, sicher) ----------
@@ -214,19 +221,26 @@
     liste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
     neuchat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     zu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    muell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+    muell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+    teilen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 15h8M8 18h5"/></svg>',
+    pfeilr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    stimme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
+    laut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
   };
   root.innerHTML = '' +
     '<div class="fbc fbc2" role="region" aria-label="Selfpublishbot KI-Chat">' +
-      '<div class="fbc-head"><button type="button" class="fbc-ik fbc-chats" aria-label="Deine Chats" title="Deine Chats">' + IK.liste + '</button><p class="fbc-title">Dein Buch im KI-Chat</p><span class="fbc-status" aria-live="polite"><b></b>Ohne Anmeldung</span><button type="button" class="fbc-ik fbc-neu" aria-label="Neuer Chat" title="Neuer Chat">' + IK.neuchat + '</button></div>' +
+      '<div class="fbc-head"><button type="button" class="fbc-ik fbc-chats" aria-label="Deine Chats" title="Deine Chats">' + IK.liste + '</button><p class="fbc-title">Dein Buch im KI-Chat</p><span class="fbc-status" aria-live="polite"><b></b>Ohne Anmeldung</span><button type="button" class="fbc-ik fbc-teilen" aria-label="Chat teilen oder als PDF" title="Teilen oder als PDF">' + IK.teilen + '</button><button type="button" class="fbc-ik fbc-neu" aria-label="Neuer Chat" title="Neuer Chat">' + IK.neuchat + '</button></div>' +
+      '<div class="fbc-menu" role="menu"><button type="button" class="m-text" role="menuitem">' + IK.teilen + 'Als Text teilen oder kopieren</button><button type="button" class="m-pdf" role="menuitem">' + IK.pdf + 'Als PDF speichern oder drucken</button></div>' +
       '<div class="fbc-beta"><b>BETA</b>Ohne Anmeldung kannst du deine Idee besprechen. Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an – die Rechte bleiben bei dir.</div>' +
       '<div class="fbc-start"><h2></h2><p></p></div>' +
       '<div class="fbc-wrap"><div class="fbc-log" aria-live="polite"></div><button class="fbc-runter" type="button" aria-label="Zum Ende des Chats" title="Zum Ende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button></div>' +
       '<div class="fbc-chips"></div>' +
       '<div class="fbc-anh"></div>' +
-      '<form class="fbc-in"><button class="fbc-att" type="button" title="Text hochladen (Word, PDF, TXT) oder Foto" aria-label="Text oder Foto hochladen">+</button><button class="fbc-att fbc-fotos" type="button" title="Eigene Fotos hinzufügen (Momente für dein Buch)" aria-label="Eigene Fotos hinzufügen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></button><input class="fbc-fotodatei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><input class="fbc-file" type="file" accept=".pdf,.csv,.txt,.xlsx,.xlsm,.docx,image/jpeg,image/png,image/webp" hidden><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an Selfpublishbot" maxlength="8000"></textarea><button class="fbc-mic" type="button" title="Sprechen statt tippen" aria-label="Sprechen statt tippen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><path d="M12 17.5V21"/></svg><span class="w"><i></i><i></i><i></i><i></i></span></button><button class="fbc-send" type="submit" aria-label="Senden" title="Senden"></button></form>' +
+      '<div class="fbc-sprache" aria-live="polite"><i></i><span>Sprachmodus</span><button type="button">Beenden</button></div>' +
+      '<form class="fbc-in"><button class="fbc-att" type="button" title="Text hochladen (Word, PDF, TXT) oder Foto" aria-label="Text oder Foto hochladen">+</button><button class="fbc-att fbc-fotos" type="button" title="Eigene Fotos hinzufügen (Momente für dein Buch)" aria-label="Eigene Fotos hinzufügen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></button><input class="fbc-fotodatei" type="file" accept="image/jpeg,image/png,image/heic,image/*" multiple hidden><input class="fbc-file" type="file" accept=".pdf,.csv,.txt,.xlsx,.xlsm,.docx,image/jpeg,image/png,image/webp" hidden><textarea rows="1" placeholder="Erzähl oder schreib hier …" aria-label="Nachricht an Selfpublishbot" maxlength="8000"></textarea><button class="fbc-mic" type="button" title="Sprechen statt tippen" aria-label="Sprechen statt tippen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><path d="M12 17.5V21"/></svg><span class="w"><i></i><i></i><i></i><i></i></span></button><button class="fbc-voice" type="button" title="Sprachmodus: sprechen und vorlesen lassen" aria-label="Sprachmodus">' + IK.stimme + '</button><button class="fbc-send" type="submit" aria-label="Senden" title="Senden"></button></form>' +
       '<div class="fbc-foot"><span>KI-Assistent, keine Rechtsberatung. Ohne Anmeldung gehen Nachrichten nur zur Beantwortung an unseren KI-Dienstleister – wir speichern nichts. Deine Chats bleiben in diesem Browser. <a href="/datenschutz.html">Datenschutz</a></span><span><a class="fbc-login" href="/login?next=/app">Anmelden</a> · <button type="button" class="fbc-clear">Chat löschen</button></span></div>' +
-      '<div class="fbc-seite" aria-hidden="true"><div class="bg"></div><div class="pan" role="dialog" aria-label="Deine Chats"><div class="kopf">Deine Chats<button type="button" class="fbc-ik zu" aria-label="Schließen">' + IK.zu + '</button></div><button type="button" class="neu">' + IK.neuchat + 'Neuer Chat</button><div class="lst"></div></div></div>' +
+      '<div class="fbc-seite" aria-hidden="true"><div class="bg"></div><div class="pan" role="dialog" aria-label="Deine Chats"><div class="kopf">Deine Chats<button type="button" class="fbc-ik zu" aria-label="Schließen">' + IK.zu + '</button></div><button type="button" class="neu">' + IK.neuchat + 'Neuer Chat</button><input class="such" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"><div class="lst"></div></div></div>' +
     '</div>';
   var box = root.querySelector('.fbc');
   var log = root.querySelector('.fbc-log'), chips = root.querySelector('.fbc-chips'), form = root.querySelector('.fbc-in');
@@ -238,6 +252,7 @@
     senden: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
     stopp: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>',
     kopieren: KOPIE,
+    laut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
     neu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>',
     bearbeiten: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
@@ -287,6 +302,7 @@
     var d = document.createElement('div'); d.className = 'fbc-akt';
     var kop = knopf('kopieren', 'Kopieren', function () { kopieren(m.text, kop); });
     d.appendChild(kop);
+    if (window.speechSynthesis) d.appendChild(knopf('laut', 'Vorlesen', function () { vorlesen(m.text); }));
     if (letzte && !state.busy) d.appendChild(knopf('neu', 'Neu generieren', neuGenerieren));
     ['gut', 'schlecht'].forEach(function (w) {
       if (m.bewertung && m.bewertung !== w) return;
@@ -299,7 +315,14 @@
     return d;
   }
   // Während des Tippens keine halben Markdown-Zeichen zeigen (z. B. „###“ vor der Überschrift, halbe Tabellenzeile)
+  // Vorschlags-Zeile [[VORSCHLAEGE: …]] nie zeigen (wird am Ende zu Knöpfen)
+  function ohneMarker(t) {
+    var i = t.lastIndexOf('[['); if (i < 0) return t;
+    var rest = t.slice(i).toUpperCase().replace('Ä', 'AE'), ziel = '[[VORSCHLAEGE:', n = Math.min(rest.length, ziel.length);
+    return rest.slice(0, n) === ziel.slice(0, n) ? t.slice(0, i).replace(/\s+$/, '') : t;
+  }
   function anzeigeText(t) {
+    t = ohneMarker(t);
     var z = t.split('\n'), l = z[z.length - 1];
     if (/^\s*(#{1,6}|[-*•]|\d+[.)]|`{1,3}\w*)\s*$/.test(l) || (/^\s*\|/.test(l) && !/\|\s*$/.test(l))) z.pop();
     t = z.join('\n');
@@ -309,7 +332,7 @@
   }
   function liveInhalt(d, m) {
     var n = state.live && state.live.m === m ? state.live.n : m.text.length;
-    d.innerHTML = md(n < m.text.length ? anzeigeText(m.text.slice(0, n)) : m.text);
+    d.innerHTML = md(n < m.text.length ? anzeigeText(m.text.slice(0, n)) : ohneMarker(m.text));
     if (m.status) { var st = document.createElement('div'); st.className = 'fbc-st'; st.innerHTML = '<i></i>'; st.appendChild(document.createTextNode(m.status)); d.appendChild(st); }
     else if (!n && state.busy) { var t = document.createElement('div'); t.className = 'fbc-typing'; t.innerHTML = '<i></i><i></i><i></i>'; d.appendChild(t); }
   }
@@ -368,6 +391,11 @@
       (m.links || []).forEach(function (l) { var a = document.createElement('a'); a.className = 'fbc-btn'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = l.label; d.appendChild(a); });
       (m.ergebnisse || []).forEach(function (e) { d.appendChild(ergebnisKarte(e)); });
       if (m.text) d.appendChild(aktionen(m, i === letzteA));
+      if (i === letzteA && i === state.anzeige.length - 1 && !state.busy && (m.vorschlaege || []).length) {
+        var vw = document.createElement('div'); vw.className = 'fbc-vor';
+        m.vorschlaege.forEach(function (v) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = IK.pfeilr; b.appendChild(document.createTextNode(v)); b.onclick = function () { senden(v); }; vw.appendChild(b); });
+        d.appendChild(vw);
+      }
       log.appendChild(d);
     });
     chips.innerHTML = '';
@@ -462,9 +490,11 @@
     var idx = state.anzeige.indexOf(lv.m);
     if (idx >= 0 && !lv.m.text && !(lv.m.ergebnisse || []).length) state.anzeige.splice(idx, 1);
     speichern(); zeichnen();
+    if (state.sprache && lv.m.text) vorlesen(lv.m.text, hoeren);
   }
   // Fehler stehen im Chat (nicht als Popup) – mit „Nochmal versuchen“, wenn die Frage verloren ging
   function fehler(text, login, frage) {
+    if (state.sprache) setTimeout(hoeren, 600);
     var links = login ? [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] : [];
     state.nochmal = frage || null;
     state.anzeige.push({ rolle: 'f', text: text || 'Da ist etwas schiefgelaufen.', nochmal: !!frage && !login, links: links });
@@ -481,7 +511,8 @@
     var links = (j.links || []).map(function (u) { return { url: u, label: linkLabel(u) }; });
     if (j.login_noetig) links.push({ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' });
     var erg = Array.isArray(j.ergebnisse) ? j.ergebnisse : [];
-    m.text = j.antwort || 'Erledigt.'; m.links = links; m.ergebnisse = erg; m.status = ''; m.fertig = true;
+    m.text = ohneMarker(j.antwort || 'Erledigt.'); m.links = links; m.ergebnisse = erg; m.status = ''; m.fertig = true;
+    m.vorschlaege = Array.isArray(j.vorschlaege) ? j.vorschlaege.slice(0, 3) : [];
     ergebnisseSpeichern(erg);
   }
   function senden(text, anhang) {
@@ -715,13 +746,23 @@
   }
   function listeZeichnen() {
     var lst = seite.querySelector('.lst'); lst.innerHTML = '';
-    if (!state.chats.length) { var l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Noch keine Chats. Deine Gespräche bleiben nur in diesem Browser.'; lst.appendChild(l); return; }
+    var q = (seite.querySelector('.such').value || '').trim().toLowerCase();
+    if (!state.chats.length) { var l = document.createElement('div'); l.className = 'leer'; l.textContent = state.sync ? 'Noch keine Chats.' : 'Noch keine Chats. Deine Gespräche bleiben nur in diesem Browser.'; lst.appendChild(l); return; }
+    var treffer = function (c) {
+      if (!q) return '';
+      if ((c.titel || '').toLowerCase().indexOf(q) >= 0) return ' ';
+      for (var k = 0; k < c.anzeige.length; k++) { var t = String(c.anzeige[k].text || ''), p = t.toLowerCase().indexOf(q); if (p >= 0) return '…' + t.slice(Math.max(0, p - 20), p + 60).replace(/\s+/g, ' ') + '…'; }
+      return null;
+    };
+    var liste = state.chats.filter(function (c) { return treffer(c) !== null; });
+    if (!liste.length) { var k0 = document.createElement('div'); k0.className = 'leer'; k0.textContent = 'Nichts gefunden.'; lst.appendChild(k0); return; }
     var letzte = '';
-    state.chats.forEach(function (c) {
+    liste.forEach(function (c) {
       var g = gruppe(c.ts);
       if (g !== letzte) { var h = document.createElement('div'); h.className = 'grp'; h.textContent = g; lst.appendChild(h); letzte = g; }
       var e = document.createElement('div'); e.className = 'ein' + (c.id === state.chatId ? ' an' : '');
       var t = document.createElement('button'); t.type = 'button'; t.className = 't'; t.textContent = c.titel || 'Chat'; t.title = c.titel || '';
+      var tr = treffer(c); if (tr && tr !== ' ') { var sp = document.createElement('span'); sp.className = 'tr'; sp.textContent = tr; t.appendChild(sp); }
       t.onclick = function () { chatWechseln(c.id); };
       var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.innerHTML = IK.muell; x.setAttribute('aria-label', 'Chat löschen'); x.title = 'Löschen';
       x.onclick = function () { if (confirm('Diesen Chat löschen?')) chatLoeschen(c.id); };
@@ -740,11 +781,13 @@
     if (id === state.chatId) { vorWechsel(); state.chats = state.chats.filter(function (c) { return c.id !== id; }); state.chatId = neueId(); state.verlauf = []; state.anzeige = []; }
     else state.chats = state.chats.filter(function (c) { return c.id !== id; });
     schreiben(); listeZeichnen(); zeichnen(true);
+    if (state.sync) fetch('/api/chats?id=' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' }).catch(function () { /* später */ });
   }
   root.querySelector('.fbc-chats').addEventListener('click', function () { seiteAuf(!seite.classList.contains('an')); });
   root.querySelector('.fbc-neu').addEventListener('click', neuerChat);
   seite.querySelector('.neu').addEventListener('click', neuerChat);
   seite.querySelector('.zu').addEventListener('click', function () { seiteAuf(false); });
+  seite.querySelector('.such').addEventListener('input', listeZeichnen);
   seite.querySelector('.bg').addEventListener('click', function () { seiteAuf(false); });
   seite.addEventListener('keydown', function (e) { if (e.key === 'Escape') seiteAuf(false); });
   root.querySelector('.fbc-clear').addEventListener('click', function () { if (state.anzeige.length && confirm('Diesen Chat löschen?')) chatLoeschen(state.chatId); });
@@ -760,11 +803,106 @@
     }
   } catch (e) { /* ungültiger Link – einfach leer lassen */ }
 
+  // ---------- Teilen und PDF (wie bei Claude) ----------
+  var menu = root.querySelector('.fbc-menu');
+  function chatAlsText() {
+    var c = state.chats.filter(function (x) { return x.id === state.chatId; })[0];
+    var kopf = (c && c.titel) || titelVon(state.anzeige);
+    return kopf + '\n\n' + state.anzeige.filter(function (m) { return m.rolle !== 'f' && m.text; }).map(function (m) { return (m.rolle === 'u' ? 'Du: ' : 'Bernd: ') + String(m.text).replace(/\n📎[^\n]*$/, ''); }).join('\n\n') + '\n\n– Aus dem Chat mit Bernd (' + location.host.replace(/^www\./, '') + ')';
+  }
+  root.querySelector('.fbc-teilen').addEventListener('click', function (e) { e.stopPropagation(); if (!state.anzeige.length) return; menu.classList.toggle('an'); });
+  document.addEventListener('click', function (e) { if (!menu.contains(e.target)) menu.classList.remove('an'); });
+  menu.querySelector('.m-text').addEventListener('click', function () {
+    menu.classList.remove('an');
+    var t = chatAlsText();
+    if (navigator.share) { navigator.share({ title: t.split('\n')[0], text: t }).catch(function () { /* abgebrochen */ }); return; }
+    kopieren(t, root.querySelector('.fbc-teilen'));
+  });
+  menu.querySelector('.m-pdf').addEventListener('click', function () {
+    menu.classList.remove('an');
+    var c = state.chats.filter(function (x) { return x.id === state.chatId; })[0];
+    var titel = (c && c.titel) || titelVon(state.anzeige);
+    var html = state.anzeige.filter(function (m) { return m.rolle !== 'f' && m.text; }).map(function (m) {
+      return m.rolle === 'u' ? '<div class="u">' + esc(String(m.text).replace(/\n📎[^\n]*$/, '')) + '</div>' : '<div class="a">' + md(m.text) + '</div>';
+    }).join('');
+    var w = window.open('', '_blank'); if (!w) return;
+    w.document.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>' + esc(titel) + '</title><style>body{font:15px/1.55 Inter,-apple-system,Helvetica,Arial,sans-serif;color:#111;max-width:720px;margin:32px auto;padding:0 20px}h1{font-size:20px;margin:0 0 4px}.k{color:#666;font-size:12px;margin-bottom:24px}.u{background:#f2f2f7;border-radius:14px;padding:10px 14px;margin:18px 0 10px auto;max-width:80%;white-space:pre-wrap;width:fit-content}.a{margin:6px 0 14px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left}td.z{text-align:right}pre{background:#f2f2f7;padding:10px;border-radius:8px;white-space:pre-wrap}button,.fbc-tabkopf{display:none!important}a{color:#111}@media print{body{margin:0}}</style></head><body><h1>' + esc(titel) + '</h1><div class="k">Chat mit Bernd · ' + new Date().toLocaleString('de-DE') + ' · ' + esc(location.host.replace(/^www\./, '')) + '</div>' + html + '</body></html>');
+    w.document.close(); w.focus(); setTimeout(function () { try { w.print(); } catch (e) { /* egal */ } }, 300);
+  });
+
+  // ---------- Vorlesen und Sprachmodus (Stimme des Geräts – kostenlos, kein fremder Dienst) ----------
+  function sprechbar(t) { return String(t).replace(/```[\s\S]*?```/g, ' ').replace(/\|[^\n]*\|/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/[#*_`>•]/g, '').replace(/\s+/g, ' ').trim(); }
+  function vorlesen(t, danach) {
+    var ss = window.speechSynthesis; if (!ss) { if (danach) danach(); return; }
+    ss.cancel();
+    var u = new SpeechSynthesisUtterance(sprechbar(t).slice(0, 4000)); u.lang = 'de-DE'; u.rate = 1.05;
+    var de = (ss.getVoices() || []).filter(function (v) { return /^de/i.test(v.lang); })[0]; if (de) u.voice = de;
+    u.onend = function () { if (danach) danach(); }; u.onerror = u.onend;
+    ss.speak(u);
+  }
+  var SR2 = window.SpeechRecognition || window.webkitSpeechRecognition, voice = form.querySelector('.fbc-voice'), sprZeile = root.querySelector('.fbc-sprache'), hoerer = null;
+  function hoeren() {
+    if (!state.sprache || !SR2 || state.busy) return;
+    try { hoerer = new SR2(); } catch (e) { spracheAus(); return; }
+    hoerer.lang = 'de-DE'; hoerer.interimResults = false; hoerer.continuous = false;
+    sprZeile.querySelector('span').textContent = 'Ich höre zu …';
+    hoerer.onresult = function (e) { var t = e.results[0] && e.results[0][0] ? e.results[0][0].transcript : ''; if (t.trim()) { sprZeile.querySelector('span').textContent = 'Ich denke nach …'; senden(t); } };
+    hoerer.onend = function () { hoerer = null; if (state.sprache && !state.busy && !(window.speechSynthesis && window.speechSynthesis.speaking)) setTimeout(hoeren, 400); };
+    hoerer.onerror = function (e) { if (e && e.error === 'not-allowed') spracheAus(); };
+    try { hoerer.start(); } catch (e) { /* läuft schon */ }
+  }
+  function spracheAus() {
+    state.sprache = false; voice.classList.remove('an'); sprZeile.classList.remove('an');
+    if (hoerer) { try { hoerer.abort(); } catch (e) { /* egal */ } hoerer = null; }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+  if (!SR2 || !window.speechSynthesis) voice.parentNode.removeChild(voice);
+  else voice.addEventListener('click', function () {
+    if (state.sprache) { spracheAus(); return; }
+    state.sprache = true; voice.classList.add('an'); sprZeile.classList.add('an'); hoeren();
+  });
+  sprZeile.querySelector('button').addEventListener('click', spracheAus);
+
+  // ---------- Chats auf allen Geräten (nur wenn im Konto eingeschaltet) ----------
+  var syncTimer = {};
+  function syncSpaeter(id) {
+    if (!state.sync || !id) return;
+    clearTimeout(syncTimer[id]);
+    syncTimer[id] = setTimeout(function () {
+      var c = state.chats.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+      fetch('/api/chats', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(c) }).catch(function () { /* später */ });
+    }, 1500);
+  }
+  function syncStart() {
+    fetch('/api/chats', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.sync) return;
+      state.sync = true;
+      var fs = root.querySelector('.fbc-foot span'); if (fs) fs.innerHTML = fs.innerHTML.replace('Deine Chats bleiben in diesem Browser.', 'Deine Chats werden mit deinen anderen Geräten abgeglichen (im Konto ausschaltbar).');
+      var server = j.chats || [], lokal = {};
+      state.chats.forEach(function (c) { lokal[c.id] = c; });
+      var holen = server.filter(function (c) { return !lokal[c.id] || lokal[c.id].ts < c.ts; });
+      var auf = state.chats.filter(function (c) { var s = server.filter(function (x) { return x.id === c.id; })[0]; return !s || s.ts < c.ts; });
+      auf.forEach(function (c) { syncSpaeter(c.id); });
+      return Promise.all(holen.slice(0, 30).map(function (c) {
+        return fetch('/api/chats?id=' + encodeURIComponent(c.id), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+          if (!x || !x.chat) return;
+          state.chats = state.chats.filter(function (y) { return y.id !== x.chat.id; }).concat([x.chat]);
+        });
+      })).then(function () {
+        state.chats.sort(function (a, b) { return b.ts - a.ts; });
+        state.chats = state.chats.slice(0, MAX_CHATS);
+        var aktiv = state.chats.filter(function (c) { return c.id === state.chatId; })[0];
+        if (aktiv && !state.busy && aktiv.anzeige.length !== state.anzeige.length) { chatLaden(aktiv); zeichnen(true); }
+        schreiben(); if (seite.classList.contains('an')) listeZeichnen();
+      });
+    }).catch(function () { /* offline */ });
+  }
+
   laden(); zeichnen(true);
   fetch('/api/web/chat', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
     state.aktiv = j.aktiv !== false; state.angemeldet = !!j.angemeldet; state.email = j.email || null;
     status.innerHTML = '<b></b>' + (state.angemeldet ? 'Angemeldet' + (state.email ? ' · ' + esc(state.email) : '') : 'Ohne Anmeldung');
-    if (state.angemeldet) { var l = root.querySelector('.fbc-login'); if (l) { l.textContent = 'Konto'; l.href = '/app#konto'; } }
+    if (state.angemeldet) { var l = root.querySelector('.fbc-login'); if (l) { l.textContent = 'Konto'; l.href = '/app#konto'; } syncStart(); }
     if (!state.aktiv) { state.anzeige.push({ rolle: 'f', text: 'Der Chat ist gerade nicht verfügbar.' }); }
     zeichnen();
   }).catch(function () { /* offline */ });

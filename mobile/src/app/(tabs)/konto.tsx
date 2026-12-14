@@ -9,6 +9,7 @@ import { LINKS } from '../../lib/config';
 import { allesLoeschen } from '../../lib/speicher';
 import type { KontoInfo } from '../../lib/types';
 import { Knopf } from '../../components/Knopf';
+import { GedaechtnisKarte } from '../../components/GedaechtnisKarte';
 import { C, eyebrow, titel } from '../../lib/theme';
 
 export default function Konto() {
@@ -40,6 +41,8 @@ export default function Konto() {
         <View style={s.adresse}><Text style={s.code} selectable>{adresse}</Text></View>
         <Knopf titel="Adresse kopieren" art="rahmen" onPress={() => void Clipboard.setStringAsync(adresse)} style={{ marginTop: 8 }} />
         <Knopf titel="Anleitung öffnen" art="text" onPress={() => void Linking.openURL(LINKS.connector)} />
+
+        <View style={{ marginTop: 28 }}><GedaechtnisKarte farben={{ hg: C.schwarz, text: C.weiss, grau: C.grau, linie: C.linie, akzent: C.gruen, flaeche: C.dunkel }} titelStil={[eyebrow, { marginBottom: 4 }]} /></View>
 
         <Text style={[eyebrow, s.abschnitt]}>Abmelden & Löschen</Text>
         <Knopf titel="Abmelden" art="rahmen" onPress={() => void abmelden()} />

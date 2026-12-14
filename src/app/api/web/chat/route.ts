@@ -70,7 +70,7 @@ export async function POST(req: Request) {
       ...(u ? {} : { werkzeugFilter: anonymWerkzeug, aufrufSperre: (name: string) => anonymSperre(name) }),
       onEreignis, signal,
     });
-    return { neu: r.neu, antwort: r.antwort, links: r.links, login_noetig: !u && r.gesperrt };
+    return { neu: r.neu, antwort: r.antwort, links: r.links, vorschlaege: r.vorschlaege, login_noetig: !u && r.gesperrt };
   };
   if (willStream(body)) return streamAntwort(req, lauf, chatFehlerText, 'web-chat');
   try {

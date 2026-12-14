@@ -25,7 +25,7 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
   return body;
 }
 
-export interface ChatAntwort { neu: ChatMessage[]; antwort: string; links: string[] }
+export interface ChatAntwort { neu: ChatMessage[]; antwort: string; links: string[]; vorschlaege?: string[] }
 export const chat = (messages: ChatMessage[]) => call<ChatAntwort>('/api/app/chat', { method: 'POST', body: JSON.stringify({ messages }) });
 
 // Streaming wie bei Claude (Marcel 13.12.2026): Text kommt Stück für Stück, dazu welches Werkzeug gerade läuft.

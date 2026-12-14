@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Share, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -12,6 +12,8 @@ import { chatStream, fotos, konto, Abbruch, ApiError, type FotoMoment } from '..
 import { ladeVerlauf, speichereVerlauf, chats } from '../../lib/speicher';
 import { LiveAntwort, Nachricht } from '../../components/Nachricht';
 import { ChatListe } from '../../components/ChatListe';
+import { Vorschlaege } from '../../components/Vorschlaege';
+import { chatAlsText, stillsein, syncAbgleichen, syncHochladen, syncLoeschen, vorlesen } from '../../lib/extras';
 import { Logo } from '../../components/Logo';
 import { Bernd } from '../../components/Bernd';
 import * as SecureStore from 'expo-secure-store';
@@ -57,7 +59,11 @@ export default function Chat() {
   const [chatAktiv, setChatAktiv] = useState(() => chats.aktiv());
   const [bearbeite, setBearbeite] = useState<number | null>(null);
   const [fehler, setFehler] = useState<{ text: string; nochmal?: () => void } | null>(null);
-  const sichern = (m: ChatMessage[]) => { speichereVerlauf(m); setChatListe(chats.liste()); setChatAktiv(chats.aktiv()); };
+  // Teil 3 (Marcel 13.12.2026): Vorschläge nach der Antwort, Sprachmodus, Chats auf allen Geräten
+  const [vorschlaege, setVorschlaege] = useState<string[]>([]);
+  const [sprache, setSprache] = useState<'aus' | 'hoert' | 'denkt' | 'spricht'>('aus');
+  const spracheRef = useRef(false);
+  const sichern = (m: ChatMessage[]) => { speichereVerlauf(m); setChatListe(chats.liste()); setChatAktiv(chats.aktiv()); syncHochladen(chats, chats.aktiv()); };
   const liste = useRef<FlatList<ChatMessage>>(null);
   const params = useLocalSearchParams<{ frage?: string }>();
 
@@ -67,6 +73,37 @@ export default function Chat() {
   useSpeechRecognitionEvent('end', () => setHoert(false));
   useSpeechRecognitionEvent('result', (e) => setText((vorDiktat.current ? vorDiktat.current + ' ' : '') + (e.results[0]?.transcript ?? '')));
   useSpeechRecognitionEvent('error', () => setHoert(false));
+  // Sprachmodus wie bei Claude: zuhören → senden → vorlesen → wieder zuhören (Spracherkennung und Stimme des Geräts)
+  const sendenRef = useRef<(t?: string) => Promise<void>>(async () => undefined);
+  const hoerenRef = useRef<() => void>(() => undefined);
+  const spracheTreffer = useRef(false);
+  useSpeechRecognitionEvent('result', (e) => {
+    if (!spracheRef.current || !e.isFinal) return;
+    const t = (e.results[0]?.transcript ?? '').trim();
+    if (!t) return;
+    spracheTreffer.current = true; setSprache('denkt');
+    try { ExpoSpeechRecognitionModule.stop(); } catch { /* egal */ }
+    setTimeout(() => { setText(''); void sendenRef.current(t); }, 50);
+  });
+  useSpeechRecognitionEvent('end', () => {
+    if (spracheRef.current && !spracheTreffer.current) setTimeout(() => { if (spracheRef.current && !spracheTreffer.current) hoerenRef.current(); }, 500);
+  });
+  hoerenRef.current = () => {
+    if (!spracheRef.current) return;
+    spracheTreffer.current = false; setSprache('hoert');
+    try { ExpoSpeechRecognitionModule.start({ lang: 'de-DE', interimResults: true, continuous: false, addsPunctuation: true }); } catch { spracheRef.current = false; setSprache('aus'); }
+  };
+  const sprachmodus = async () => {
+    if (spracheRef.current) { spracheRef.current = false; setSprache('aus'); stillsein(); try { ExpoSpeechRecognitionModule.abort(); } catch { /* egal */ } return; }
+    const p = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!p.granted) { Alert.alert('Mikrofon', 'Bitte erlaube das Mikrofon in den Einstellungen.'); return; }
+    spracheRef.current = true; void Haptics.selectionAsync(); hoerenRef.current();
+  };
+  // Chats auf allen Geräten (nur wenn im Konto eingeschaltet): beim Start und beim Öffnen der Liste abgleichen
+  useEffect(() => {
+    void syncAbgleichen(chats).then((neu) => { if (neu) { setChatListe(chats.liste()); setChatAktiv(chats.aktiv()); if (!ctrl.current) setVerlauf(chats.lade()); } });
+  }, [listeOffen]);
+
   const diktieren = async () => {
     if (hoert) { ExpoSpeechRecognitionModule.stop(); return; }
     const p = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
@@ -84,7 +121,7 @@ export default function Chat() {
   }, [laedt]);
 
   const anfragen = useCallback(async (mitNeu: ChatMessage[], vorher: ChatMessage[], rueckgaengig: () => void) => {
-    setLaedt(true); setFehler(null);
+    setLaedt(true); setFehler(null); setVorschlaege([]);
     setVerlauf(mitNeu);
     setLive({ text: '', status: '', fertig: null });
     gezeigt.current = 0;
@@ -104,6 +141,7 @@ export default function Chat() {
       sichern(fertig);
       // Die Live-Anzeige tippt bis zum Ende weiter und übergibt dann an den Verlauf (onLiveFertig)
       setLive({ text: r.antwort || '', status: '', fertig });
+      setVorschlaege(Array.isArray(r.vorschlaege) ? r.vorschlaege.slice(0, 3) : []);
       void kiHinweisRef.current(fertig);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
@@ -118,6 +156,7 @@ export default function Chat() {
       } else {
         // Fehler stehen im Chat (wie bei Claude): Frage bleibt, darunter „Nochmal versuchen“
         setLive(null);
+        if (spracheRef.current) setTimeout(() => hoerenRef.current(), 800);
         const meldung = e instanceof ApiError ? e.message : 'Da ist etwas schiefgelaufen.';
         if (e instanceof ApiError && e.status === 401) { setVerlauf(vorher); rueckgaengig(); setFehler({ text: meldung }); }
         else setFehler({ text: meldung, nochmal: () => { void anfragenRef.current(mitNeu, vorher, rueckgaengig); } });
@@ -130,7 +169,7 @@ export default function Chat() {
 
   const onLiveFertig = useCallback(() => {
     setLive((l) => {
-      if (l?.fertig) setVerlauf(l.fertig);
+      if (l?.fertig) setVerlauf(l.fertig); if (spracheRef.current && l?.fertig && l.text) { setSprache('spricht'); vorlesen(l.text, () => hoerenRef.current()); }
       return l?.fertig ? null : l;
     });
   }, []);
@@ -250,15 +289,18 @@ export default function Chat() {
   const zuruecksetzen = () => { ctrl.current?.abort(); setLive(null); setFehler(null); setBearbeite(null); setText(''); };
   const neuerChat = () => { zuruecksetzen(); chats.neu(); setVerlauf([]); chatsAuffrischen(); setListeOffen(false); };
   const chatWaehlen = (id: string) => { zuruecksetzen(); setVerlauf(chats.wechsle(id)); chatsAuffrischen(); setListeOffen(false); setTimeout(() => liste.current?.scrollToEnd({ animated: false }), 60); };
-  const chatLoeschen = (id: string) => { if (id === chatAktiv) { zuruecksetzen(); setVerlauf([]); } chats.loesche(id); chatsAuffrischen(); };
+  const chatLoeschen = (id: string) => { syncLoeschen(id); if (id === chatAktiv) { zuruecksetzen(); setVerlauf([]); } chats.loesche(id); chatsAuffrischen(); };
   const gruss = (() => { const h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
   const sichtbar = verlauf.filter((m) => !(m.role === 'user' && m.content.every((b) => b.type === 'tool_result')));
   const letzteAntwort = [...sichtbar].reverse().find((m) => m.role === 'assistant');
 
+  sendenRef.current = senden;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.schwarz }} edges={['top']}>
       <View style={s.kopf}>
         <Pressable onPress={() => { setChatListe(chats.liste()); setListeOffen(true); }} hitSlop={12} accessibilityLabel={'Deine Chats'}><Ionicons name="menu-outline" size={24} color={C.weiss} /></Pressable><Logo size={28} /><Text style={s.marke}>Selfpublishbot</Text><View style={{ flex: 1 }} />
+        {sichtbar.length > 0 && <Pressable onPress={() => void Share.share({ message: chatAlsText(verlauf, 'Bernd', chatListe.find((c) => c.id === chatAktiv)?.titel ?? 'Chat') })} hitSlop={12} accessibilityLabel="Chat teilen"><Ionicons name="share-outline" size={22} color={C.weiss} /></Pressable>}
+        <Pressable onPress={() => void sprachmodus()} hitSlop={12} accessibilityLabel={sprache === 'aus' ? 'Sprachmodus' : 'Sprachmodus beenden'}><Ionicons name={sprache === 'aus' ? 'headset-outline' : 'headset'} size={22} color={C.weiss} /></Pressable>
         {(verlauf.length > 0 || !!live) && <Pressable onPress={neuerChat} hitSlop={12} accessibilityLabel="Neuer Chat"><Ionicons name="create-outline" size={24} color={C.weiss} /></Pressable>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -328,7 +370,7 @@ export default function Chat() {
                 <Text style={s.fehlerText}>{fehler.text}</Text>
                 {fehler.nochmal && <Pressable onPress={fehler.nochmal} style={s.fehlerKnopf} accessibilityRole="button"><Ionicons name="refresh" size={15} color="#B3261E" /><Text style={s.fehlerKnopfText}>Nochmal versuchen</Text></Pressable>}
               </View>
-            ) : laedt ? <Text style={s.denken}>{DENKEN[denken]}</Text> : undefined}
+            ) : laedt ? <Text style={s.denken}>{DENKEN[denken]}</Text> : (vorschlaege.length > 0 && !laedt ? <Vorschlaege liste={vorschlaege} waehlen={(t) => void senden(t)} farben={{ text: C.weiss, grau: C.grau, linie: C.linie }} /> : undefined)}
             keyboardDismissMode="interactive"
           />
           {runter && (
@@ -344,6 +386,12 @@ export default function Chat() {
             <Text style={s.bearbeitenText}>Nachricht bearbeiten</Text>
             <Pressable onPress={() => { setBearbeite(null); setText(''); }} hitSlop={10} accessibilityLabel={'Abbrechen'}><Ionicons name="close-circle" size={18} color={C.grau} /></Pressable>
           </View>
+        )}
+        {sprache !== 'aus' && (
+          <Pressable onPress={() => void sprachmodus()} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8 }} accessibilityRole="button">
+            <Ionicons name="headset" size={16} color={C.weiss} />
+            <Text style={{ color: C.weiss, fontSize: 14 }}>{sprache === 'hoert' ? 'Ich höre zu … (tippen zum Beenden)' : sprache === 'denkt' ? 'Ich denke nach …' : 'Ich lese vor …'}</Text>
+          </Pressable>
         )}
         <View style={s.eingabe}>
           <TextInput style={s.feld} value={text} onChangeText={setText} placeholder="Es war einmal …" placeholderTextColor="#7A7A7A" multiline maxLength={4000} editable={!laedt} />
@@ -364,7 +412,7 @@ export default function Chat() {
           )}
         </View>
       </KeyboardAvoidingView>
-      <ChatListe offen={listeOffen} chats={chatListe} aktiv={chatAktiv} farben={{ hg: C.schwarz, text: C.weiss, grau: C.grau, linie: C.linie, flaeche: C.dunkel }} schliessen={() => setListeOffen(false)} waehlen={chatWaehlen} neu={neuerChat} loeschen={chatLoeschen} />
+      <ChatListe offen={listeOffen} chats={chatListe} aktiv={chatAktiv} farben={{ hg: C.schwarz, text: C.weiss, grau: C.grau, linie: C.linie, flaeche: C.dunkel }} schliessen={() => setListeOffen(false)} waehlen={chatWaehlen} neu={neuerChat} loeschen={chatLoeschen} suche={chats.suche} />
     </SafeAreaView>
   );
 }
