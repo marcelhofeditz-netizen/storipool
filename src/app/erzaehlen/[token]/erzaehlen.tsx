@@ -237,7 +237,7 @@ export default function Erzaehlen({ token }: { token: string }) {
           <button className="k voll" onClick={() => setPhase('bereit')}>Doch noch weitererzählen</button>
         </>
       )}
-      <p className="hinweis" style={{ fontSize: 14, marginTop: 40 }}>Aufnahmen werden nur in Text umgewandelt und nicht gespeichert. Fotos werden nur angeschaut, nicht gespeichert. Selfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg · <a href="/datenschutz.html">Datenschutz</a></p>
+      <p className="hinweis" style={{ fontSize: 14, marginTop: 40 }}>Aufnahmen werden nur in Text umgewandelt und nicht gespeichert. Fotos werden nur angeschaut, nicht gespeichert. Was du erzählst, wird als Text im Buch gespeichert, das für dich angelegt wurde – du kannst jederzeit aufhören oder die Löschung verlangen. Selfpublishbot · Dr. Hofeditz Real Estate GmbH, Hamburg · <a href="/datenschutz.html#erzaehlen">Datenschutz</a></p>
     </div>
   );
 }
