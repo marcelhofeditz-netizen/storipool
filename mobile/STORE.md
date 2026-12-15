@@ -59,3 +59,5 @@ Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_
 • Sprachmodus: sprechen statt tippen, Antworten vorlesen lassen
 
 iOS-Eintrag und Einreichung laufen über den Hub im Repo finanzenbot (`store-hub/selfpublishbot`).
+
+Stand 15.12.2026: Android 1.3.3 (12) an Google Play übergeben; iOS-Build 1.3.3 (12) wird erneut an App Store Connect übergeben.
