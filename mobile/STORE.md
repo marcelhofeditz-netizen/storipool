@@ -52,3 +52,10 @@ Actions → „Selfpublishbot-App bauen“ (Repo-Secrets `EXPO_TOKEN`, `ASC_API_
 - iOS 1.3.0 (8) zur Prüfung eingereicht; App-Datenschutz um „Audiodaten“ ergänzt (verknüpft, App-Funktion, kein Tracking).
 - Android: erster Produktions-Release 1.3.0 (8), Länder Deutschland, Österreich, Schweiz; Datensicherheit um „Sprach- oder Tonaufnahmen“ ergänzt. Bundle 1.3.0 per Browser hochgeladen. Seit 06.12.2026 automatisch: [play] reicht den neuesten Build per EAS Submit in die Produktion ein (Play-Schlüssel play-publisher@offmarketpool-512315 in den Expo-Credentials).
 - Prüfkonto bekommt beim ersten Öffnen der Werkstatt automatisch ein Demo-Manuskript (src/lib/werkstatt/demo.ts).
+
+## Was ist neu – Version 1.3.3 (Sammel-Release 15.12.2026)
+• Oma-Modus im Chat: Lass dir einen Erzähl-Link für Oma oder Opa geben – sie erzählen ohne Konto, Bernd liest die Fragen vor, die Antworten landen in deinem Buch
+• Chat wie bei Claude: Antworten erscheinen Wort für Wort, mehrere Chats, eigene Nachricht bearbeiten, Vorschläge zum Antippen
+• Sprachmodus: sprechen statt tippen, Antworten vorlesen lassen
+
+iOS-Eintrag und Einreichung laufen über den Hub im Repo finanzenbot (`store-hub/selfpublishbot`).
