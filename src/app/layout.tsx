@@ -20,6 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a> · <a href="/bibliotheksordnung.html">Bibliotheksordnung</a>
         </footer>
         <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
+        <Script src="https://www.vibe-league.com/t.js" strategy="afterInteractive" />
         <Analytics />
       </body>
     </html>
