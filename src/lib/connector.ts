@@ -95,7 +95,7 @@ export function buildServer(s: ConnectorSession): McpServer {
     title: 'Selfpublishbot: Kapitel speichern',
     description: 'Speichert ein Kapitel (Nummer, Titel, Text). Eine neue Fassung mit derselben Nummer ersetzt die alte.',
     inputSchema: { buch_id: buchId, nr: z.number().int().min(0).max(500), titel: z.string().max(200).optional(), text: z.string().max(200_000) },
-    annotations: rw('Selfpublishbot: Kapitel speichern'),
+    annotations: { title: 'Selfpublishbot: Kapitel speichern', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   }, async (a) => lauf('selfpublishbot_kapitel_speichern', { buch_id: a.buch_id, nr: a.nr }, (u) => kapitelSpeichern(db(), u, a.buch_id, a)));
 
   server.registerTool('selfpublishbot_buch_lesen', {
@@ -126,7 +126,7 @@ export function buildServer(s: ConnectorSession): McpServer {
     title: 'Selfpublishbot: Buch einreichen',
     description: 'Prüft das Siegel ein letztes Mal und reicht das Buch bei der Bibliothek ein (Leseprobe im Regal). Nur nach ausdrücklicher Bestätigung des Autors mit bestaetigt: true.',
     inputSchema: { buch_id: buchId, selbstauskunft: z.enum(SELBSTAUSKUNFT).optional(), bestaetigt: z.boolean().describe('true erst nach ausdrücklicher Bestätigung') },
-    annotations: { title: 'Selfpublishbot: Einreichen', readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    annotations: { title: 'Selfpublishbot: Einreichen', readOnlyHint: false, destructiveHint: true, openWorldHint: true },
   }, async (a) => {
     if (!a.bestaetigt) return fehler('Erst nach ausdrücklicher Bestätigung des Autors (bestaetigt: true).');
     return lauf('selfpublishbot_buch_einreichen', { buch_id: a.buch_id }, async (u) => {
@@ -136,7 +136,7 @@ export function buildServer(s: ConnectorSession): McpServer {
     });
   });
 
-  server.registerTool('selfpublishbot_familie', {
+  if (s.clientKind !== 'chatgpt') server.registerTool('selfpublishbot_familie', {
     title: 'Selfpublishbot: Geschwister-Bots',
     description: `Bot-Familie der Dr. Hofeditz Real Estate GmbH. aktion "pakete": Geschwister-Bots je Thema (${THEMEN_PAKETE.map((p) => p.id).join(', ')}) mit Website und Connector-Adresse. aktion "uebergabe": Link, der eine kurze, vom Nutzer bestätigte Zusammenfassung (ohne Namen, Kontakt-, Bank- oder Steuerdaten, höchstens ${UEBERGABE_MAX} Zeichen) an einen Geschwister-Bot übergibt; ohne bestaetigt nur Vorschau. Nichts wird gespeichert.`,
     inputSchema: {
@@ -311,7 +311,7 @@ export function buildServer(s: ConnectorSession): McpServer {
     title: 'Selfpublishbot: Abschnitt bewusst freigeben',
     description: 'Gibt eine Fassung als finale Autorenfassung frei. NUR wenn der Autor ausdrücklich „freigeben“ sagt – beiläufige Zustimmung („passt“, „ok“) ist keine Freigabe; im Zweifel nachfragen. Im Verlagsmodus verhindern harte Prüfbefunde die Freigabe.',
     inputSchema: { abschnitt_id: abschnittId, fassung_id: z.string().uuid(), bestaetigt: z.boolean().describe('true erst nach ausdrücklichem „freigeben“ des Autors') },
-    annotations: { title: 'Selfpublishbot: Freigeben', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    annotations: { title: 'Selfpublishbot: Freigeben', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   }, async (a) => lauf('selfpublishbot_werkstatt_freigeben', { abschnitt_id: a.abschnitt_id }, (u) => abschnittFreigeben(db(), u, a.abschnitt_id, a.fassung_id, a.bestaetigt)));
 
   server.registerTool('selfpublishbot_verlage', {
@@ -336,7 +336,7 @@ export function buildServer(s: ConnectorSession): McpServer {
     return verlageStand(u, a.buch_id);
   }));
 
-  if (s.email) partnerbereichRegistrieren(server, s, { text, fehler, protokoll: (tool, ok, args) => protokoll(s, tool, ok, args) });
+  if (s.email && s.clientKind !== 'chatgpt') partnerbereichRegistrieren(server, s, { text, fehler, protokoll: (tool, ok, args) => protokoll(s, tool, ok, args) });
   if (s.userId) {
     // Gedächtnis (Marcel 13.12.2026): nur wenn der Nutzer es im Konto eingeschaltet hat; Protokoll ohne Inhalte
     server.registerTool('selfpublishbot_gedaechtnis', {
@@ -348,7 +348,7 @@ export function buildServer(s: ConnectorSession): McpServer {
         id: z.string().uuid().optional(),
         ersetzt: z.string().uuid().optional(),
       },
-      annotations: { title: `Selfpublishbot: Gedächtnis`, readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { title: `Selfpublishbot: Gedächtnis`, readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     }, async (args) => {
       const o = await optionenLaden(s.userId);
       if (!o.gedaechtnis) return text({ an: false, hinweis: `Das Gedächtnis ist aus. Der Nutzer kann es unter https://www.selfpublishbot.de/app#konto selbst einschalten.` });

@@ -37,7 +37,7 @@ export function partnerbereichRegistrieren(server: McpServer, s: ConnectorSessio
       datei_id: z.string().uuid().optional(), freigabe_id: z.string().uuid().optional(), nachricht: z.string().max(1500).optional(),
       einladen: z.boolean().optional(), bestaetigt: z.boolean().optional(), persoenlich: z.string().max(600).optional(), erlaubnis: z.string().max(200).optional(),
     },
-    annotations: { title: `${BOT.name}: Partnerbereich`, readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    annotations: { title: `${BOT.name}: Partnerbereich`, readOnlyHint: false, destructiveHint: true, openWorldHint: true },
   }, async (a) => {
     try {
       const nurAdmin = ['liste', 'anlegen', 'einladen', 'freischalten', 'sperren'].includes(a.aktion);
