@@ -5,6 +5,7 @@ import WegLeiste from './weg-leiste';
 import { buchseiten, tantiemen } from '@/lib/pakete/tantiemen';
 import GedaechtnisEinstellungen from './gedaechtnis';
 import { ErzaehlPanel, LebensbuchStarten } from './erzaehl-panel';
+import { schaufensterInstallieren } from './schaufenster-shim';
 
 type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
 interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; updated_at: string }
@@ -35,7 +36,9 @@ const SIEGEL: Record<string, string> = { eigene_worte: 'Eigene Worte · KI als H
 const STATUS: Record<string, string> = { entwurf: 'Entwurf', eingereicht: 'Eingereicht', veroeffentlicht: 'Im Regal', gesperrt: 'Gesperrt' };
 const MCP = 'https://www.selfpublishbot.de/mcp';
 
-export default function WebApp({ email }: { email: string | null }) {
+export default function WebApp({ email, schaufenster }: { email: string | null; schaufenster?: Record<string, unknown> }) {
+  // Schaufenster: Beispieldaten statt Konto – vor dem ersten Rendern der Kinder, damit deren Abrufe schon passen
+  if (schaufenster) schaufensterInstallieren(schaufenster);
   const [tab, setTab] = useState<Tab>('chat');
   const [buecher, setBuecher] = useState<Buch[] | null>(null);
   const [offen, setOffen] = useState<string | null>(null);
@@ -132,6 +135,7 @@ export default function WebApp({ email }: { email: string | null }) {
           ))}
         </nav>
       </div>
+      {schaufenster && <div className="fbtab" style={{ paddingTop: 10, paddingBottom: 0 }}><div className="fbhin" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><span style={{ flex: '1 1 220px' }}>Schaufenster mit einem Beispielbuch – schau dich um, der Chat mit Bernd ist echt.</span><a className="fbbtn" href="/login?next=/app">Kostenlos loslegen</a></div></div>}
       <div className="fbtab" style={{ paddingTop: 10, paddingBottom: 0 }}><p style={{ margin: 0, color: '#6E6E73', fontSize: 14 }}>{TAB_HINWEIS[tab]}</p></div>
       {tab !== 'konto' && <WegLeiste akzent="#E05BD0" schluessel="spb" hier={tab} gehe={(st) => { if (st.tab) wechseln(st.tab as Tab); else if (st.frage) frage(st.frage); }} />}
       {meldung && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin">{meldung}</div></div>}
@@ -204,7 +208,7 @@ export default function WebApp({ email }: { email: string | null }) {
                       <div style={{ marginTop: 18 }}>
                         <h2>Bereit machen</h2>
                         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                          <a className="fbbtn ghost" href={`/api/web/vorschau?buch=${encodeURIComponent(b.id)}`} target="_blank" rel="noopener">Buchvorschau (PDF)</a>
+                          {!schaufenster && <a className="fbbtn ghost" href={`/api/web/vorschau?buch=${encodeURIComponent(b.id)}`} target="_blank" rel="noopener">Buchvorschau (PDF)</a>}
                           <button className="fbbtn ghost" disabled={kitLaeuft === b.id} onClick={() => kitErstellen(b.id)}>{kitLaeuft === b.id ? 'Bernd schreibt … (bis 1 Min.)' : kits[b.id] ? 'Launch-Kit neu erstellen' : 'Launch-Kit erstellen'}</button>
                           {kits[b.id] && <a className="fbbtn ghost" href={`/api/web/launch?buch=${encodeURIComponent(b.id)}&format=md`}>Launch-Kit herunterladen</a>}
                         </div>
@@ -248,7 +252,7 @@ export default function WebApp({ email }: { email: string | null }) {
 
       {tab === 'konto' && (
         <div className="fbtab">
-          <h2>Angemeldet</h2>
+          <h2>{schaufenster ? 'Schaufenster' : 'Angemeldet'}</h2>
           <p>{konto?.email ?? email}</p>
           <h2 id="ki-verbinden">In Claude oder ChatGPT schreiben</h2>
           {konto?.connector.verbunden.length ? <p>Verbunden ✓ ({konto.connector.verbunden.map((k) => (k === 'claude' ? 'Claude' : 'ChatGPT')).join(', ')})</p> : null}
@@ -257,11 +261,12 @@ export default function WebApp({ email }: { email: string | null }) {
           <h2>Pakete</h2>
           <p>Schreiben ist kostenlos. E-Book, Hörbuch und gedrucktes Buch findest du auf der <a href="/preise.html" style={{ color: 'var(--g)' }}>Preisseite</a>.</p>
           <GedaechtnisEinstellungen />
+          {schaufenster ? <div style={{ marginTop: 18 }}><a className="fbbtn" href="/login?next=/app">Kostenlos anmelden</a></div> : <>
           <h2>Abmelden & Löschen</h2>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <a className="fbbtn ghost" href="/auth/logout">Abmelden</a>
             <button className="fbbtn rot" onClick={loeschen}>Konto löschen</button>
-          </div>
+          </div></>}
         </div>
       )}
     </div>

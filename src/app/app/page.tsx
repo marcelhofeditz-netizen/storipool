@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { cookieNutzer } from '@/lib/web-nutzer';
+import { paketeAktiv } from '@/lib/pakete/preis';
+import { SCHAUFENSTER_EMAIL, istSchaufenster, schaufensterDaten } from '@/lib/schaufenster';
 import WebApp from './web-app';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Selfpublishbot', robots: { index: false, follow: false } };
 
-/** Web-App: gleiche Funktionen wie die App (Schreiben · Meine Bücher · Konto). Nur mit Login. */
-export default async function AppPage() {
+/** Web-App: gleiche Funktionen wie die App (Schreiben · Meine Bücher · Konto). Mit Login – oder als Schaufenster
+ *  (?schaufenster=1) ohne Login mit einem Beispielbuch; dort ist nur Schauen und der anonyme Chat möglich. */
+export default async function AppPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const u = await cookieNutzer();
-  if (!u) redirect('/login?next=/app');
-  return <WebApp email={u.email} />;
+  if (u) return <WebApp email={u.email} />;
+  if (istSchaufenster((await searchParams).schaufenster)) return <WebApp email={SCHAUFENSTER_EMAIL} schaufenster={schaufensterDaten({ paketeAktiv: paketeAktiv() })} />;
+  redirect('/login?next=/app');
 }
