@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { cookies, headers } from 'next/headers';
 import { createClient } from '@/lib/supabase';
 import { safeNext } from '@/lib/redirect';
-import { AGB_STAND, AGB_VERSION } from '@/lib/rechtstexte';
 import { aktiveAnbieter, anbieterFuer } from '@/lib/anbieter';
 import { AnbieterKnoepfe } from './anbieter-knoepfe';
 
@@ -76,8 +75,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </>
             ) : null}
           </form>
-          <p className="muted" style={{ fontSize: 12, marginTop: 18 }}>Mit der Anmeldung akzeptierst du die <a href="/agb" target="_blank" rel="noopener">AGB</a> (Version {AGB_VERSION}, Stand {AGB_STAND}). Wie wir deine Daten verarbeiten, steht in der <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>. An deine E-Mail-Adresse schicken wir gelegentlich Tipps und Erinnerungen zu diesem Dienst. Du kannst dem jederzeit widersprechen – per Klick in jeder Mail oder per E-Mail; dabei entstehen nur die üblichen Übermittlungskosten.</p>
-          <p className="muted" style={{ fontSize: 12 }}>Mit der Anmeldung entsteht ein Selfpublishbot-Konto. Gespeichert werden E-Mail, deine Bücher mit Kapiteln und die Rohtexte für das Herkunftssiegel. Deine Bücher sind privat, bis du sie einreichst. Server in Frankfurt.</p>
+          <p className="muted" style={{ fontSize: 12, marginTop: 18 }}>Mit der Anmeldung akzeptierst du die <a href="/agb" target="_blank" rel="noopener">AGB</a>. Infos zu deinen Daten: <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>. Wir schicken dir gelegentlich Tipps und Erinnerungen zum Selfpublishbot. Du kannst jederzeit widersprechen, es entstehen nur die üblichen Übermittlungskosten.</p>
         </>
       )}
     </>
