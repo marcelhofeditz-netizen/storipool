@@ -36,8 +36,7 @@ export async function POST(req: Request) {
   if (schritt === 'senden') {
     const email = String(form.get('email') ?? '').trim().toLowerCase();
     if (!EMAIL_RE.test(email) || email.length > 200) return go(req, `/login?fehler=email&${q}`);
-    // AGB + Datenschutz: Zustimmung vor der Registrierung (gespeichert mit Version nach erfolgreichem Code)
-    if (String(form.get('zustimmung') ?? '') !== '1') return go(req, `/login?fehler=zustimmung&${q}`);
+    // Kein AGB-Haken (Marcel 22.12.2026): Der Hinweis steht direkt am Knopf, die Fassung wird nach dem Code gespeichert
     store.set(ZUSTIMMUNG, '1', { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 900, path: '/' });
     // App-Store-/Play-Prüfer: kein Mailversand, fester Code aus der Umgebung
     if (reviewZugang(email, null, process.env.SELFPUBLISHBOT_REVIEW_LOGIN).istReview) {
