@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase';
 import { safeNext } from '@/lib/redirect';
+import { nachLogin } from '@/lib/verbinden-dienst';
 import { reviewZugang } from '@/lib/review-login';
 import { createServiceClient } from '@/lib/supabase';
 import { zustimmungSpeichern } from '@/lib/zustimmung';
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
     }
     store.delete(PENDING);
     await zustimmungNachLogin();
-    return go(req, next);
+    return go(req, await nachLogin(next));
   }
 
   // neu: andere E-Mail / neuen Code

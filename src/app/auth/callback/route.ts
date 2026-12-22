@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase';
 import { requestOrigin } from '@/lib/http';
 import { safeNext } from '@/lib/redirect';
+import { nachLogin } from '@/lib/verbinden-dienst';
 import { zustimmungSpeichern } from '@/lib/zustimmung';
 import { ANBIETER_NEXT_COOKIE } from '@/lib/anbieter';
 
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
         store.delete('fb_login_zustimmung');
         if (data.user) await zustimmungSpeichern(data.user.id, next);
       }
-      return NextResponse.redirect(`${origin}${next}`);
+      return NextResponse.redirect(`${origin}${await nachLogin(next)}`);
     }
     console.warn('[login] Rücksprung abgelehnt', { status: error.status, code: error.code });
   }
