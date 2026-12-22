@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Werkstatt from './werkstatt';
 import WegLeiste from './weg-leiste';
 import { buchseiten, tantiemen } from '@/lib/pakete/tantiemen';
+import { CLAUDE_LINK } from '@/lib/verbinden';
 import GedaechtnisEinstellungen from './gedaechtnis';
 import { ErzaehlPanel, LebensbuchStarten } from './erzaehl-panel';
 import { schaufensterInstallieren } from './schaufenster-shim';
@@ -255,6 +256,7 @@ export default function WebApp({ email, schaufenster }: { email: string | null; 
           <h2>{schaufenster ? 'Schaufenster' : 'Angemeldet'}</h2>
           <p>{konto?.email ?? email}</p>
           <h2 id="ki-verbinden">In Claude oder ChatGPT schreiben</h2>
+          <p><a className="fbbtn" href={CLAUDE_LINK} target="_blank" rel="noopener">Mit Claude verbinden</a></p>
           {konto?.connector.verbunden.length ? <p>Verbunden ✓ ({konto.connector.verbunden.map((k) => (k === 'claude' ? 'Claude' : 'ChatGPT')).join(', ')})</p> : null}
           <p>In Claude: Einstellungen → Konnektoren → „Eigenen Konnektor hinzufügen“. In ChatGPT: Einstellungen → Apps & Konnektoren → „Erstellen“. Diese Adresse einfügen und mit deinem Selfpublishbot-Konto anmelden – dann diktierst du dein Buch dort weiter:</p>
           <div className="fbcopy"><code>{url}</code><button className="fbbtn ghost" onClick={() => navigator.clipboard?.writeText(url)}>Kopieren</button></div>

@@ -8,6 +8,7 @@ Claude-Sitzungen starten Workflows nicht direkt, sondern über Tags in der Commi
 Immer beide Stores (iOS und Android, Android direkt in Produktion). PRs direkt mergen, Migrationen selbst einspielen.
 
 ## Login
+- **Connector nach der Anmeldung** (Marcel 22.12.2026): Nach dem Login kommt je Browser einmal `/verbinden` („Mach dein Claude zum …“, `src/lib/verbinden.ts`, `verbinden-dienst.ts`) mit dem offiziellen Claude-Link, der Name und Adresse vorausfüllt, und immer mit „Später“. Nie bei `/oauth/…`, Buchung oder anderem Ziel, nie wenn schon verbunden. Geschützte Berufe nie als Rolle.
 - **Anmeldung: nur die E-Mail** (Marcel 22.12.2026, wie im Offmarketpool): E-Mail → Einmal-Code → angemeldet, gleiche Eingabe für neue und bestehende Konten; kein Passwort, kein Name, kein AGB-Haken. AGB und Datenschutz stehen als Hinweis mit Links direkt an den Knöpfen, die Fassung wird nach der Anmeldung in den Zustimmungen gespeichert. „Weiter mit Google/Apple“ (`src/lib/anbieter.ts`, `/auth/anbieter`, `/auth/callback`) erscheint von selbst, sobald der Anbieter im Supabase-Projekt aktiv ist; Google nie in eingebetteten Browsern. Keine neuen Pflichtfelder oder Haken ohne Marcels Ok.
 
 Login-Code kommt per eigener Mail über Resend (`src/lib/login-code.ts`, Schlüssel im Vault `selfpublishbot_resend_key`),
