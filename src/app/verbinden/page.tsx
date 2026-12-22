@@ -17,16 +17,16 @@ export default async function VerbindenPage({ searchParams }: { searchParams: Pr
   const ki = user ? await verbundeneKi(user.id).catch(() => [] as string[]) : [];
   return (
     <>
-      <div className="eyebrow">{user ? 'Du bist angemeldet' : 'Claude verbinden'}</div>
+      <div className="eyebrow">{user ? 'Du bist angemeldet' : 'KI verbinden'}</div>
       <h1>{TITEL}</h1>
-      {ki.includes('claude') ? <p className="ok">Claude ist schon verbunden ✓</p> : null}
-      <p>Frag ganz normal in deinem Claude – {NAME} arbeitet im Hintergrund mit. Deine Ergebnisse landen in deinem Konto.</p>
-      <div className="row"><a className="btn solid" href={CLAUDE_LINK} target="_blank" rel="noopener">Mit Claude verbinden</a></div>
-      <p className="muted">Name und Adresse sind schon ausgefüllt: in Claude „Hinzufügen“, dann „Verbinden“ und den Zugriff erlauben. Im kostenlosen Claude-Tarif geht ein eigener Connector, in den bezahlten mehrere.</p>
+      {ki.length ? <p className="ok">Schon verbunden ✓ ({ki.map((k) => (k === 'claude' ? 'Claude' : 'ChatGPT')).join(', ')})</p> : null}
+      <p>Frag ganz normal in deinem Chat – {NAME} arbeitet im Hintergrund mit. Deine Ergebnisse landen in deinem Konto.</p>
+      <div className="row"><a className="btn solid" href={CLAUDE_LINK} target="_blank" rel="noopener">Mit Claude verbinden</a><a className="btn" href="/connector">Mit ChatGPT verbinden</a></div>
+      <p className="muted"><strong>Claude:</strong> Name und Adresse sind schon ausgefüllt – nur noch „Hinzufügen“, dann „Verbinden“ und den Zugriff erlauben. Im kostenlosen Claude-Tarif geht ein eigener Connector, in den bezahlten mehrere.</p>
+      <p className="muted"><strong>ChatGPT:</strong> Geht mit einem bezahlten Tarif am Computer, die Anleitung zeigt jeden Schritt.</p>
       <details>
-        <summary className="muted" style={{ cursor: 'pointer' }}>Link klappt nicht oder du nutzt ChatGPT?</summary>
+        <summary className="muted" style={{ cursor: 'pointer' }}>Der Claude-Link klappt nicht?</summary>
         <p className="muted">Diese Adresse in Claude unter Connectors von Hand einfügen: <code style={{ overflowWrap: 'anywhere' }}>{ADRESSE}</code></p>
-        <p className="muted"><a href="/connector">Anleitung für Claude und ChatGPT</a></p>
       </details>
       <p style={{ marginTop: 28 }}><a href={next}>{user ? `Später – weiter zum ${NAME}` : `Weiter zum ${NAME}`}</a></p>
     </>

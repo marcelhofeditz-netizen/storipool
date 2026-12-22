@@ -1,4 +1,4 @@
-// KERN – „Mach dein Claude zum …“ (Marcel 22.12.2026): ein Schritt direkt nach der Anmeldung, ein Klick zum Connector.
+// KERN – „Mach dein Claude/ChatGPT zum …“ (Marcel 22.12.2026): ein Schritt direkt nach der Anmeldung, ein Klick zum Connector.
 // Nutzt den offiziellen Claude-Link, der Name und Adresse im Dialog vorausfüllt; bestätigen muss der Nutzer selbst.
 // Reine Logik, getestet in src/__tests__/verbinden.test.ts. Server-Teil: verbinden-dienst.ts, Seite: /verbinden.
 const SLUG: string = 'selfpublishbot';
@@ -12,7 +12,7 @@ export const VERBINDEN_COOKIE = 'verbinden_gesehen';
 /** Standard ist der Bot-Name. Geschützte Berufe (Architekt, Steuerberater, Rechtsanwalt …) hier nie eintragen. */
 const ROLLEN: Record<string, string> = { baufinanzierungsbot: 'Baufinanzierer' };
 export const ROLLE = ROLLEN[SLUG] ?? NAME;
-export const TITEL = `Mach dein Claude zum ${ROLLE}.`;
+export const TITEL = `Mach dein Claude/ChatGPT zum ${ROLLE}.`;
 
 /** Offizieller Installationslink: claude.com/docs/connectors/building/directory-vs-custom */
 export function claudeLink(name: string, url: string): string {
