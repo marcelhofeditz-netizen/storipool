@@ -1,0 +1,47 @@
+{
+  "slug": "selfpublishbot",
+  "produkte": {
+    "titel": "Direkt loslegen",
+    "text": "Schreiben ist kostenlos. Die Rechte bleiben bei dir.",
+    "datei": "public/index.html",
+    "ereignis": "selfpublishbot",
+    "items": [
+      {
+        "t": "Buch erzählen oder schreiben",
+        "text": "Du erzählst, Bernd hilft beim Aufschreiben, Kapitel für Kapitel.",
+        "preis": "kostenlos",
+        "knopf": "Buch starten",
+        "link": "/app"
+      },
+      {
+        "t": "Lebensgeschichte verschenken",
+        "text": "Gutschein für Eltern oder Großeltern, aus ihren Erinnerungen wird ein Hörbuch.",
+        "preis": "ab 29 €",
+        "knopf": "Gutschein ansehen",
+        "link": "/geschenk"
+      },
+      {
+        "t": "Buch veröffentlichen",
+        "text": "E-Book, Hörbuch und Platz im Regal.",
+        "preis": "ab 29 €",
+        "knopf": "Pakete ansehen",
+        "link": "/preise.html"
+      },
+      {
+        "t": "Titel und Cover testen",
+        "text": "Ideen für Titel, Klappentext und Einband, ohne Anmeldung.",
+        "preis": "kostenlos",
+        "knopf": "Werkzeuge öffnen",
+        "link": "#tools"
+      }
+    ],
+    "profis": [
+      {
+        "t": "Verlage und Agenturen",
+        "text": "Neue Manuskripte mit Herkunftssiegel kostenlos sichten.",
+        "link": "/partner",
+        "knopf": "Für Verlage"
+      }
+    ]
+  }
+}
