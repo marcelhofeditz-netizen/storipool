@@ -57,3 +57,6 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 
 ## Schaufenster (Marcel 20.12.2026)
 `/app?schaufenster=1` zeigt die echte Web-App ohne Login mit dem Beispielbuch „Lenas erstes Buch“ (Demo-Manuskript `src/lib/werkstatt/demo-text.ts`) – für Werbespots und neugierige Besucher. Daten rein und getestet in `src/lib/schaufenster.ts` (Preise aus `pakete/preis.ts`, nie erfunden), im Browser über `src/app/app/schaufenster-shim.ts`: lesende Aufrufe aus den Beispieldaten, jedes Schreiben 403 mit Hinweis „kostenlos anmelden“, unbekannte API-Aufrufe gehen nie ans Netz. Echt bleiben nur der anonyme Web-Chat (`/api/web/chat`, nur Beraten) und Feedback. Keine DB-Zugriffe, keine KI-Kosten außer dem anonymen Chat. Neue lesende API-Aufrufe der Web-App ⇒ Beispielantwort in `schaufensterDaten` ergänzen.
+
+## Lesbare Seiten (Produkt-Wache 27.12.2026)
+- Jede id auf der Startseite nur einmal: „Buch schreiben“ (`#start`) springt zum Chat oben, der Schlussabschnitt heißt `#schluss`.
