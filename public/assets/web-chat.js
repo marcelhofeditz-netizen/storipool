@@ -63,6 +63,8 @@
     '.fbc-in textarea{flex:1;min-height:40px;max-height:160px;resize:none;background:transparent;color:' + TXT + ';border:0;padding:9px 6px;font:16px/1.4 Inter,-apple-system,sans-serif}.fbc-in textarea:focus{outline:none}' +
     '.fbc-att,.fbc-mic,.fbc-send{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:' + TXT + ';display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-size:22px}.fbc-att:hover,.fbc-mic:hover{background:' + FLAECHE + '}' +
     '.fbc-send{background:' + TXT + ';color:' + HG + '}.fbc-send:disabled{opacity:.3;cursor:default}.fbc-send svg{width:18px;height:18px}' +
+    // Am Handy steht das Eingabefeld über den Knöpfen: Neben fünf Knöpfen blieben nur rund 60 px, etwa ein Wort je Zeile (Bot-Wache 29.12.2026)
+    '@media (max-width:600px){.fbc-in{flex-wrap:wrap}.fbc-in textarea{order:-1;flex:1 0 100%}.fbc-in textarea+button{margin-left:auto}}' +
     '.fbc-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin:8px 6px 0 0;border:1px solid ' + LINIE + ';border-radius:999px;background:' + HG + ';color:' + TXT + ';font:600 14px/1 Inter,-apple-system,sans-serif;text-decoration:none;cursor:pointer}.fbc-btn:hover{background:' + FLAECHE + '}.fbc-btn.voll{background:' + TXT + ';color:' + HG + ';border-color:' + TXT + '}' +
     '.fbc-f .fbc-btn{margin:0;min-height:32px}' +
     '.fbc-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:0 18px 12px;font-size:11px;line-height:1.45;color:' + GRAU + '}' +
