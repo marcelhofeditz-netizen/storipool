@@ -60,3 +60,9 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 
 ## Lesbare Seiten (Produkt-Wache 27.12.2026)
 - Jede id auf der Startseite nur einmal: „Buch schreiben“ (`#start`) springt zum Chat oben, der Schlussabschnitt heißt `#schluss`.
+
+## Kostenlose Werkzeuge ehrlich und mit nächstem Schritt (Bot-Wache 29.12.2026)
+- `/api/bot` fragt Claude direkt (`ANTHROPIC_API_KEY`, Haiku 5.5 ohne Nachdenken), das AI Gateway ist nur Reserve. Fällt die KI aus, gibt es einen Fehler mit Weg in den Chat, nie wieder feste Textvorlagen als „KI-Vorschläge“. Nur Cover-Motive gehen auch ohne KI.
+- Nach jedem Ergebnis führt ein Knopf mit `/#frage=…` in den Chat: Idee, Titel oder Gliederung stehen im Eingabefeld, abgeschickt wird erst vom Nutzer. `#bot` ist ausgeblendet, nie darauf verlinken. Test `werkzeuge.test.ts`.
+- Am Handy steht das Eingabefeld des Chats über den Knöpfen (volle Breite).
+- `build.py` ist veraltet: Seiten in `public/` direkt ändern, das Skript nicht laufen lassen.

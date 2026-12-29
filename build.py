@@ -128,7 +128,7 @@ def build_tool(t):
 <ol>{steps}</ol>
 <h2 class="serif" style="margin-top:34px">{html.escape(t["tipsTitle"])}</h2>
 <ul>{tips}</ul>
-<div class="card" style="margin-top:34px"><h2 class="serif" style="margin-top:0">Vom Tool zum fertigen Buch</h2><p>{html.escape(t["bridge"])}</p><div class="row" style="justify-content:flex-start"><a class="btn btn-primary" href="/#bot">Mein Buch in einem Satz starten</a></div></div>
+<div class="card" style="margin-top:34px"><h2 class="serif" style="margin-top:0">Vom Tool zum fertigen Buch</h2><p>{html.escape(t["bridge"])}</p><div class="row" style="justify-content:flex-start"><a class="btn btn-primary" href="/#chat">Mein Buch in einem Satz starten</a></div></div>
 <h2 class="serif" style="margin-top:34px">Häufige Fragen</h2>
 <div class="faq">{faq_html}</div>
 <h2 class="serif" style="margin-top:34px">Weitere kostenlose Tools</h2>
@@ -393,7 +393,7 @@ def build_ratgeber():
 <h1 class="serif">{html.escape(r["h1"])}</h1>
 <p class="lede" style="font-size:19px">{html.escape(r["lede"])}</p>
 {teile}
-<div class="box" style="margin-top:34px"><h3>Fang jetzt an – kostenlos</h3><p>Erzähl Bernd deinen ersten Satz. Er macht Titel, Einband und die erste Seite daraus.</p><p style="margin:0"><a class="btn btn-primary" href="/#bot">Mein Buch beginnen</a></p></div>
+<div class="box" style="margin-top:34px"><h3>Fang jetzt an – kostenlos</h3><p>Erzähl Bernd deinen ersten Satz. Er macht Titel, Einband und die erste Seite daraus.</p><p style="margin:0"><a class="btn btn-primary" href="/#chat">Mein Buch beginnen</a></p></div>
 <h2 class="serif">Häufige Fragen</h2>
 <div class="faq">{faq}</div>
 <h2 class="serif">Mehr im Ratgeber</h2>

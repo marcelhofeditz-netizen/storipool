@@ -1,7 +1,7 @@
 // Selfpublishbot – KI-Endpunkt für den Buch-Bot und die Tools.
-// Läuft als Vercel Function und spricht über das Vercel AI Gateway (OIDC, kein eigener Key nötig;
-// optional AI_GATEWAY_API_KEY als Env-Variable).
+// Läuft wie der Chat direkt über die Claude-API (Env ANTHROPIC_API_KEY); das Vercel AI Gateway ist nur noch Reserve.
 
+const DIREKT_MODELL = 'claude-haiku-5-5';
 const MODELS = ['anthropic/claude-haiku-4.5', 'anthropic/claude-sonnet-4.5', 'openai/gpt-4o-mini'];
 const MOTIFS = ['moonsea','city','rain','mountains','forest','planet','sunstripes','bloom','castle','dunes','chart','house','plate','lighthouse','road','birds','wave','keyhole','spiral','eye','balloon','pier'];
 const PALS = ['night','noir','crimson','alpine','fog','cosmos','retro','blush','royal','sahara','mint','dusk','kitchen','northsea','highway','sky','ocean','gold','hypno','lilac','sunrise','forestN'];
@@ -57,6 +57,29 @@ function parseJson(s) {
   return JSON.parse(s.slice(a, b + 1));
 }
 
+// Eine Antwort von der Claude-API. Ohne Nachdenken: Das zählt sonst in max_tokens und schneidet das JSON ab.
+// temperature schicken wir nicht, neuere Claude-Modelle lehnen den Parameter ab.
+async function direkt(key, prompt) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: DIREKT_MODELL, max_tokens: 2500, thinking: { type: 'disabled' }, system: BASE, messages: [{ role: 'user', content: prompt }] }),
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!r.ok) throw new Error('claude ' + r.status);
+  const j = await r.json();
+  return parseJson((j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join(''));
+}
+
+function bereinigt(out) {
+  if (out.motif && !MOTIFS.includes(out.motif)) out.motif = 'moonsea';
+  if (out.palette && !PALS.includes(out.palette)) out.palette = 'night';
+  if (out.alter !== undefined && ![0, 6, 12, 16, 18].includes(Number(out.alter))) out.alter = 16;
+  if (out.alter !== undefined) out.alter = Number(out.alter);
+  if (out.freigabe && !['ok', 'pruefen', 'abgelehnt'].includes(out.freigabe)) out.freigabe = 'pruefen';
+  return out;
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
@@ -70,6 +93,17 @@ module.exports = async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0] || 'x';
   if (limited(ip)) { res.status(429).json({ error: 'Kurz durchatmen – zu viele Anfragen. Versuch es gleich nochmal.' }); return; }
 
+  if (process.env.ANTHROPIC_API_KEY) {
+    // Zwei Versuche: Selten kommt kaputtes JSON oder eine kurze Überlastung
+    for (let versuch = 0; versuch < 2; versuch++) {
+      try {
+        const out = await direkt(process.env.ANTHROPIC_API_KEY, PROMPTS[mode](text));
+        res.status(200).json({ ok: true, data: bereinigt(out) });
+        return;
+      } catch (e) { console.error('[bot]', mode, e && e.message); }
+    }
+  }
+
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   if (!token) { res.status(503).json({ error: 'KI gerade nicht erreichbar.' }); return; }
 
@@ -77,6 +111,7 @@ module.exports = async (req, res) => {
     try {
       const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
         method: 'POST',
+        signal: AbortSignal.timeout(6000),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           model,
@@ -85,15 +120,10 @@ module.exports = async (req, res) => {
           messages: [{ role: 'system', content: BASE }, { role: 'user', content: PROMPTS[mode](text) }]
         })
       });
-      if (!r.ok) continue;
+      if (!r.ok) { console.error('[bot] gateway', model, r.status); continue; }
       const j = await r.json();
       const out = parseJson(j.choices[0].message.content);
-      if (out.motif && !MOTIFS.includes(out.motif)) out.motif = 'moonsea';
-      if (out.palette && !PALS.includes(out.palette)) out.palette = 'night';
-      if (out.alter !== undefined && ![0, 6, 12, 16, 18].includes(Number(out.alter))) out.alter = 16;
-      if (out.alter !== undefined) out.alter = Number(out.alter);
-      if (out.freigabe && !['ok', 'pruefen', 'abgelehnt'].includes(out.freigabe)) out.freigabe = 'pruefen';
-      res.status(200).json({ ok: true, data: out });
+      res.status(200).json({ ok: true, data: bereinigt(out) });
       return;
     } catch (e) { /* nächstes Modell */ }
   }
