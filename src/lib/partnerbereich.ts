@@ -44,7 +44,8 @@ export function preisZahl(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) && v >= 0 && v < 10_000_000 ? Math.round(v * 100) / 100 : null;
   const s = String(v ?? '').replace(/[€\s]|eur/gi, '');
   if (!s) return null;
-  const norm = /,\d{1,2}$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  // „1.250“ ist der Tausenderpunkt (1250 €), nicht 1,25 €
+  const norm = /,\d{1,2}$/.test(s) || /^[1-9]\d{0,2}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
   const n = Number(norm);
   return Number.isFinite(n) && n >= 0 && n < 10_000_000 ? Math.round(n * 100) / 100 : null;
 }

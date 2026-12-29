@@ -6,6 +6,8 @@ describe('Partnerbereich', () => {
     expect(preisZahl('45')).toBe(45);
     expect(preisZahl('45,50 €')).toBe(45.5);
     expect(preisZahl('1.250,00')).toBe(1250);
+    expect(preisZahl('1.250 €')).toBe(1250);
+    expect(preisZahl('45.50')).toBe(45.5);
     expect(preisZahl('1,250.5')).toBe(1250.5);
     expect(preisZahl(12.345)).toBe(12.35);
     expect(preisZahl('-3')).toBeNull();
