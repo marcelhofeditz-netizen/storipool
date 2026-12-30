@@ -116,7 +116,13 @@ export default function WebApp({ email, schaufenster }: { email: string | null; 
     try { localStorage.removeItem('selfpublishbot-chat-v1'); } catch { /* egal */ }
     location.href = '/?geloescht=1';
   }
-  const frage = (t: string) => { wechseln('chat'); setTimeout(() => window.dispatchEvent(new CustomEvent('selfpublishbot:frage', { detail: t })), 300); };
+  // Der Chat lädt erst beim ersten Öffnen. Bis er bereit ist, wartet die Frage in window.selfpublishbotFrage – sonst ginge sie verloren.
+  const frage = (t: string) => {
+    wechseln('chat');
+    const w = window as unknown as { selfpublishbotChat?: boolean; selfpublishbotFrage?: string | null };
+    if (w.selfpublishbotChat) setTimeout(() => window.dispatchEvent(new CustomEvent('selfpublishbot:frage', { detail: t })), 50);
+    else w.selfpublishbotFrage = t;
+  };
   // Übergabe von einem Geschwister-Bot (/weiter) – nur im Browser, nie gespeichert
   useEffect(() => { let f: string | null = null; try { f = sessionStorage.getItem('selfpublishbot-frage'); if (f) sessionStorage.removeItem('selfpublishbot-frage'); } catch { /* egal */ } if (f) { const t = f; setTimeout(() => frage(t), 1200); } // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

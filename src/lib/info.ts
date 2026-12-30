@@ -36,7 +36,7 @@ export const SELFPUBLISHBOT_INFO = {
     erzaehlen: 'Oma-Modus: Erzähl-Link ohne Konto für Oma, Opa oder die Familie (selfpublishbot_erzaehlen bzw. Web-App → Meine Bücher → „Lebensgeschichte von Oma, Opa …“). Großer Knopf, Bernd liest vor und hakt nach, Fotos zeigen möglich; Antworten werden Diktat im Buch, Bernd formt daraus Kapitel.',
     werkstatt: 'Autorenwerkstatt (Alpha): Manuskript importieren, in Abschnitte, Interview mit Bernd, Sprachaufnahme als Nachweis, Sprachlektorat in 4 Stufen, strenger Verlagsmodus, Vergleich, Prüfung, bewusste Freigabe, Word-Export und Entstehungsdokumentation – in der Web-App unter /app#werkstatt und hier im Chat',
     pakete: 'E-Book, Hörbuch und Komplett sind buchbar: in der Web-App unter /app#buecher beim eigenen Buch, bezahlt per Stripe im Browser. Gutscheincodes werden im Bezahlfenster eingegeben.',
-    gutschein: 'Geschenkgutschein für E-Book, Hörbuch oder Komplett auf selfpublishbot.de/geschenk – sofort als PDF zum Ausdrucken, ohne Konto kaufbar, 3 Jahre gültig. Ideal zu Weihnachten: die Lebensgeschichte von Oma, Opa oder den Eltern als Hörbuch.',
+    gutschein: 'Geschenkgutschein für E-Book, Hörbuch oder Komplett auf selfpublishbot.de/geschenk – sofort als PDF zum Ausdrucken, ohne Konto kaufbar, 3 Jahre gültig. Ideal zum Geburtstag oder zu Weihnachten: die Lebensgeschichte von Oma, Opa oder den Eltern als Hörbuch.',
     noch_nicht: ['Druck des Geschenkbuchs, sobald die Druckerei angebunden ist'],
   },
   preise: [

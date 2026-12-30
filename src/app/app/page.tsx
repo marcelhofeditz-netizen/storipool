@@ -15,5 +15,6 @@ export default async function AppPage({ searchParams }: { searchParams: Promise<
   const u = await cookieNutzer();
   if (u) return <WebApp email={u.email} />;
   if (istSchaufenster((await searchParams).schaufenster)) return <WebApp email={SCHAUFENSTER_EMAIL} schaufenster={schaufensterDaten({ paketeAktiv: paketeAktiv(), transkription: transkriptionAktiv() })} />;
-  redirect('/login?next=/app');
+  // gast=1: Wer ohne Konto hierher tippt („Buch starten“), bekommt dort auch den Weg in den Chat ohne Anmeldung
+  redirect('/login?next=/app&gast=1');
 }
