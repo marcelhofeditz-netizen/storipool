@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/verbinden', destination: '/connector', permanent: false },
       // Kanonisch ist www.selfpublishbot.de
       ...['selfpublishbot.com', 'www.selfpublishbot.com', 'selfpublishbot.de'].map((value) => ({
         source: '/:path*', has: [{ type: 'host' as const, value }], destination: 'https://www.selfpublishbot.de/:path*', permanent: true,

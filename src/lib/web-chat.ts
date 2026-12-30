@@ -8,7 +8,8 @@ export const WEB_ANON_WERKZEUGE = ['selfpublishbot_info'] as const;
 export const WEB_ANON_MAX_NACHRICHTEN = 20;
 
 export const WEB_LOGIN_HINWEIS = 'Dafür muss sich der Nutzer kurz anmelden (E-Mail-Code, kein Passwort). '
-  + 'Sag ihm, dass er unter dem Chat auf „Anmelden“ tippen kann – der bisherige Chat bleibt erhalten. '
+  + 'Sag ihm, dass er dafür unter deiner Antwort auf „Speichern und weiterschreiben“ tippen und sich anmelden kann – der bisherige Chat bleibt erhalten. '
+  + 'Nach dem Anmelden legt er sein Buch mit einem Tipp auf „Buch anlegen und speichern“ an; versprich nicht, dass das von selbst passiert. '
   + 'Ohne Anmeldung kann man schon die Idee besprechen, Titel und Klappentext entwerfen – gespeichert wird erst im Konto.';
 
 export function anonymWerkzeug(name: string): boolean {

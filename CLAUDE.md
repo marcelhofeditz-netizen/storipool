@@ -66,3 +66,8 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 - Nach jedem Ergebnis führt ein Knopf mit `/#frage=…` in den Chat: Idee, Titel oder Gliederung stehen im Eingabefeld, abgeschickt wird erst vom Nutzer. `#bot` ist ausgeblendet, nie darauf verlinken. Test `werkzeuge.test.ts`.
 - Am Handy steht das Eingabefeld des Chats über den Knöpfen (volle Breite).
 - `build.py` ist veraltet: Seiten in `public/` direkt ändern, das Skript nicht laufen lassen.
+
+## Vom Gast-Chat zum gespeicherten Buch (Bot-Wache 29.12.2026)
+- Gäste sehen ab der zweiten Frage (oder sobald Bernd vom Anmelden spricht) unter der letzten Antwort „Speichern und weiterschreiben“ → `/login?next=/app`. Dort steht derselbe Chat mit „Buch anlegen und speichern“ (`weiterSpeichern` in `web-chat.js`). Vorher endete der Weg dort ohne nächsten Schritt, obwohl Bernd das Anlegen zugesagt hatte.
+- Angelegt wird nur auf Tipp, nie von selbst. Bernds Hinweis (`WEB_LOGIN_HINWEIS`) nennt genau diese Knopftexte, Test `chat-zum-buch.test.ts`.
+- Gemerkt wird nur die Chat-Kennung im Browser (`selfpublishbot-gast-chat`). Ereignisse nur mit Namen: `chat_speichern`, `chat_buch_anlegen`.
