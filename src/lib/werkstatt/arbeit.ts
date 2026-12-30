@@ -67,9 +67,13 @@ export async function aufnahmeStarten(db: SupabaseClient, userId: string, abschn
   return { pfad, upload_url: data.signedUrl, token: data.token };
 }
 
+/** Kann der Server Aufnahmen in Text umwandeln? Sonst sagt die Oberfläche das vor dem Aufnehmen. */
+export const transkriptionAktiv = () => !!process.env.ELEVENLABS_API_KEY;
+export const OHNE_TRANSKRIPT = 'Deine Aufnahme ist gespeichert, wird aber noch nicht in Text umgewandelt. Für das Lektorat trag deine Worte bitte ins Textfeld ein, am Handy geht das mit dem Mikrofon der Tastatur.';
+
 async function transkribieren(audio: Uint8Array, mime: string): Promise<{ text: string; zeitmarken: unknown }> {
   const key = process.env.ELEVENLABS_API_KEY;
-  if (!key) throw new Error('Transkription ist noch nicht eingerichtet – deine Aufnahme ist gespeichert und wird später transkribiert.');
+  if (!key) throw new Error(OHNE_TRANSKRIPT);
   const form = new FormData();
   form.append('file', new Blob([audio as BlobPart], { type: mime }), 'aufnahme');
   form.append('model_id', process.env.SPB_STT_MODEL || 'scribe_v1');

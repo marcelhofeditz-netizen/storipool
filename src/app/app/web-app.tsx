@@ -8,6 +8,7 @@ import { ErzaehlPanel, LebensbuchStarten } from './erzaehl-panel';
 import { schaufensterInstallieren } from './schaufenster-shim';
 
 type Tab = 'chat' | 'werkstatt' | 'buecher' | 'konto';
+const TABS: Tab[] = ['chat', 'werkstatt', 'buecher', 'konto'];
 interface Buch { id: string; titel: string; autor: string; genre: string | null; status: string; siegel: string | null; diktat_quote: number | null; updated_at: string }
 interface Stand { kapitel: { nr: number; titel: string | null; woerter: number }[]; woerter_gesamt: number; rohtexte: number; siegel_name: string | null }
 interface Angebot {
@@ -57,9 +58,13 @@ export default function WebApp({ email, schaufenster }: { email: string | null; 
 
   useEffect(() => {
     const h = (location.hash.slice(1) || 'chat') as Tab;
-    if (['chat', 'werkstatt', 'buecher', 'konto'].includes(h)) setTab(h);
+    if (TABS.includes(h)) setTab(h);
+    // Links wie „Konto“ im Chat (/app#konto) ändern in der geöffneten App nur den Anker, ohne neu zu laden
+    const anker = () => { const x = location.hash.slice(1) as Tab; if (TABS.includes(x)) setTab(x); };
+    window.addEventListener('hashchange', anker);
     const b = new URLSearchParams(location.search).get('bestellung');
     if (b) setMeldung(b === 'bezahlt' ? 'Danke! Deine Bestellung ist bezahlt. Wir melden uns per Mail, sobald es losgeht.' : 'Die Zahlung ist noch nicht bestätigt. Falls du bezahlt hast, erscheint sie hier in spätestens einer Stunde.');
+    return () => window.removeEventListener('hashchange', anker);
   }, []);
   const wechseln = (t: Tab) => { setTab(t); history.replaceState(null, '', `#${t}`); };
 

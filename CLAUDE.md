@@ -71,3 +71,8 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 - Gäste sehen ab der zweiten Frage (oder sobald Bernd vom Anmelden spricht) unter der letzten Antwort „Speichern und weiterschreiben“ → `/login?next=/app`. Dort steht derselbe Chat mit „Buch anlegen und speichern“ (`weiterSpeichern` in `web-chat.js`). Vorher endete der Weg dort ohne nächsten Schritt, obwohl Bernd das Anlegen zugesagt hatte.
 - Angelegt wird nur auf Tipp, nie von selbst. Bernds Hinweis (`WEB_LOGIN_HINWEIS`) nennt genau diese Knopftexte, Test `chat-zum-buch.test.ts`.
 - Gemerkt wird nur die Chat-Kennung im Browser (`selfpublishbot-gast-chat`). Ereignisse nur mit Namen: `chat_speichern`, `chat_buch_anlegen`.
+
+## Werkstatt: erst der Text, dann die Aufnahme (Bot-Wache 30.12.2026)
+- Ohne `ELEVENLABS_API_KEY` wird eine Aufnahme gespeichert, aber nicht in Text umgewandelt, und ohne Text gibt es kein Lektorat. Der rote Aufnehmen-Knopf führte dort in eine Sackgasse, die Meldung versprach ein späteres Transkript. `GET /api/werkstatt?abschnitt=` liefert jetzt `transkription`: Fehlt sie, steht das Textfeld vorn (Diktat über die Handy-Tastatur) und die Aufnahme ist freiwilliger Nachweis. Mit Schlüssel erscheint von selbst wieder der Aufnehmen-Knopf.
+- Text aus dem Feld bleibt „Selbst geschrieben“, nie „Diktat“ (Herkunft). Die Spracherkennung des Browsers hier erst einbauen, wenn der Datenschutztext sie nennt.
+- Links wie `/app#konto` wechseln den Bereich auch in der schon geöffneten App (`hashchange`). Kommt eine Frage, während Bernd noch schreibt, landet sie im Eingabefeld. Test `werkstatt-diktat.test.ts`.

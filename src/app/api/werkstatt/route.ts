@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase';
 import { meineBuecher } from '@/lib/buecher';
 import { json, nutzerAusAnfrage } from '@/lib/web-nutzer';
 import { abschnittLesen, abschnittTeilen, abschnitteZusammenfuehren, werkstattUebersicht } from '@/lib/werkstatt/daten';
-import { aufnahmeAbschliessen, aufnahmeLink, aufnahmeStarten, fassungSpeichern, freigeben, interviewFrage, lektoratAusfuehren, pruefen } from '@/lib/werkstatt/arbeit';
+import { aufnahmeAbschliessen, aufnahmeLink, aufnahmeStarten, fassungSpeichern, freigeben, interviewFrage, lektoratAusfuehren, pruefen, transkriptionAktiv } from '@/lib/werkstatt/arbeit';
 import { kostenBuch } from '@/lib/werkstatt/verbrauch';
 import { demoFuerPruefer } from '@/lib/werkstatt/demo';
 import { profilLesen, profilSpeichern, profilVorschlagen } from '@/lib/werkstatt/profil';
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const db = createServiceClient();
   try {
     if (q.get('profil')) return json(200, await profilLesen(db, u.id));
-    if (q.get('abschnitt')) return json(200, await abschnittLesen(db, u.id, q.get('abschnitt')!));
+    if (q.get('abschnitt')) return json(200, { ...(await abschnittLesen(db, u.id, q.get('abschnitt')!)), transkription: transkriptionAktiv() });
     if (q.get('aufnahme')) return json(200, await aufnahmeLink(db, u.id, q.get('aufnahme')!));
     if (q.get('buch')) return json(200, { ...(await werkstattUebersicht(db, u.id, q.get('buch')!)), kosten: await kostenBuch(db, u.id, q.get('buch')!) });
     let liste = (await meineBuecher(db, u.id)).filter((b) => b.werkstatt);

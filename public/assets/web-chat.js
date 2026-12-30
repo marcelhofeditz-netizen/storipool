@@ -822,7 +822,11 @@
   seite.querySelector('.bg').addEventListener('click', function () { seiteAuf(false); });
   seite.addEventListener('keydown', function (e) { if (e.key === 'Escape') seiteAuf(false); });
   root.querySelector('.fbc-clear').addEventListener('click', function () { if (state.anzeige.length && confirm('Diesen Chat löschen?')) chatLoeschen(state.chatId); });
-  window.addEventListener('selfpublishbot:frage', function (e) { if (e.detail) senden(String(e.detail)); });
+  window.addEventListener('selfpublishbot:frage', function (e) {
+    if (!e.detail) return;
+    if (state.busy) { ta.value = String(e.detail); ta.dispatchEvent(new Event('input')); return; } // Bernd schreibt noch: Frage ins Feld statt verlieren
+    senden(String(e.detail));
+  });
   // Vorausgefüllte Frage aus einem Link (#frage=…, z. B. von einem anderen Bot): nur ins Eingabefeld, senden tut der Nutzer selbst.
   try {
     var hf = /(?:^#|&)frage=([^&]*)/.exec(location.hash || '');
