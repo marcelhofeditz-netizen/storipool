@@ -1,5 +1,13 @@
 {
   "framework": "nextjs",
-  "regions": ["fra1"],
-  "crons": [{ "path": "/api/druck/abgleich", "schedule": "17 * * * *" }]
+  "regions": [
+    "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/druck/abgleich",
+      "schedule": "17 * * * *"
+    }
+  ],
+  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in main|vorschau/*) exit 1;; *) exit 0;; esac"
 }
