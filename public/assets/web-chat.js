@@ -9,6 +9,8 @@
   var APP = root.getAttribute('data-modus') === 'app';
   var KEY = 'selfpublishbot-chat-v1';
   var KEY_E = 'selfpublishbot-ergebnisse-v1';
+  var KEY_G = 'selfpublishbot-gast-chat';
+  var BUCH_ANLEGEN = 'Ich bin jetzt angemeldet. Leg mein Buch mit einem Arbeitstitel an und sichere, was ich dir bisher erzählt habe, in meinen eigenen Worten.';
   var TTL = (APP ? 30 : 7) * 24 * 60 * 60 * 1000;
   var GRUEN = '#E05BD0';
   var BEGRUESSUNG = 'Willkommen in der Bibliothek! Ich bin dein Selfpublishbot. Erzähl mir von deinem Buch – gern per Spracheingabe, ganz wie es dir einfällt. Worum soll es gehen?';
@@ -67,6 +69,7 @@
     '@media (max-width:600px){.fbc-in{flex-wrap:wrap}.fbc-in textarea{order:-1;flex:1 0 100%}.fbc-in textarea+button{margin-left:auto}}' +
     '.fbc-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin:8px 6px 0 0;border:1px solid ' + LINIE + ';border-radius:999px;background:' + HG + ';color:' + TXT + ';font:600 14px/1 Inter,-apple-system,sans-serif;text-decoration:none;cursor:pointer}.fbc-btn:hover{background:' + FLAECHE + '}.fbc-btn.voll{background:' + TXT + ';color:' + HG + ';border-color:' + TXT + '}' +
     '.fbc-f .fbc-btn{margin:0;min-height:32px}' +
+    '.fbc-ws{margin-top:12px}.fbc-ws .fbc-btn{margin:0;min-height:44px;padding:0 18px;text-decoration:none!important}.fbc-ws small{display:block;margin-top:6px;font-size:13px;line-height:1.4;color:' + GRAU + '}' +
     '.fbc-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:0 18px 12px;font-size:11px;line-height:1.45;color:' + GRAU + '}' +
     '.fbc-foot a,.fbc-foot button{color:' + GRAU + ';background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}' +
     '.fbc-typing{align-self:flex-start;display:flex;gap:5px;padding:6px 0}.fbc-typing i{width:7px;height:7px;border-radius:50%;background:' + GRAU + ';animation:fbcb 1s infinite}.fbc-typing i:nth-child(2){animation-delay:.15s}.fbc-typing i:nth-child(3){animation-delay:.3s}' +
@@ -373,6 +376,28 @@
     (m.links || []).forEach(function (l) { var a = document.createElement('a'); a.className = 'fbc-btn'; a.href = l.url; a.textContent = l.label; d.appendChild(a); });
     return d;
   }
+  // Vom Gast-Chat zum gespeicherten Buch (Bot-Wache 29.12.2026): Gäste bekommen den Weg zum Speichern unter der Antwort,
+  // nach der Anmeldung legt ein Tipp in /app das Buch an. Vorher stand der Chat dort ohne nächsten Schritt.
+  function gastChat(id) {
+    try { if (id === undefined) return localStorage.getItem(KEY_G); if (id) localStorage.setItem(KEY_G, id); else localStorage.removeItem(KEY_G); } catch (e) { /* privat-modus */ }
+    return null;
+  }
+  function buchAnlegenOffen() { return APP && state.angemeldet && gastChat() === state.chatId; }
+  function weiterSpeichern(m) {
+    if (!state.geprueft) return null;
+    var gast = !state.angemeldet;
+    var fragen = state.anzeige.filter(function (x) { return x.rolle === 'u'; }).length;
+    if (gast ? !(fragen > 1 || /anmeld/i.test(m.text || '')) : !buchAnlegenOffen()) return null;
+    var w = document.createElement('div'); w.className = 'fbc-ws';
+    var k = document.createElement(gast ? 'a' : 'button'); k.className = 'fbc-btn voll';
+    k.textContent = gast ? 'Speichern und weiterschreiben' : 'Buch anlegen und speichern';
+    if (gast) { k.href = '/login?next=/app'; k.addEventListener('click', function () { zaehle('chat_speichern'); }); }
+    else { k.type = 'button'; k.onclick = function () { zaehle('chat_buch_anlegen'); senden(BUCH_ANLEGEN); }; }
+    var s = document.createElement('small'); s.textContent = gast ? 'Nur deine E-Mail, kein Passwort. Dein Chat bleibt erhalten.' : 'Bernd sichert, was du bisher erzählt hast.';
+    w.appendChild(k); w.appendChild(s); return w;
+  }
+  // Nur der Name des Schritts, nie Inhalte
+  function zaehle(name) { try { if (window.vlEvent) window.vlEvent(name); } catch (e) { /* egal */ } }
   function zeichnen(nachUnten) {
     var oben = log.scrollTop;
     log.innerHTML = '';
@@ -399,6 +424,7 @@
         m.vorschlaege.forEach(function (v) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = IK.pfeilr; b.appendChild(document.createTextNode(v)); b.onclick = function () { senden(v); }; vw.appendChild(b); });
         d.appendChild(vw);
       }
+      if (i === letzteA && i === state.anzeige.length - 1 && !state.busy) { var ws = weiterSpeichern(m); if (ws) d.appendChild(ws); }
       log.appendChild(d);
     });
     chips.innerHTML = '';
@@ -498,7 +524,7 @@
   // Fehler stehen im Chat (nicht als Popup) – mit „Nochmal versuchen“, wenn die Frage verloren ging
   function fehler(text, login, frage) {
     if (state.sprache) setTimeout(hoeren, 600);
-    var links = login ? [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] : [];
+    var links = login ? [{ url: '/login?next=' + encodeURIComponent('/app'), label: 'Anmelden' }] : [];
     state.nochmal = frage || null;
     state.anzeige.push({ rolle: 'f', text: text || 'Da ist etwas schiefgelaufen.', nochmal: !!frage && !login, links: links });
   }
@@ -512,17 +538,19 @@
     (j.neu || []).forEach(function (x) { state.verlauf.push(x); });
     entlasten();
     var links = (j.links || []).map(function (u) { return { url: u, label: linkLabel(u) }; });
-    if (j.login_noetig) links.push({ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' });
+    if (j.login_noetig) links.push({ url: '/login?next=' + encodeURIComponent('/app'), label: 'Anmelden' });
     var erg = Array.isArray(j.ergebnisse) ? j.ergebnisse : [];
     m.text = ohneMarker(j.antwort || 'Erledigt.'); m.links = links; m.ergebnisse = erg; m.status = ''; m.fertig = true;
     m.vorschlaege = Array.isArray(j.vorschlaege) ? j.vorschlaege.slice(0, 3) : [];
     ergebnisseSpeichern(erg);
+    if (state.geprueft && !state.angemeldet) gastChat(state.chatId);
   }
   function senden(text, anhang) {
     text = String(text || '').trim();
     if (anhang === undefined && state.anhang) anhang = state.anhang;
     if ((!text && !anhang) || state.busy) return;
     if (state.live) liveEnde();
+    if (buchAnlegenOffen()) gastChat(null);
     state.anhang = null; state.bearbeiten = -1;
     while (state.anzeige.length && state.anzeige[state.anzeige.length - 1].rolle === 'f') state.anzeige.pop();
     if (!text) text = 'Hier ist mein Text – lies ihn bitte und sag mir, wie wir damit weitermachen.';
@@ -680,7 +708,7 @@
     }).catch(function () { return null; });
   }
   function fotosSenden(files) {
-    if (!state.angemeldet) { state.anzeige.push({ rolle: 'a', text: 'Für Fotos melde dich bitte kurz an – dein Chat bleibt erhalten.', links: [{ url: '/login?next=' + encodeURIComponent(APP ? '/app' : location.pathname + '#chat'), label: 'Anmelden' }] }); zeichnen(true); return; }
+    if (!state.angemeldet) { state.anzeige.push({ rolle: 'a', text: 'Für Fotos melde dich bitte kurz an – dein Chat bleibt erhalten.', links: [{ url: '/login?next=' + encodeURIComponent('/app'), label: 'Anmelden' }] }); zeichnen(true); return; }
     files = Array.prototype.slice.call(files, 0, 30);
     if (!files.length) return;
     state.busy = true; state.anzeige.push({ rolle: 'u', text: files.length + ' Foto' + (files.length > 1 ? 's' : '') + ' hinzugefügt' }); zeichnen(true);
@@ -903,10 +931,10 @@
 
   laden(); zeichnen(true);
   fetch('/api/web/chat', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
-    state.aktiv = j.aktiv !== false; state.angemeldet = !!j.angemeldet; state.email = j.email || null;
+    state.aktiv = j.aktiv !== false; state.angemeldet = !!j.angemeldet; state.geprueft = true; state.email = j.email || null;
     status.innerHTML = '<b></b>' + (state.angemeldet ? 'Angemeldet' + (state.email ? ' · ' + esc(state.email) : '') : 'Ohne Anmeldung');
     if (state.angemeldet) { var l = root.querySelector('.fbc-login'); if (l) { l.textContent = 'Konto'; l.href = '/app#konto'; } syncStart(); }
     if (!state.aktiv) { state.anzeige.push({ rolle: 'f', text: 'Der Chat ist gerade nicht verfügbar.' }); }
-    zeichnen();
+    zeichnen(buchAnlegenOffen());
   }).catch(function () { /* offline */ });
 })();
