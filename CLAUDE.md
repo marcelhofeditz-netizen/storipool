@@ -82,3 +82,8 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 - `/weiter` (Übergabe von Geschwister-Bots) führt Gäste in den Chat der Startseite, die Frage steht im Feld.
 - Fragen aus der Web-App („Weiterschreiben“) warten in `window.selfpublishbotFrage`, bis der Chat geladen ist. Vorher gingen sie verloren, wenn man direkt auf „Meine Bücher“ eingestiegen war.
 - `/geschenk` und `/preise` versprechen nichts mit Datum: „Kommt garantiert vor Weihnachten an“ stand nach dem Fest noch da. Saisontexte nur mit festem Enddatum. Test `gast-weg.test.ts`.
+
+## Besucherzählung ohne persönliche Links (Produkt-Wache 30.12.2026, wie Offmarketpool)
+- Next-Seiten zählen über `src/app/besucher-zaehlung.tsx` (Regeln rein in `src/lib/zaehlung.ts`), nie wieder über `t.js` im Layout: Das Skript schickt bei jedem Seitenwechsel die volle Adresse, bei `/partner/<token>` wäre das der Zugang selbst. `window.vlEvent` bleibt gleich. Statische Seiten in `public/` behalten `t.js`.
+- Neue Seite mit Token im Pfad ⇒ in `PERSOENLICHE_BEREICHE` eintragen, sonst schlägt `besucherzaehlung.test.ts` fehl.
+- `ignoreCommand` in `vercel.json` (Marcel 30.12.2026): Vercel baut nur `main` und `vorschau/*`. Vor dem Merge deshalb `npm run build` in der Sitzung.
