@@ -822,16 +822,17 @@
   seite.querySelector('.bg').addEventListener('click', function () { seiteAuf(false); });
   seite.addEventListener('keydown', function (e) { if (e.key === 'Escape') seiteAuf(false); });
   root.querySelector('.fbc-clear').addEventListener('click', function () { if (state.anzeige.length && confirm('Diesen Chat löschen?')) chatLoeschen(state.chatId); });
-  window.addEventListener('selfpublishbot:frage', function (e) {
-    if (!e.detail) return;
-    if (state.busy) { ta.value = String(e.detail); ta.dispatchEvent(new Event('input')); return; } // Bernd schreibt noch: Frage ins Feld statt verlieren
-    senden(String(e.detail));
-  });
+  function frageVonAussen(t) {
+    if (!t) return;
+    if (state.busy) { ta.value = String(t); ta.dispatchEvent(new Event('input')); return; } // Bernd schreibt noch: Frage ins Feld statt verlieren
+    senden(String(t));
+  }
+  window.addEventListener('selfpublishbot:frage', function (e) { frageVonAussen(e.detail); });
   // Vorausgefüllte Frage aus einem Link (#frage=…, z. B. von einem anderen Bot): nur ins Eingabefeld, senden tut der Nutzer selbst.
   try {
     var hf = /(?:^#|&)frage=([^&]*)/.exec(location.hash || '');
     if (hf) {
-      ta.value = decodeURIComponent(hf[1].replace(/\+/g, ' ')).slice(0, 1000);
+      ta.value = decodeURIComponent(hf[1].replace(/\+/g, ' ')).slice(0, 1600);
       ta.dispatchEvent(new Event('input'));
       history.replaceState(null, '', location.pathname + location.search);
       root.scrollIntoView({ behavior: 'smooth', block: 'start' }); ta.focus();
@@ -941,4 +942,7 @@
     if (!state.aktiv) { state.anzeige.push({ rolle: 'f', text: 'Der Chat ist gerade nicht verfügbar.' }); }
     zeichnen(buchAnlegenOffen());
   }).catch(function () { /* offline */ });
+  // Web-App: Frage, die schon vor dem Laden des Chats angetippt wurde („Weiterschreiben“), jetzt stellen
+  window.selfpublishbotChat = true;
+  if (APP && window.selfpublishbotFrage) { var wartend = String(window.selfpublishbotFrage); window.selfpublishbotFrage = null; frageVonAussen(wartend); }
 })();

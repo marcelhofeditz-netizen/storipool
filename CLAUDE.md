@@ -76,3 +76,9 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 - Ohne `ELEVENLABS_API_KEY` wird eine Aufnahme gespeichert, aber nicht in Text umgewandelt, und ohne Text gibt es kein Lektorat. Der rote Aufnehmen-Knopf führte dort in eine Sackgasse, die Meldung versprach ein späteres Transkript. `GET /api/werkstatt?abschnitt=` liefert jetzt `transkription`: Fehlt sie, steht das Textfeld vorn (Diktat über die Handy-Tastatur) und die Aufnahme ist freiwilliger Nachweis. Mit Schlüssel erscheint von selbst wieder der Aufnehmen-Knopf.
 - Text aus dem Feld bleibt „Selbst geschrieben“, nie „Diktat“ (Herkunft). Die Spracherkennung des Browsers hier erst einbauen, wenn der Datenschutztext sie nennt.
 - Links wie `/app#konto` wechseln den Bereich auch in der schon geöffneten App (`hashchange`). Kommt eine Frage, während Bernd noch schreibt, landet sie im Eingabefeld. Test `werkstatt-diktat.test.ts`.
+
+## Ohne Konto nie vor einer leeren Anmeldung (Bot-Wache 30.12.2026)
+- „Buch starten“ und „Meine Bücher“ führen Gäste über `/app` zur Anmeldung. Dort steht jetzt „Erst ohne Anmeldung mit Bernd reden“ (`/login?next=/app&gast=1` → `/#chat`). Wer aus dem Chat, von Claude/ChatGPT oder aus der App kommt, sieht den Link nicht.
+- `/weiter` (Übergabe von Geschwister-Bots) führt Gäste in den Chat der Startseite, die Frage steht im Feld.
+- Fragen aus der Web-App („Weiterschreiben“) warten in `window.selfpublishbotFrage`, bis der Chat geladen ist. Vorher gingen sie verloren, wenn man direkt auf „Meine Bücher“ eingestiegen war.
+- `/geschenk` und `/preise` versprechen nichts mit Datum: „Kommt garantiert vor Weihnachten an“ stand nach dem Fest noch da. Saisontexte nur mit festem Enddatum. Test `gast-weg.test.ts`.

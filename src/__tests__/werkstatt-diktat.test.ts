@@ -37,6 +37,6 @@ describe('Web-App: Links und Fragen gehen nicht ins Leere', () => {
     expect(lies('src/app/app/web-app.tsx')).toContain("addEventListener('hashchange'");
   });
   it('legt eine Frage ins Eingabefeld, solange Bernd schreibt', () => {
-    expect(lies('public/assets/web-chat.js')).toMatch(/selfpublishbot:frage'[\s\S]{0,120}state\.busy\) \{ ta\.value/);
+    expect(lies('public/assets/web-chat.js')).toMatch(/function frageVonAussen\(t\) \{[^}]*if \(state\.busy\) \{ ta\.value = String\(t\)/);
   });
 });
