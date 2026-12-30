@@ -42,7 +42,7 @@ export function demoStatus(kapitelNr: number, pos: number): string {
 }
 
 /** Alle GET-Antworten des Schaufensters, Schlüssel = Pfad mit Suchteil wie ihn die App abruft. */
-export function schaufensterDaten(o: { paketeAktiv: boolean; jetzt?: Date }): Record<string, unknown> {
+export function schaufensterDaten(o: { paketeAktiv: boolean; transkription?: boolean; jetzt?: Date }): Record<string, unknown> {
   const jetzt = (o.jetzt ?? new Date()).toISOString();
   const kap = demoKapitel();
   const alle = kap.flatMap((k) => k.absaetze);
@@ -82,7 +82,7 @@ export function schaufensterDaten(o: { paketeAktiv: boolean; jetzt?: Date }): Re
   };
   for (const k of kap) d[`/api/werkstatt/liste?buch=${BUCH_ID}&kapitel=${k.nr}`] = { abschnitte: abschnitte.filter((a) => a.kapitel_nr === k.nr).map((a) => ({ id: a.id, kapitel_nr: a.kapitel_nr, pos: a.pos, status: a.status })) };
   abschnitte.forEach((a, i) => {
-    d[`/api/werkstatt?abschnitt=${a.id}`] = { abschnitt: a, fassungen: [] };
+    d[`/api/werkstatt?abschnitt=${a.id}`] = { abschnitt: a, fassungen: [], transkription: o.transkription === true };
     d[`/api/werkstatt/liste?buch=${BUCH_ID}&nach=${a.id}`] = { id: abschnitte[i + 1]?.id ?? null };
   });
   return d;

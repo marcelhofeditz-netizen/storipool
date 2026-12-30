@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { cookieNutzer } from '@/lib/web-nutzer';
 import { paketeAktiv } from '@/lib/pakete/preis';
 import { SCHAUFENSTER_EMAIL, istSchaufenster, schaufensterDaten } from '@/lib/schaufenster';
+import { transkriptionAktiv } from '@/lib/werkstatt/arbeit';
 import WebApp from './web-app';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,6 @@ export const metadata: Metadata = { title: 'Selfpublishbot', robots: { index: fa
 export default async function AppPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const u = await cookieNutzer();
   if (u) return <WebApp email={u.email} />;
-  if (istSchaufenster((await searchParams).schaufenster)) return <WebApp email={SCHAUFENSTER_EMAIL} schaufenster={schaufensterDaten({ paketeAktiv: paketeAktiv() })} />;
+  if (istSchaufenster((await searchParams).schaufenster)) return <WebApp email={SCHAUFENSTER_EMAIL} schaufenster={schaufensterDaten({ paketeAktiv: paketeAktiv(), transkription: transkriptionAktiv() })} />;
   redirect('/login?next=/app');
 }

@@ -72,7 +72,7 @@ function useVorlesen() {
 }
 
 /* ── Aufnahme: MediaRecorder → privater Speicher → Transkript ── */
-function useAufnahme(abschnittId: string, fertig: (r: { transkript: string | null; hinweis?: string }) => void) {
+function useAufnahme(abschnittId: string, fertig: (r: { transkript: string | null; hinweis?: string; aufnahme_id?: string }) => void) {
   const [zustand, setZustand] = useState<'bereit' | 'nimmt' | 'pause' | 'laedt'>('bereit');
   const [sek, setSek] = useState(0);
   const rec = useRef<MediaRecorder | null>(null);
@@ -94,7 +94,7 @@ function useAufnahme(abschnittId: string, fertig: (r: { transkript: string | nul
         const fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', blob);
         const up = await fetch(s.upload_url, { method: 'PUT', body: fd, headers: { 'x-upsert': 'false' } });
         if (!up.ok) throw new Error('Upload fehlgeschlagen – bitte nochmal aufnehmen');
-        const f = await api<{ transkript: string | null; hinweis?: string }>('/api/werkstatt', { aktion: 'aufnahme_fertig', abschnitt_id: abschnittId, pfad: s.pfad, mime: typ, dauer_s: sekRef.current });
+        const f = await api<{ transkript: string | null; hinweis?: string; aufnahme_id?: string }>('/api/werkstatt', { aktion: 'aufnahme_fertig', abschnitt_id: abschnittId, pfad: s.pfad, mime: typ, dauer_s: sekRef.current });
         fertig(f);
       } catch (e) { fertig({ transkript: null, hinweis: e instanceof Error ? e.message : 'Fehler' }); }
       setZustand('bereit'); setSek(0);
@@ -125,23 +125,29 @@ function AbschnittAnsicht({ id, verlagsmodus, zurueck, naechster }: { id: string
   const [meine, setMeine] = useState('');
   const [befunde, setBefunde] = useState<{ befunde: Befund[]; blockiert: boolean; herkunft: { kategorie: string }; absaetze?: Absatz[] } | null>(null);
   const [zeige, setZeige] = useState<Fassung | null>(null);
+  // Wandelt der Server Aufnahmen gerade nicht in Text um, steht das Textfeld vorn und die Aufnahme ist nur Nachweis.
+  const [mitText, setMitText] = useState(false);
+  const [nurTon, setNurTon] = useState<{ text: string; id?: string } | null>(null);
   const { vorlesen, anhalten, laeuft } = useVorlesen();
 
   const laden = useCallback(async () => {
-    const j = await api<{ abschnitt: Abschnitt; fassungen: Fassung[] }>(`/api/werkstatt?abschnitt=${id}`);
-    setA(j.abschnitt); setFs(j.fassungen);
+    const j = await api<{ abschnitt: Abschnitt; fassungen: Fassung[]; transkription?: boolean }>(`/api/werkstatt?abschnitt=${id}`);
+    setA(j.abschnitt); setFs(j.fassungen); setMitText(j.transkription === true);
     const l = [...j.fassungen].reverse().find((f) => f.art === 'lektorat' || f.art === 'autorenfassung');
     if (l) setMeine(l.text);
   }, [id]);
-  useEffect(() => { setLekt(null); setBefunde(null); setVerlauf([]); setFrage(null); setMeine(''); void laden().catch((e) => setFehler(e.message)); }, [laden]);
+  useEffect(() => { setLekt(null); setBefunde(null); setVerlauf([]); setFrage(null); setMeine(''); setNurTon(null); void laden().catch((e) => setFehler(e.message)); }, [laden]);
 
   const mensch = [...fs].reverse().find((f) => MENSCH.includes(f.art)) ?? null;
   const aufnahme = useAufnahme(id, (r) => {
-    if (r.hinweis) setFehler(r.hinweis);
+    if (r.hinweis && r.aufnahme_id) setNurTon({ text: r.hinweis, id: r.aufnahme_id });
+    else if (r.hinweis) setFehler(r.hinweis);
     if (r.transkript && frage) { setVerlauf((v) => [...v, { frage, antwort: r.transkript! }]); setFrage(null); }
     void laden();
   });
   const tun = async (was: string, f: () => Promise<void>) => { setFehler(''); setLaedt(was); try { await f(); } catch (e) { setFehler(e instanceof Error ? e.message : 'Fehler'); } setLaedt(''); };
+
+  const anhoeren = (aid: string) => void api<{ url: string }>(`/api/werkstatt?aufnahme=${aid}`).then((r) => new Audio(r.url).play()).catch(() => setFehler('Die Aufnahme lässt sich gerade nicht abspielen.'));
 
   const bernd = () => tun('Bernd überlegt …', async () => {
     const q = await api<{ frage: string; art: string }>('/api/werkstatt', { aktion: 'interview', abschnitt_id: id, verlauf });
@@ -198,29 +204,37 @@ function AbschnittAnsicht({ id, verlagsmodus, zurueck, naechster }: { id: string
         <section className={spalte('original')}>
           <h3>Original <small>{a.woerter} Wörter · unveränderlich</small></h3>
           <div className="ws-row"><button className="ws-btn" onClick={() => laeuft ? anhalten() : vorlesen(a.original)}>{laeuft ? 'Stopp' : 'Vorlesen'}</button><button className="ws-btn" onClick={bernd} disabled={!!laedt}>Bernd, frag mich</button></div>
-          {frage && <div className="ws-frage"><span className="ws-eyebrow">Bernd fragt</span><p>{frage}</p><small>Antworte per Aufnahme (Mitte) oder tippe unten.</small></div>}
+          {frage && <div className="ws-frage"><span className="ws-eyebrow">Bernd fragt</span><p>{frage}</p><small>{mitText ? 'Antworte per Aufnahme oder tippe unter „Mein Diktat“.' : 'Antworte im Textfeld unter „Mein Diktat“.'}</small></div>}
           {verlauf.length > 0 && <details className="ws-verlauf"><summary>Interview ({verlauf.length})</summary>{verlauf.map((v, i) => <div key={i}><b>{v.frage}</b><p>{v.antwort}</p></div>)}</details>}
           <p className="ws-text">{a.original}</p>
         </section>
 
         <section className={spalte('diktat')}>
           <h3>Mein Diktat <small>deine eigenen Worte</small></h3>
-          <div className="ws-rec">
-            {aufnahme.zustand === 'bereit' && <button className="ws-mic" onClick={() => void aufnahme.start().catch(() => setFehler('Mikrofon nicht verfügbar – bitte Zugriff erlauben.'))}>● Aufnehmen</button>}
-            {(aufnahme.zustand === 'nimmt' || aufnahme.zustand === 'pause') && <>
-              <span className="ws-uhr">{aufnahme.zustand === 'nimmt' ? '● ' : '❚❚ '}{mmss(aufnahme.sek)}</span>
-              {aufnahme.zustand === 'nimmt' ? <button className="ws-btn" onClick={aufnahme.pause}>Pause</button> : <button className="ws-btn" onClick={aufnahme.weiter}>Weiter</button>}
-              <button className="ws-btn solid" onClick={aufnahme.ende}>Fertig</button></>}
-            {aufnahme.zustand === 'laedt' && <span className="ws-uhr">Speichert und transkribiert …</span>}
-          </div>
-          <small className="ws-muted">Bildschirm an lassen, solange du aufnimmst (mobile Browser stoppen sonst die Aufnahme).</small>
-          <textarea className="ws-area" rows={4} placeholder={frage ? 'Antwort tippen …' : 'Oder selbst schreiben …'} value={entwurf} onChange={(e) => setEntwurf(e.target.value)} />
-          <div className="ws-row"><button className="ws-btn" onClick={antwortTippen} disabled={!entwurf.trim()}>Speichern</button><button className="ws-btn" onClick={zusammenfuehren}>Antworten zusammenführen</button></div>
+          {(() => {
+            const aufnehmen = <>
+              <div className="ws-rec">
+                {aufnahme.zustand === 'bereit' && <button className={mitText ? 'ws-mic' : 'ws-btn'} onClick={() => { setNurTon(null); void aufnahme.start().catch(() => setFehler('Mikrofon nicht verfügbar – bitte Zugriff erlauben.')); }}>● {mitText ? 'Aufnehmen' : 'Tonaufnahme als Nachweis'}</button>}
+                {(aufnahme.zustand === 'nimmt' || aufnahme.zustand === 'pause') && <>
+                  <span className="ws-uhr">{aufnahme.zustand === 'nimmt' ? '● ' : '❚❚ '}{mmss(aufnahme.sek)}</span>
+                  {aufnahme.zustand === 'nimmt' ? <button className="ws-btn" onClick={aufnahme.pause}>Pause</button> : <button className="ws-btn" onClick={aufnahme.weiter}>Weiter</button>}
+                  <button className="ws-btn solid" onClick={aufnahme.ende}>Fertig</button></>}
+                {aufnahme.zustand === 'laedt' && <span className="ws-uhr">{mitText ? 'Speichert und transkribiert …' : 'Speichert …'}</span>}
+              </div>
+              <small className="ws-muted">{!mitText && 'Freiwillig: Die Aufnahme wird gespeichert, aber noch nicht in Text umgewandelt. '}Bildschirm an lassen, solange du aufnimmst (mobile Browser stoppen sonst die Aufnahme).</small>
+              {nurTon && <div className="ws-hin">{nurTon.text}{nurTon.id && <> <button className="ws-link" onClick={() => anhoeren(nurTon.id!)}>▶ Anhören</button></>}</div>}
+            </>;
+            const schreiben = <>
+              <textarea className="ws-area" rows={mitText ? 4 : 7} placeholder={frage ? 'Deine Antwort …' : mitText ? 'Oder selbst schreiben …' : 'Erzähl den Abschnitt in deinen Worten …'} value={entwurf} onChange={(e) => setEntwurf(e.target.value)} />
+              <div className="ws-row"><button className={mitText ? 'ws-btn' : 'ws-btn solid'} onClick={antwortTippen} disabled={!entwurf.trim()}>Speichern</button><button className="ws-btn" onClick={zusammenfuehren}>Antworten zusammenführen</button></div>
+            </>;
+            return mitText ? <>{aufnehmen}{schreiben}</> : <><small className="ws-muted">Zum Sprechen: ins Feld tippen, dann auf das Mikrofon deiner Handy-Tastatur.</small>{schreiben}{aufnehmen}</>;
+          })()}
           {fs.filter((f) => MENSCH.includes(f.art)).reverse().map((f) => (
             <div key={f.id} className={`ws-fassung${mensch?.id === f.id ? ' an' : ''}`}>
               <span className="ws-eyebrow">{ART[f.art]} · {new Date(f.created_at).toLocaleString('de-DE')}{mensch?.id === f.id ? ' · Grundlage' : ''}</span>
               <p className="ws-text">{f.text}</p>
-              {f.aufnahme_id && <button className="ws-link" onClick={() => void api<{ url: string }>(`/api/werkstatt?aufnahme=${f.aufnahme_id}`).then((r) => new Audio(r.url).play())}>▶ Originalaufnahme</button>}
+              {f.aufnahme_id && <button className="ws-link" onClick={() => anhoeren(f.aufnahme_id!)}>▶ Originalaufnahme</button>}
             </div>))}
         </section>
 
