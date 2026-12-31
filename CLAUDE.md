@@ -93,3 +93,8 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 - „Buch starten“ springt in den Chat (`data-chat-start`), nicht zur Anmeldung. Angemeldete kommen über „Meine Bücher“ in die App.
 - Der BETA-Hinweis steht im leeren Chat unter den Vorschlägen, sobald geschrieben wird wieder oben. Er bleibt immer sichtbar.
 - Ereignis nur mit Namen: `chat_frage` (erste Frage auf der Website, nie der Inhalt).
+
+## Nach der ersten Frage (Bot-Wache 31.12.2026)
+- Bernd nannte schon in der ersten Antwort den Knopf „Speichern und weiterschreiben“, der Knopf fehlte aber: „nicht angemeldet“ und „meldest dich an“ passten nicht auf die Suche nach „anmeld“. Muster `VOM_ANMELDEN` in `web-chat.js`, neue Formulierungen in `erste-antwort.test.ts` ergänzen.
+- Bei der ersten Frage kommt der Chat nach oben, wenn er sonst nicht ganz zu sehen wäre. Am Handy passen Antwort und Eingabefeld zusammen auf den Bildschirm (`.fbc-log`, Höhe nach Bildschirm). Nicht in der Web-App.
+- Unbekannte Adressen zeigen `src/app/not-found.tsx` auf Deutsch mit Weg zurück.

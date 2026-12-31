@@ -67,6 +67,8 @@
     '.fbc-send{background:' + TXT + ';color:' + HG + '}.fbc-send:disabled{opacity:.3;cursor:default}.fbc-send svg{width:18px;height:18px}' +
     // Am Handy steht das Eingabefeld über den Knöpfen: Neben fünf Knöpfen blieben nur rund 60 px, etwa ein Wort je Zeile (Bot-Wache 29.12.2026)
     '@media (max-width:600px){.fbc-in{flex-wrap:wrap}.fbc-in textarea{order:-1;flex:1 0 100%}.fbc-in textarea+button{margin-left:auto}}' +
+    // Website am Handy: Antwort und Eingabefeld passen zusammen auf den Bildschirm
+    (APP ? '' : '@media (max-width:600px){.fbc-log{max-height:min(520px,max(280px,calc(100vh - 285px)));max-height:min(520px,max(280px,calc(100svh - 285px)))}}') +
     '.fbc-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin:8px 6px 0 0;border:1px solid ' + LINIE + ';border-radius:999px;background:' + HG + ';color:' + TXT + ';font:600 14px/1 Inter,-apple-system,sans-serif;text-decoration:none;cursor:pointer}.fbc-btn:hover{background:' + FLAECHE + '}.fbc-btn.voll{background:' + TXT + ';color:' + HG + ';border-color:' + TXT + '}' +
     '.fbc-f .fbc-btn{margin:0;min-height:32px}' +
     '.fbc-ws{margin-top:12px}.fbc-ws .fbc-btn{margin:0;min-height:44px;padding:0 18px;text-decoration:none!important}.fbc-ws small{display:block;margin-top:6px;font-size:13px;line-height:1.4;color:' + GRAU + '}' +
@@ -383,11 +385,13 @@
     return null;
   }
   function buchAnlegenOffen() { return APP && state.angemeldet && gastChat() === state.chatId; }
+  // „nicht angemeldet“, „meldest dich … an“ oder der Knopfname selbst: Spricht Bernd davon, muss der Knopf schon unter der ersten Antwort stehen
+  var VOM_ANMELDEN = /an(ge)?meld|\bmelde(st)? dich\b|Speichern und weiterschreiben/i;
   function weiterSpeichern(m) {
     if (!state.geprueft) return null;
     var gast = !state.angemeldet;
     var fragen = state.anzeige.filter(function (x) { return x.rolle === 'u'; }).length;
-    if (gast ? !(fragen > 1 || /anmeld/i.test(m.text || '')) : !buchAnlegenOffen()) return null;
+    if (gast ? !(fragen > 1 || VOM_ANMELDEN.test(m.text || '')) : !buchAnlegenOffen()) return null;
     var w = document.createElement('div'); w.className = 'fbc-ws';
     var k = document.createElement(gast ? 'a' : 'button'); k.className = 'fbc-btn voll';
     k.textContent = gast ? 'Speichern und weiterschreiben' : 'Buch anlegen und speichern';
@@ -554,12 +558,15 @@
     state.anhang = null; state.bearbeiten = -1;
     while (state.anzeige.length && state.anzeige[state.anzeige.length - 1].rolle === 'f') state.anzeige.pop();
     if (!text) text = 'Hier ist mein Text – lies ihn bitte und sag mir, wie wir damit weitermachen.';
-    if (!APP && !state.verlauf.length) zaehle('chat_frage'); // nur der Name: erste Frage auf der Website, nie der Inhalt
+    var erste = !APP && !state.verlauf.length;
+    if (erste) zaehle('chat_frage'); // nur der Name: erste Frage auf der Website, nie der Inhalt
     var content = [{ type: 'text', text: text }];
     if (anhang) content.push(anhang.block);
     state.verlauf.push({ role: 'user', content: content });
     state.anzeige.push({ rolle: 'u', text: anhang ? text + '\n📎 ' + anhang.name : text });
     anfragen();
+    // Der Chat steht unter Bild und Überschrift: für die Antwort nach oben holen, sonst liegen sie und das Eingabefeld unter dem Bildschirmrand (700 = Höhe mit voller Antwort)
+    if (erste && box.getBoundingClientRect().top + 700 > window.innerHeight) (document.getElementById('chat') || root).scrollIntoView({ behavior: reduziert ? 'auto' : 'smooth', block: 'start' });
   }
   // Eigene Nachricht bearbeiten: alles ab dieser Nachricht verwerfen, geänderte Frage neu schicken (Anhang bleibt)
   function bearbeitetSenden(i, neuText) {
