@@ -21,6 +21,6 @@ describe('Startseite: Chat zuerst', () => {
     expect(chat).toContain('Damit Kapitel und Herkunftssiegel gespeichert werden, melde dich an');
   });
   it('gezählt wird die erste Frage nur mit Namen', () => {
-    expect(chat).toContain("if (!APP && !state.verlauf.length) zaehle('chat_frage');");
+    expect(chat).toContain("if (erste) zaehle('chat_frage');");
   });
 });
