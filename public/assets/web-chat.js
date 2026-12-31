@@ -554,6 +554,7 @@
     state.anhang = null; state.bearbeiten = -1;
     while (state.anzeige.length && state.anzeige[state.anzeige.length - 1].rolle === 'f') state.anzeige.pop();
     if (!text) text = 'Hier ist mein Text – lies ihn bitte und sag mir, wie wir damit weitermachen.';
+    if (!APP && !state.verlauf.length) zaehle('chat_frage'); // nur der Name: erste Frage auf der Website, nie der Inhalt
     var content = [{ type: 'text', text: text }];
     if (anhang) content.push(anhang.block);
     state.verlauf.push({ role: 'user', content: content });
