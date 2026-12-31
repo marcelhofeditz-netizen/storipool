@@ -87,3 +87,9 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 - Next-Seiten zählen über `src/app/besucher-zaehlung.tsx` (Regeln rein in `src/lib/zaehlung.ts`), nie wieder über `t.js` im Layout: Das Skript schickt bei jedem Seitenwechsel die volle Adresse, bei `/partner/<token>` wäre das der Zugang selbst. `window.vlEvent` bleibt gleich. Statische Seiten in `public/` behalten `t.js`.
 - Neue Seite mit Token im Pfad ⇒ in `PERSOENLICHE_BEREICHE` eintragen, sonst schlägt `besucherzaehlung.test.ts` fehl.
 - `ignoreCommand` in `vercel.json` (Marcel 30.12.2026): Vercel baut nur `main` und `vorschau/*`. Vor dem Merge deshalb `npm run build` in der Sitzung.
+
+## Startseite: Chat zuerst (Bot-Wache 30.12.2026)
+- Das Eingabefeld lag am Handy bei rund 2.000 px, hinter Bild, Text und fünf Karten. Reihenfolge jetzt: Überschrift, Kurztext, Chat, dann die Produktkarten. Das Feld ist am Handy (390 × 844, auch 390 × 664 und 375 × 667) und am Computer (1366 × 768) ohne Scrollen zu sehen. Neues nie wieder davor einschieben, Test `chat-zuerst.test.ts`.
+- „Buch starten“ springt in den Chat (`data-chat-start`), nicht zur Anmeldung. Angemeldete kommen über „Meine Bücher“ in die App.
+- Der BETA-Hinweis steht im leeren Chat unter den Vorschlägen, sobald geschrieben wird wieder oben. Er bleibt immer sichtbar.
+- Ereignis nur mit Namen: `chat_frage` (erste Frage auf der Website, nie der Inhalt).
