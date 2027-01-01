@@ -102,3 +102,7 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 ## Von der Preisseite zum Paket (Bot-Wache 31.12.2026)
 - „Jetzt buchen“ führte Gäste kommentarlos zur Anmeldung, und der Anker `#buecher` ging beim Anmelden verloren: Danach stand man im Chat statt bei den Paketen. Jetzt `/app?bereich=buecher` → Anmeldung mit Erklärung (ein Paket gehört zu einem Buch) → „Meine Bücher“. Ohne Buch steht dort „Buch anlegen“. Ziele hinter der Anmeldung nie nur als `#…` verlinken. Preise und Bezahlung unverändert.
 - Lädt `web-chat.js` nicht, holen Startseite und Web-App die Datei einmal neu und sagen sonst, was zu tun ist. Ereignis nur mit Namen: `chat_fehlt`. Test `preise-zum-paket.test.ts`.
+
+## Ziele hinter # und Ratgeber-Knöpfe (Bot-Wache 01.01.2027)
+- Links wie `/app#konto`, `/app#buecher` (Erinnerungsmail, Connector) und `/app#werkstatt` landeten nach der Anmeldung im Chat. `AnkerBehalten` auf der Anmeldeseite nimmt den Bereich mit; neue Reiter der Web-App in `ANKER` (`src/lib/redirect.ts`) ergänzen.
+- Die Knöpfe der Ratgeber springen nie nur zum leeren Chat: `/#frage=…` mit einer passenden ersten Nachricht, abgeschickt wird erst vom Nutzer. Versprochen wird nur, was Bernd im Chat kann (keinen Einband). Test `ziel-nach-anmeldung.test.ts`.
