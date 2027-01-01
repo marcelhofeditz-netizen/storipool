@@ -149,7 +149,13 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 <p class="lead">Ich bin Bernd, der Bücherwurm vom Selfpublishbot. Erzähl mir deine Geschichte oder tipp sie ein<span class="nur-breit"> – ich helfe dir, daraus ein Buch und Hörbuch zu machen</span>. Die Rechte bleiben bei dir.</p>
 <div class="hero-media"><video autoplay muted loop playsinline poster="/assets/hero.webp" aria-hidden="true"><source src="/assets/hero.mp4" type="video/mp4"></video></div>
 </div>
-<div id="chat"><div data-spb-chat style="width:100%"></div><script defer src="/assets/web-chat.js"></script></div>
+<div id="chat"><div data-spb-chat style="width:100%"></div><script>
+/* Lädt der Chat nicht (Funkloch, blockierte Datei), einmal neu holen, dann sagen, was los ist. Vorher blieb die Stelle leer. */
+function chatFehlt(alt){if(!alt.dataset.neu){setTimeout(function(){var s=document.createElement('script');s.src='/assets/web-chat.js';s.dataset.neu='1';s.onerror=function(){chatFehlt(s);};document.body.appendChild(s);},1500);return;}
+var c=document.querySelector('[data-spb-chat]');if(!c||c.firstChild)return;c.setAttribute('role','status');
+c.innerHTML='<div class="chat-fehlt"><p><strong>Der Chat konnte nicht geladen werden.</strong></p><p>Prüf kurz deine Verbindung und lade die Seite neu. Die kostenlosen Werkzeuge gehen auch ohne Chat.</p><p class="chat-fehlt-weg"><button type="button" class="btn btn-primary">Neu laden</button><a href="#tools">Werkzeuge ansehen</a></p></div>';
+c.querySelector('button').onclick=function(){location.reload();};if(window.vlEvent)window.vlEvent('chat_fehlt');}
+</script><script defer src="/assets/web-chat.js" onerror="chatFehlt(this)"></script></div>
 <div class="sp-produkte">
 <!--produkte--><style>#produkte{background:#fff;text-align:left}
 section#produkte{padding:28px 0 36px;border-bottom:1px solid #E5E5EA}

@@ -153,3 +153,11 @@ footer a{color:var(--mute2)}
 .offer{padding-right:100px!important}
 .offer .o-cv{position:absolute;right:16px;top:18px;float:none;margin:0}
 .offer .o-cv img+img{margin-left:-34px;transform:rotate(4deg)}
+
+/* Ratgeber und Rechtsseiten: lange Wörter („Lebensgeschichte“) passen am Handy in die Überschrift */
+.law h1{line-height:1.12}
+@media (max-width:640px){.law h1{font-size:34px;hyphens:auto;overflow-wrap:anywhere}}
+/* Hinweis, wenn der Chat nicht lädt */
+.chat-fehlt{border:1px solid #E5E5EA;border-radius:18px;padding:18px;text-align:left}
+.chat-fehlt p{margin:0 0 10px;font-size:16px;line-height:1.45}
+.chat-fehlt-weg{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:14px 0 0!important}

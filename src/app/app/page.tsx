@@ -12,9 +12,12 @@ export const metadata: Metadata = { title: 'Selfpublishbot', robots: { index: fa
 /** Web-App: gleiche Funktionen wie die App (Schreiben · Meine Bücher · Konto). Mit Login – oder als Schaufenster
  *  (?schaufenster=1) ohne Login mit einem Beispielbuch; dort ist nur Schauen und der anonyme Chat möglich. */
 export default async function AppPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
   const u = await cookieNutzer();
   if (u) return <WebApp email={u.email} />;
-  if (istSchaufenster((await searchParams).schaufenster)) return <WebApp email={SCHAUFENSTER_EMAIL} schaufenster={schaufensterDaten({ paketeAktiv: paketeAktiv(), transkription: transkriptionAktiv() })} />;
+  if (istSchaufenster(sp.schaufenster)) return <WebApp email={SCHAUFENSTER_EMAIL} schaufenster={schaufensterDaten({ paketeAktiv: paketeAktiv(), transkription: transkriptionAktiv() })} />;
   // gast=1: Wer ohne Konto hierher tippt („Buch starten“), bekommt dort auch den Weg in den Chat ohne Anmeldung
+  // bereich=buecher: „Jetzt buchen“ auf der Preisseite – nach dem Code direkt zu „Meine Bücher“ (ein #-Anker ginge beim Anmelden verloren)
+  if (sp.bereich === 'buecher') redirect(`/login?next=${encodeURIComponent('/app?bereich=buecher')}&gast=1`);
   redirect('/login?next=/app&gast=1');
 }
