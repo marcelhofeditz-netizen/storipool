@@ -98,3 +98,7 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 - Bernd nannte schon in der ersten Antwort den Knopf „Speichern und weiterschreiben“, der Knopf fehlte aber: „nicht angemeldet“ und „meldest dich an“ passten nicht auf die Suche nach „anmeld“. Muster `VOM_ANMELDEN` in `web-chat.js`, neue Formulierungen in `erste-antwort.test.ts` ergänzen.
 - Bei der ersten Frage kommt der Chat nach oben, wenn er sonst nicht ganz zu sehen wäre. Am Handy passen Antwort und Eingabefeld zusammen auf den Bildschirm (`.fbc-log`, Höhe nach Bildschirm). Nicht in der Web-App.
 - Unbekannte Adressen zeigen `src/app/not-found.tsx` auf Deutsch mit Weg zurück.
+
+## Von der Preisseite zum Paket (Bot-Wache 31.12.2026)
+- „Jetzt buchen“ führte Gäste kommentarlos zur Anmeldung, und der Anker `#buecher` ging beim Anmelden verloren: Danach stand man im Chat statt bei den Paketen. Jetzt `/app?bereich=buecher` → Anmeldung mit Erklärung (ein Paket gehört zu einem Buch) → „Meine Bücher“. Ohne Buch steht dort „Buch anlegen“. Ziele hinter der Anmeldung nie nur als `#…` verlinken. Preise und Bezahlung unverändert.
+- Lädt `web-chat.js` nicht, holen Startseite und Web-App die Datei einmal neu und sagen sonst, was zu tun ist. Ereignis nur mit Namen: `chat_fehlt`. Test `preise-zum-paket.test.ts`.

@@ -34,7 +34,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const pending = (await cookies()).get(PENDING)?.value ?? null;
   const fehler = one(sp.fehler);
   const anbieter = anbieterFuer(await aktiveAnbieter(), (await headers()).get('user-agent'));
-  const gast = one(sp.gast) === '1' && next === '/app';
+  const paket = next === '/app?bereich=buecher';
+  const gast = one(sp.gast) === '1' && (next === '/app' || paket);
   const codeStep = one(sp.schritt) === 'code' && !!pending;
 
   return (
@@ -62,6 +63,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <>
           <h1>Mit deiner E-Mail anmelden</h1>
           <p>Wir schicken dir einen Code – kein Passwort nötig.</p>
+          {paket ? <p>Ein Paket gehört immer zu einem Buch. Nach der Anmeldung legst du deins unter „Meine Bücher“ an oder wählst es dort aus und buchst dann.</p> : null}
           {/* Nur die E-Mail (Marcel 22.12.2026) – keine weiteren Pflichtfelder oder Haken ohne sein Ok */}
           <form action="/login/aktion" method="post">
             <input type="hidden" name="schritt" value="senden" />
@@ -76,7 +78,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </>
             ) : null}
           </form>
-          {gast ? <p style={{ marginTop: 18 }}><a href="/#chat">Erst ohne Anmeldung mit Bernd reden</a></p> : null}
+          {gast ? <p style={{ marginTop: 18 }}><a href="/#chat">{paket ? 'Noch kein Buch? Erst ohne Anmeldung mit Bernd anfangen' : 'Erst ohne Anmeldung mit Bernd reden'}</a></p> : null}
           <p className="muted" style={{ fontSize: 12, marginTop: 18 }}>Mit der Anmeldung akzeptierst du die <a href="/agb" target="_blank" rel="noopener">AGB</a>. Infos zu deinen Daten: <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>. Wir schicken dir gelegentlich Tipps und Erinnerungen zum Selfpublishbot. Du kannst jederzeit widersprechen, es entstehen nur die üblichen Übermittlungskosten.</p>
         </>
       )}

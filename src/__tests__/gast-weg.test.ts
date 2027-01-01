@@ -8,7 +8,7 @@ describe('Weg ohne Konto', () => {
   it('die Anmeldung zeigt Gästen aus /app den Chat ohne Anmeldung', () => {
     expect(lies('src/app/app/page.tsx')).toContain("redirect('/login?next=/app&gast=1')");
     const login = lies('src/app/login/page.tsx');
-    expect(login).toContain("one(sp.gast) === '1' && next === '/app'");
+    expect(login).toContain("one(sp.gast) === '1' && (next === '/app' || paket)");
     expect(login).toContain('href="/#chat"');
     expect(lies('public/index.html')).toContain('<div id="chat">');
   });

@@ -55,9 +55,14 @@ export default function WebApp({ email, schaufenster }: { email: string | null; 
   const [preisE, setPreisE] = useState(6.99);
   const [preisP, setPreisP] = useState(14.99);
   const [fehler, setFehler] = useState('');
+  const [paketWunsch, setPaketWunsch] = useState(false);
+  const [chatFehlt, setChatFehlt] = useState(false);
 
   useEffect(() => {
-    const h = (location.hash.slice(1) || 'chat') as Tab;
+    // ?bereich=buecher kommt von „Jetzt buchen“ auf der Preisseite und übersteht die Anmeldung, ein #-Anker nicht
+    const bereich = new URLSearchParams(location.search).get('bereich');
+    if (bereich === 'buecher') setPaketWunsch(true);
+    const h = (location.hash.slice(1) || bereich || 'chat') as Tab;
     if (TABS.includes(h)) setTab(h);
     // Links wie „Konto“ im Chat (/app#konto) ändern in der geöffneten App nur den Anker, ohne neu zu laden
     const anker = () => { const x = location.hash.slice(1) as Tab; if (TABS.includes(x)) setTab(x); };
@@ -80,7 +85,13 @@ export default function WebApp({ email, schaufenster }: { email: string | null; 
 
   useEffect(() => {
     if (tab !== 'chat' || document.querySelector('script[data-spb-chat-js]')) return;
-    const s = document.createElement('script'); s.src = '/assets/web-chat.js'; s.defer = true; s.dataset.spbChatJs = '1'; document.body.appendChild(s);
+    // Kommt die Datei nicht an, einmal neu holen, dann sagen, was zu tun ist. Vorher blieb die Stelle leer.
+    const laden = (versuch: number) => {
+      const s = document.createElement('script'); s.src = '/assets/web-chat.js'; s.defer = true; s.dataset.spbChatJs = '1';
+      s.onerror = () => { if (versuch < 2) setTimeout(() => laden(versuch + 1), 1500); else setChatFehlt(true); };
+      document.body.appendChild(s);
+    };
+    laden(1);
   }, [tab]);
 
   const aufklappenRef = useRef<null | ((id: string, nurOeffnen?: boolean) => Promise<void>)>(null);
@@ -152,12 +163,21 @@ export default function WebApp({ email, schaufenster }: { email: string | null; 
       {meldung && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin">{meldung}</div></div>}
       {fehler && <div className="fbtab" style={{ paddingBottom: 0 }}><div className="fbhin" style={{ borderColor: '#ff8a8a' }}>{fehler}</div></div>}
 
+      {chatFehlt && tab === 'chat' && <div className="fbtab" role="status"><div className="fbhin"><p style={{ marginTop: 0 }}><b>Der Chat konnte nicht geladen werden.</b> Prüf kurz deine Verbindung und lade die Seite neu. Deine Bücher sind gespeichert.</p><button className="fbbtn" onClick={() => location.reload()}>Neu laden</button></div></div>}
       <div className="fbchat" style={{ display: tab === 'chat' ? 'flex' : 'none' }}><div data-spb-chat data-modus="app" /></div>
 
       {tab === 'werkstatt' && <Werkstatt />}
 
       {tab === 'buecher' && (
         <div className="fbtab">
+          {paketWunsch && buecher && (
+            <div className="fbhin" style={{ marginBottom: 14 }}>
+              {buecher.length === 0 ? <>
+                <p style={{ marginTop: 0 }}><b>Ein Paket gehört immer zu einem Buch.</b> Leg mit Bernd zuerst dein Buch an, ein Arbeitstitel genügt. Danach stehen hier beim Buch die Pakete zum Buchen.</p>
+                <button className="fbbtn" onClick={() => frage('Ich möchte ein neues Buch anfangen.')}>Buch anlegen</button>
+              </> : buecher.length === 1 ? 'Die Pakete stehen unten bei deinem Buch unter „Veröffentlichen“.' : 'Tippe auf das Buch, für das du ein Paket buchen willst. Die Pakete stehen dort unter „Veröffentlichen“.'}
+            </div>
+          )}
           <div className="fbkpis">
             <div className="fbkpi"><span>Bücher</span><b>{buecher?.length ?? '–'}</b></div>
             <div className="fbkpi"><span>Eingereicht</span><b>{buecher ? buecher.filter((b) => b.status !== 'entwurf').length : '–'}</b></div>
