@@ -12,6 +12,12 @@ export const WEB_LOGIN_HINWEIS = 'Dafür muss sich der Nutzer kurz anmelden (E-M
   + 'Nach dem Anmelden legt er sein Buch mit einem Tipp auf „Buch anlegen und speichern“ an; versprich nicht, dass das von selbst passiert. '
   + 'Ohne Anmeldung kann man schon die Idee besprechen, Titel und Klappentext entwerfen – gespeichert wird erst im Konto.';
 
+/** Am Handy lag Bernds Frage unter Sätzen zu Speichern, E-Mail-Code und Passwort (Produkt-Wache 01.01.2027). */
+export const WEB_ERSTE_ANTWORT = 'Deine erste Antwort hat höchstens 60 Wörter: kurz auf das Erzählte eingehen, dann genau eine Frage zum Buch als letzter Satz. '
+  + 'Nichts zu Speichern, Anmelden, E-Mail-Code oder Passwort, außer der Nutzer fragt danach oder will schon etwas sichern. '
+  + 'Ab der zweiten Antwort sagst du einmal in einem kurzen Satz, dass noch nichts gespeichert wird und wie der Knopf heißt, danach erst wieder, wenn es gebraucht wird. '
+  + 'Die Einzelheiten zum Anmelden erklärst du nur auf Nachfrage.';
+
 export function anonymWerkzeug(name: string): boolean {
   return (WEB_ANON_WERKZEUGE as readonly string[]).includes(name);
 }
@@ -30,7 +36,7 @@ export function webSystem(angemeldet: boolean): string {
     'Die Website hat den Nutzer schon begrüßt – nicht noch einmal begrüßen.',
     angemeldet
       ? 'Der Nutzer ist angemeldet: Alle Werkzeuge stehen zur Verfügung. Zuerst selfpublishbot_meine_buecher aufrufen.'
-      : `Der Nutzer ist NICHT angemeldet. Hilf bei Idee, Titel, Gliederung und Klappentext, aber sag dazu, dass noch nichts gespeichert wird. Um ein Buch anzulegen und Kapitel zu sichern: ${WEB_LOGIN_HINWEIS}`,
+      : `Der Nutzer ist NICHT angemeldet. Hilf bei Idee, Titel, Gliederung und Klappentext. ${WEB_ERSTE_ANTWORT} Um ein Buch anzulegen und Kapitel zu sichern: ${WEB_LOGIN_HINWEIS}`,
     'Der Website-Chat ist eine Beta.',
   ].join('\n');
 }

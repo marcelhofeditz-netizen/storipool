@@ -106,3 +106,6 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 ## Ziele hinter # und Ratgeber-Knöpfe (Bot-Wache 01.01.2027)
 - Links wie `/app#konto`, `/app#buecher` (Erinnerungsmail, Connector) und `/app#werkstatt` landeten nach der Anmeldung im Chat. `AnkerBehalten` auf der Anmeldeseite nimmt den Bereich mit; neue Reiter der Web-App in `ANKER` (`src/lib/redirect.ts`) ergänzen.
 - Die Knöpfe der Ratgeber springen nie nur zum leeren Chat: `/#frage=…` mit einer passenden ersten Nachricht, abgeschickt wird erst vom Nutzer. Versprochen wird nur, was Bernd im Chat kann (keinen Einband). Test `ziel-nach-anmeldung.test.ts`.
+
+## Bernds erste Antwort: erst die Frage (Produkt-Wache 01.01.2027)
+- Die erste Antwort begann mit Sätzen zu Speichern, E-Mail-Code und Passwort, Bernds Frage lag am Handy unter dem Bildrand. `WEB_ERSTE_ANTWORT` (`src/lib/web-chat.ts`): höchstens 60 Wörter, genau eine Frage als letzter Satz, Anmelden nur auf Nachfrage. Ab der zweiten Antwort kommt der Hinweis einmal kurz, dort steht auch der Knopf. Neue Hinweise an Gäste nie in die erste Antwort.
