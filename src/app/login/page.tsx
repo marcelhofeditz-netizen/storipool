@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase';
 import { safeNext } from '@/lib/redirect';
 import { aktiveAnbieter, anbieterFuer } from '@/lib/anbieter';
 import { AnbieterKnoepfe } from './anbieter-knoepfe';
+import { AnkerBehalten } from './anker';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Anmelden · Selfpublishbot', robots: { index: false, follow: false } };
@@ -40,6 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
+      <AnkerBehalten />
       <div className="eyebrow">Anmelden</div>
       {codeStep ? (
         <>
