@@ -18,6 +18,10 @@ export const WEB_ERSTE_ANTWORT = 'Deine erste Antwort hat höchstens 60 Wörter:
   + 'Ab der zweiten Antwort sagst du einmal in einem kurzen Satz, dass noch nichts gespeichert wird und wie der Knopf heißt, danach erst wieder, wenn es gebraucht wird. '
   + 'Die Einzelheiten zum Anmelden erklärst du nur auf Nachfrage.';
 
+/** Eine Gliederung als Tabelle mit fünf Spalten war am Handy vier Bildschirme hoch und nur seitlich lesbar (Bot-Wache 01.01.2027). */
+export const WEB_GLIEDERUNG = 'Eine Gliederung schreibst du als nummerierte Liste: je Kapitel der Titel fett, dahinter höchstens ein kurzer Satz. '
+  + 'Tabellen nur, wenn der Nutzer eine will, dann mit höchstens drei Spalten und Stichworten statt Sätzen, denn die meisten lesen am Handy. Nennt er selbst mehr Spalten, nimm seine, aber keine dazu.';
+
 export function anonymWerkzeug(name: string): boolean {
   return (WEB_ANON_WERKZEUGE as readonly string[]).includes(name);
 }
@@ -37,6 +41,7 @@ export function webSystem(angemeldet: boolean): string {
     angemeldet
       ? 'Der Nutzer ist angemeldet: Alle Werkzeuge stehen zur Verfügung. Zuerst selfpublishbot_meine_buecher aufrufen.'
       : `Der Nutzer ist NICHT angemeldet. Hilf bei Idee, Titel, Gliederung und Klappentext. ${WEB_ERSTE_ANTWORT} Um ein Buch anzulegen und Kapitel zu sichern: ${WEB_LOGIN_HINWEIS}`,
+    WEB_GLIEDERUNG,
     'Der Website-Chat ist eine Beta.',
   ].join('\n');
 }
