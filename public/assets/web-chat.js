@@ -169,7 +169,11 @@
     s = esc(s);
     s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
     s = s.replace(/\[([^\]]+)\]\(((?:https:\/\/|\/)[^\s)]+)\)/g, function (_, t, u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>'; });
-    s = s.replace(/(^|[\s(])(https:\/\/[^\s<)]+)/g, function (_, p, u) { return p + '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'; });
+    // Satzzeichen hinter der Adresse gehören nicht zum Link: „…/geschenk.“ führte auf „Diese Seite gibt es nicht“
+    s = s.replace(/(^|[\s(*])(https:\/\/[^\s<)*]+)/g, function (_, p, u) {
+      var ende = (/(?:[.,;:!?]|&quot;|&#39;|&gt;|[“”])+$/.exec(u) || [''])[0]; u = u.slice(0, u.length - ende.length);
+      return p + '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>' + ende;
+    });
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/(^|[\s(])\*([^*\s][^*]*[^*\s]|[^*\s])\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
     return s;
@@ -220,7 +224,7 @@
   function quellen(text) {
     var gesehen = {}, out = [], re = /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|(?:^|[\s(])(https:\/\/[^\s<)]+)/g, m;
     while ((m = re.exec(text)) && out.length < 6) {
-      var url = (m[2] || m[3] || '').replace(/[.,;:!?]+$/, ''), titel = m[1] || '';
+      var url = (m[2] || m[3] || '').replace(/[.,;:!?*“”]+$/, ''), titel = m[1] || '';
       var host; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { continue; }
       if (host === location.hostname.replace(/^www\./, '') || gesehen[url]) continue;
       gesehen[url] = 1; out.push({ url: url, host: host, titel: titel });
@@ -424,7 +428,13 @@
         q.forEach(function (x) { var a = document.createElement('a'); a.className = 'fbc-quelle'; a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; var b = document.createElement('b'); b.textContent = x.host; a.appendChild(b); if (x.titel) { var sp = document.createElement('span'); sp.textContent = x.titel; a.appendChild(sp); } qw.appendChild(a); });
         d.appendChild(qw);
       }
-      (m.links || []).forEach(function (l) { var a = document.createElement('a'); a.className = 'fbc-btn'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = l.label; d.appendChild(a); });
+      var ws = i === letzteA && i === state.anzeige.length - 1 && !state.busy ? weiterSpeichern(m) : null, genannt = {};
+      (m.links || []).forEach(function (l) {
+        var name = linkName(l.url); // auch für ältere Chats, in denen noch „Öffnen“ gespeichert ist
+        if (!name || genannt[name] || (name === 'Anmelden' && (ws || state.angemeldet))) return; // „Speichern und weiterschreiben“ führt schon zur Anmeldung
+        genannt[name] = 1;
+        var a = document.createElement('a'); a.className = 'fbc-btn'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = name; d.appendChild(a);
+      });
       (m.ergebnisse || []).forEach(function (e) { d.appendChild(ergebnisKarte(e)); });
       if (m.text) d.appendChild(aktionen(m, i === letzteA));
       if (i === letzteA && i === state.anzeige.length - 1 && !state.busy && (m.vorschlaege || []).length) {
@@ -432,7 +442,7 @@
         m.vorschlaege.forEach(function (v) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = IK.pfeilr; b.appendChild(document.createTextNode(v)); b.onclick = function () { senden(v); }; vw.appendChild(b); });
         d.appendChild(vw);
       }
-      if (i === letzteA && i === state.anzeige.length - 1 && !state.busy) { var ws = weiterSpeichern(m); if (ws) d.appendChild(ws); }
+      if (ws) d.appendChild(ws);
       log.appendChild(d);
     });
     chips.innerHTML = '';
@@ -467,11 +477,21 @@
     var a = document.createElement('a'); a.href = url; a.download = 'tabelle.csv'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   });
-  function linkLabel(u) {
-    if (/checkout\.stripe|billing\.stripe/.test(u)) return 'Bezahlen';
-    if (/\/preise/.test(u)) return 'Preise';
-    if (/\/login/.test(u)) return 'Anmelden';
-    return 'Öffnen';
+  // Jeder Knopf sagt, wohin er führt. Ohne passenden Namen gibt es keinen Knopf, der Link steht dann nur im Text (neue Ziele hier benennen).
+  var LINK_NAMEN = [
+    [/^\/preise(\.html)?$/, 'Preise ansehen'], [/^\/(geschenk|gutschein)(\.html)?$/, 'Gutschein ansehen'], [/^\/login$/, 'Anmelden'],
+    [/^\/erzaehlen\/./, 'Erzähl-Link ansehen'], [/^\/api\/hoerbuch\/meins$/, 'Hörbuch öffnen'], [/^\/(connector(\.html)?|verbinden)$/, 'Mit Claude oder ChatGPT verbinden'],
+    [/^\/app#buecher$/, 'Meine Bücher'], [/^\/app#werkstatt$/, 'Zur Autorenwerkstatt'], [/^\/app#konto$/, 'Konto öffnen'],
+    [/^\/#hoerbuecher$/, 'Hörbücher ansehen'], [/^\/#tools$/, 'Kostenlose Werkzeuge'],
+  ];
+  function linkName(u) {
+    var x; try { x = new URL(u, location.origin); } catch (e) { return null; }
+    if (/^(checkout|billing)\.stripe\.com$/.test(x.hostname)) return 'Bezahlen';
+    if (x.hostname === 'wa.me' || x.hostname === 'api.whatsapp.com') return 'Per WhatsApp schicken';
+    if (x.origin !== location.origin && !/^(www\.)?selfpublishbot\.(de|com)$/.test(x.hostname)) return null;
+    var ziel = x.pathname + (x.pathname === '/app' || x.pathname === '/' ? x.hash : '');
+    for (var i = 0; i < LINK_NAMEN.length; i++) if (LINK_NAMEN[i][0].test(ziel)) return LINK_NAMEN[i][1];
+    return null;
   }
   // Anhänge: die der letzten 2 Nutzer-Nachrichten bleiben im Speicher (Rückfragen wie „Ok, leg an“ brauchen die
   // Unterlage noch), ältere werden durch einen Hinweis ersetzt. Im Browser-Speicher landen nie Anhänge.
@@ -545,7 +565,7 @@
   function fertig(m, j) {
     (j.neu || []).forEach(function (x) { state.verlauf.push(x); });
     entlasten();
-    var links = (j.links || []).map(function (u) { return { url: u, label: linkLabel(u) }; });
+    var links = (j.links || []).map(function (u) { return { url: u, label: linkName(u) }; });
     if (j.login_noetig) links.push({ url: '/login?next=' + encodeURIComponent('/app'), label: 'Anmelden' });
     var erg = Array.isArray(j.ergebnisse) ? j.ergebnisse : [];
     m.text = ohneMarker(j.antwort || 'Erledigt.'); m.links = links; m.ergebnisse = erg; m.status = ''; m.fertig = true;

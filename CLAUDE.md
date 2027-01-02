@@ -113,3 +113,8 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 ## Gliederung im Chat lesbar (Bot-Wache 01.01.2027)
 - Bernds Gliederung als Tabelle war am Handy 1.400 px hoch, mit Wörtern wie „Rüc/kbli/ck“, grau und fett. Zwei Ursachen in `web-chat.js`: `overflow-wrap:anywhere` in den Zellen und der Klassenname `tab`, den `site.css` für Reiter benutzt. Klassen im Chat immer mit `fbc-` beginnen, Tabellenzellen nie mit `anywhere` (gilt für Website und Web-App).
 - `WEB_GLIEDERUNG` (`src/lib/web-chat.ts`): Gliederungen als nummerierte Liste, Tabellen nur auf Wunsch und mit höchstens drei Spalten. Test `gliederung-lesbar.test.ts`.
+
+## Links im Chat und veraltete Aussagen (Bot-Wache 02.01.2027)
+- „Schau auf …/geschenk.“: Der Punkt am Satzende gehörte zum Link, im Text und am Knopf, und führte auf „Diese Seite gibt es nicht“. Satzzeichen fallen jetzt weg (`inline` in `web-chat.js`, `linksAusText` in `src/lib/app-chat.ts`, gilt auch für die App).
+- Knöpfe unter Bernds Antwort hießen nur „Öffnen“. Namen stehen in `LINK_NAMEN` (`web-chat.js`), neue Ziele dort ergänzen. Ohne Namen kein Knopf, der Link bleibt im Text. Neben „Speichern und weiterschreiben“ steht kein zweites „Anmelden“.
+- `/connector` sagte „Dein Buch entsteht nicht auf dieser Website“, der Chat-zu-Buch nannte den Connector „bald“, die Preisseite vertröstete neben „Jetzt buchen“ auf den Alpha-Start. Ankündigungen entfernen, sobald es die Sache gibt. Test `knoepfe-mit-namen.test.ts`.

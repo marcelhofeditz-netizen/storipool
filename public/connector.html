@@ -98,8 +98,15 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 <p class="crumb"><a href="/">Selfpublishbot</a> › Connector</p>
 <p class="eyebrow">Schreiben, wo du sowieso mit der KI sprichst</p>
 <h1 class="serif">Der Selfpublishbot-Connector</h1>
-<p>Dein Buch entsteht nicht auf dieser Website, sondern im Gespräch mit Claude oder ChatGPT. Du erzählst oder diktierst, die KI fragt nach wie ein guter Lektor, und der Connector legt alles in deiner Bibliothek ab: deine Rohtexte, die Kapitel und am Ende das Herkunftssiegel.</p>
-<div class="box"><h3>Connector-Adresse</h3><p style="margin:0"><code style="font-size:17px;color:var(--accent);word-break:break-all">https://www.selfpublishbot.de/mcp</code></p></div>
+<p>Schreib dein Buch dort, wo du schon mit Claude oder ChatGPT sprichst. Du erzählst oder diktierst, die KI fragt nach wie ein guter Lektor, und der Connector legt alles in deiner Bibliothek ab: deine Rohtexte, die Kapitel und am Ende das Herkunftssiegel.</p>
+<p>Kein Konto bei Claude oder ChatGPT? <a href="/#chat">Schreib direkt hier mit Bernd</a>, ohne Anmeldung.</p>
+<div class="box"><h3>Connector-Adresse</h3><p style="margin:0 0 12px"><code id="adresse" style="font-size:clamp(11px,3.4vw,17px);color:var(--accent);overflow-wrap:anywhere">https://www.selfpublishbot.de/mcp</code></p>
+<button type="button" class="btn btn-primary" id="adresse-kopieren">Adresse kopieren</button> <span id="adresse-stand" role="status"></span></div>
+<script>
+document.getElementById('adresse-kopieren').onclick=function(){var c=document.getElementById('adresse'),s=document.getElementById('adresse-stand');
+function markieren(){var r=document.createRange();r.selectNodeContents(c);var g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent='Kopieren ging nicht. Die Adresse ist markiert, kopier sie bitte von Hand.';}
+try{navigator.clipboard.writeText(c.textContent).then(function(){s.textContent='Kopiert';},markieren);}catch(e){markieren();}};
+</script>
 
 <h2 class="serif">In Claude verbinden</h2>
 <ol>
@@ -110,7 +117,7 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 </ol>
 <h2 class="serif">In ChatGPT verbinden</h2>
 <p>In ChatGPT lassen sich eigene Connectoren in den Einstellungen unter den Apps bzw. Connectoren hinzufügen (je nach Tarif im Entwicklermodus). Adresse wie oben eintragen und mit deiner E-Mail anmelden.</p>
-<p>Lieber ohne KI-Konto? Schreib direkt in der <a href="/app">Web-App</a> – dort siehst du auch alle deine Bücher.</p>
+<p>Alle deine Bücher siehst du auch in der <a href="/app#buecher">Web-App</a>.</p>
 
 <h2 class="serif">So schreibst du</h2>
 <ol>
@@ -123,7 +130,7 @@ nav a,header a:not(.btn):not(.btn-solid){color:#3A3A3C!important}
 
 <h2 class="serif">Das Herkunftssiegel</h2>
 <div class="seals"><div class="it"><span class="hsiegel eigen">✓</span><b>Eigene Worte · KI als Hilfsmittel</b><span>Geschrieben in der Autorenwerkstatt: jede Idee und jedes Wort vom Autor, die KI nur für Rechtschreibung, Grammatik und Rückfragen. Jeder Abschnitt wird bewusst freigegeben und dokumentiert – so, wie Verlage es erwarten.</span></div><div class="it"><span class="hsiegel selbst">✎</span><b>Selbst erzählt</b><span>Mindestens 70 % des Buchs in deinen eigenen Worten – diktiert oder getippt, von der KI nur geglättet.</span></div><div class="it"><span class="hsiegel mitki">✎✦</span><b>Eigene Geschichte · mit KI erzählt</b><span>Nicht jeder hat die Zeit oder das Talent zum Schreiben – aber viele haben großartige Geschichten. Deine Geschichte, deine Inhalte, die KI hilft beim Erzählen. Ab 30 % eigene Worte oder überwiegend eigene Inhalte.</span></div><div class="it"><span class="hsiegel ki">✦</span><b>KI-erzählt</b><span>Die KI hat das Buch aus deinen Stichworten, Chats oder Ideen geschrieben.</span></div></div>
-<p>Wie das Siegel berechnet wird und was es nicht kann, steht in der <a href="/bibliotheksordnung.html">Bibliotheksordnung</a><a href="/agb">AGB</a>.</p>
+<p>Wie das Siegel berechnet wird und was es nicht kann, steht in der <a href="/bibliotheksordnung.html">Bibliotheksordnung</a>.</p>
 <p style="margin-top:28px"><a class="btn btn-primary" href="/preise.html">Was es kostet</a></p>
 </main>
 <footer>
