@@ -121,6 +121,7 @@ export function anhaengeEntlasten(messages: ChatMessage[], behalteLetzte = 2): C
 
 /** Links, die die App als Knöpfe anzeigt. */
 export function linksAusText(text: string): string[] {
-  const found = text.match(/https:\/\/[^\s)\]"'<>]+/g) ?? [];
+  // Satzzeichen und Fettdruck hinter der Adresse gehören nicht dazu: „…/geschenk.“ führte ins Leere
+  const found = (text.match(/https:\/\/[^\s)\]"'<>*“”]+/g) ?? []).map((u) => u.replace(/[.,;:!?]+$/, ''));
   return [...new Set(found)].slice(0, 5);
 }
