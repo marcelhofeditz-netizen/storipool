@@ -109,3 +109,7 @@ Weg-Leiste wie in der Bot-Vorlage: `src/lib/weg.ts` (Kopie), Konfiguration `src/
 
 ## Bernds erste Antwort: erst die Frage (Produkt-Wache 01.01.2027)
 - Die erste Antwort begann mit Sätzen zu Speichern, E-Mail-Code und Passwort, Bernds Frage lag am Handy unter dem Bildrand. `WEB_ERSTE_ANTWORT` (`src/lib/web-chat.ts`): höchstens 60 Wörter, genau eine Frage als letzter Satz, Anmelden nur auf Nachfrage. Ab der zweiten Antwort kommt der Hinweis einmal kurz, dort steht auch der Knopf. Neue Hinweise an Gäste nie in die erste Antwort.
+
+## Gliederung im Chat lesbar (Bot-Wache 01.01.2027)
+- Bernds Gliederung als Tabelle war am Handy 1.400 px hoch, mit Wörtern wie „Rüc/kbli/ck“, grau und fett. Zwei Ursachen in `web-chat.js`: `overflow-wrap:anywhere` in den Zellen und der Klassenname `tab`, den `site.css` für Reiter benutzt. Klassen im Chat immer mit `fbc-` beginnen, Tabellenzellen nie mit `anywhere` (gilt für Website und Web-App).
+- `WEB_GLIEDERUNG` (`src/lib/web-chat.ts`): Gliederungen als nummerierte Liste, Tabellen nur auf Wunsch und mit höchstens drei Spalten. Test `gliederung-lesbar.test.ts`.

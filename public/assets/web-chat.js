@@ -43,8 +43,12 @@
     '.fbc-code{position:relative;margin:8px 0}.fbc-m pre{margin:0;padding:12px;padding-right:44px;background:' + FLAECHE + ';border-radius:10px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}' +
     '.fbc-code .fbc-kop{position:absolute;top:6px;right:6px}' +
     '.fbc-kop{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:' + GRAU + ';font:12px Inter,-apple-system,sans-serif;cursor:pointer}.fbc-kop:hover{background:' + LINIE + ';color:' + TXT + '}.fbc-kop svg{width:14px;height:14px}' +
-    '.fbc-m .tab{margin:8px 0;border:1px solid ' + LINIE + ';border-radius:12px;overflow:hidden}.fbc-tabkopf{display:flex;justify-content:flex-end;gap:2px;padding:3px 4px;background:' + FLAECHE + ';border-bottom:1px solid ' + LINIE + '}.fbc-tabin{overflow-x:auto}' +
-    '.fbc-m table{border-collapse:collapse;font-size:14.5px;min-width:100%;font-variant-numeric:tabular-nums}.fbc-m th{font-weight:600;text-align:left;border-bottom:2px solid ' + LINIE + ';padding:7px 10px;white-space:nowrap}.fbc-m td{border-bottom:1px solid ' + LINIE + ';padding:7px 10px;text-align:left;vertical-align:top}.fbc-m tr:last-child td{border-bottom:0}.fbc-m td.z,.fbc-m th.z{text-align:right;white-space:nowrap}' +
+    // Eigener Name: „.tab“ gehört den Reitern in site.css, Tabellen waren dadurch grau, fett und 24 px schmaler
+    '.fbc-m .fbc-tab{margin:8px 0;border:1px solid ' + LINIE + ';border-radius:12px;overflow:hidden}.fbc-tabkopf{display:flex;justify-content:flex-end;gap:2px;padding:3px 4px;background:' + FLAECHE + ';border-bottom:1px solid ' + LINIE + '}.fbc-tabin{overflow-x:auto}' +
+    '.fbc-m table{border-collapse:collapse;font-size:14.5px;min-width:100%;font-variant-numeric:tabular-nums}.fbc-m th{font-weight:600;text-align:left;border-bottom:2px solid ' + LINIE + ';padding:7px 10px;white-space:nowrap}.fbc-m td{border-bottom:1px solid ' + LINIE + ';padding:7px 10px;text-align:left;vertical-align:top}' +
+    // Spalte so breit wie das längste Wort: „anywhere“ zerlegte „Rückblick“ am Handy in „Rüc/kbli/ck“ (wie Finanzenbot)
+    '.fbc-m th,.fbc-m td{overflow-wrap:break-word}.fbc-m td:last-child:not(.z),.fbc-m td:nth-child(n+3):not(.z){min-width:110px}@media(max-width:480px){.fbc-m table{font-size:14px}.fbc-m th{white-space:normal}.fbc-m th,.fbc-m td{padding:7px 5px}.fbc-m th:first-child,.fbc-m td:first-child{padding-left:10px}}' +
+    '.fbc-m tr:last-child td{border-bottom:0}.fbc-m td.z,.fbc-m th.z{text-align:right;white-space:nowrap}' +
     '.fbc-m a{color:' + TXT + ';text-decoration:underline;text-decoration-color:' + GRUEN + ';text-underline-offset:2px}' +
     '.fbc-quellen{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fbc-quelle{display:inline-flex;flex-direction:column;max-width:220px;padding:6px 10px;border:1px solid ' + LINIE + ';border-radius:10px;text-decoration:none!important;color:' + TXT + ';font-size:12px;line-height:1.3}.fbc-quelle:hover{background:' + FLAECHE + '}.fbc-quelle b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fbc-quelle span{color:' + GRAU + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.fbc-uz{align-self:flex-end;max-width:85%;display:flex;flex-direction:column;align-items:flex-end}' +
@@ -185,7 +189,7 @@
       if (RE_TAB.test(l)) {
         var rows = [];
         while (i < lines.length && RE_TAB.test(lines[i])) { rows.push(lines[i]); i++; }
-        var html = '<div class="tab"><div class="fbc-tabkopf"><button type="button" class="fbc-kop" data-kop="tab" title="Tabelle kopieren (für Excel)">' + KOPIE + 'Kopieren</button><button type="button" class="fbc-kop" data-kop="csv" title="Als CSV herunterladen">CSV</button></div><div class="fbc-tabin"><table>';
+        var html = '<div class="fbc-tab"><div class="fbc-tabkopf"><button type="button" class="fbc-kop" data-kop="tab" title="Tabelle kopieren (für Excel)">' + KOPIE + 'Kopieren</button><button type="button" class="fbc-kop" data-kop="csv" title="Als CSV herunterladen">CSV</button></div><div class="fbc-tabin"><table>';
         rows.forEach(function (r, ri) {
           if (/^\s*\|[\s:|-]+\|\s*$/.test(r)) return;
           var cells = r.trim().replace(/^\||\|$/g, '').split('|');
@@ -456,7 +460,7 @@
     var b = e.target.closest ? e.target.closest('[data-kop]') : null; if (!b) return;
     var art = b.getAttribute('data-kop');
     if (art === 'code') { kopieren(b.parentNode.querySelector('pre').textContent, b); return; }
-    var zeilen = tabellenZeilen(b.closest('.tab').querySelector('table'));
+    var zeilen = tabellenZeilen(b.closest('.fbc-tab').querySelector('table'));
     if (art === 'tab') { kopieren(zeilen.map(function (z) { return z.join('\t'); }).join('\n'), b, ICON.ok + 'Kopiert'); return; }
     var csv = zeilen.map(function (z) { return z.map(function (c) { return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\r\n');
     var url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
